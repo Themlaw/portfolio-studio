@@ -19,5 +19,7 @@
   "publish_cta": "Publier une page",
   "about_title": "Remplir « À propos » et le contact",
   "about_text": "Ton nom, ta présentation et ton adresse e-mail, pour qu'on puisse te contacter.",
-  "about_cta": "Remplir mes informations"
+  "about_cta": "Remplir mes informations",
+  "done": "Fait",
+  "progressLabel": "Premiers pas"
 }
