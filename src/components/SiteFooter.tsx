@@ -15,12 +15,15 @@ export default function SiteFooter({
   nav,
   socials,
   edit = false,
+  rightsNotice = false,
 }: {
   site: SiteIdentity;
   nav: { id?: string; href: string; label: string; external?: boolean; pageId?: number }[];
   socials: Social[];
   /** Vue brouillon de l'éditeur : pied de page commun à toutes les pages, repéré. */
   edit?: boolean;
+  /** Réglage « Mention des droits » (lot 140) : la ligne de droits annonce aussi l'interdiction de la fouille de textes et de données. */
+  rightsNotice?: boolean;
 }) {
   const t = useTranslations("footer");
   const tNav = useTranslations("nav");
@@ -94,7 +97,7 @@ export default function SiteFooter({
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="eyebrow" data-site-text="f:copy">
-            © {year} {site.name} — {t("rights")}
+            {rightsNotice ? `© ${site.name} — ${t("rightsNotice")}` : `© ${year} ${site.name} — ${t("rights")}`}
           </p>
           <p className="text-xs text-ink-soft" data-site-text="f:credit" {...site$(edit, "credit", "Mention (crédits, droits…)")}>
             {site.credit}

@@ -87,6 +87,7 @@
   "footer": {
     "eyebrow": "Contact",
     "rights": "Tous droits réservés.",
+    "rightsNotice": "Tous droits réservés. Fouille de textes et de données interdite.",
     "backToTop": "Haut de page"
   },
   "notFound": {

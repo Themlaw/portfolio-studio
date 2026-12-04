@@ -304,3 +304,12 @@ figure.block-image[data-free] .media-frame :is(img, video) {
 .fond-bloc[data-fond="on"] .blk[data-pt="xl"] :is(.block-grid, .block-image[data-solo]) {
   padding-top: max(0px, calc(var(--over) - var(--t-space-xl)));
 }
+
+/* Protection des images (lot 140) : posé par ProtectionGuard quand « pas de clic droit » est actif (site public seulement). Ni sélection,
+   ni glisser-déposer natif, ni menu d'appui long sur les images ; le clic, le clavier et les gestes des carrousels ne sont pas touchés. */
+html[data-protect-media] :is(img, video, canvas, picture) {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}

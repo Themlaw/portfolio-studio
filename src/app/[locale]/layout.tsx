@@ -5,12 +5,13 @@ import { setRequestLocale } from "next-intl/server";
 
 import EditThisPage from "@/components/EditThisPage";
 import LangScrollRestore from "@/components/LangScrollRestore";
+import ProtectionGuard from "@/components/ProtectionGuard";
 import PreviewBanner from "@/components/PreviewBanner";
 import { routing, type AppLocale } from "@/i18n/routing";
 import { isBuildPhase } from "@/lib/cache";
 import { themeTypeCss } from "@/lib/look";
 import { iconLinks, manifestUrl, planIcon } from "@/lib/favicon-plan";
-import { getSeoSettings, getSite } from "@/lib/settings";
+import { getProtection, getSeoSettings, getSite } from "@/lib/settings";
 import { getActiveTheme, getPublishedTheme } from "@/lib/theme";
 import { themeAttributes, themeToCss } from "@/themes/css";
 import { FONT_VARIABLE_CLASSES } from "@/themes/fonts";
@@ -36,9 +37,15 @@ export async function generateMetadata(): Promise<Metadata> {
   // Icône de l'onglet (lots 52 et 83) : l'image choisie, sinon le logo ou le monogramme du thème EN LIGNE ; jamais une icône d'origine.
   // Le plan ne décode rien (empreinte seulement) ; les fichiers sont produits à la première requête (route /site-icon).
   if (isBuildPhase()) return { metadataBase: base };
-  const [seo, theme, site] = await Promise.all([getSeoSettings(), getPublishedTheme(), getSite("fr")]);
+  const [seo, theme, site, protection] = await Promise.all([getSeoSettings(), getPublishedTheme(), getSite("fr"), getProtection()]);
   const plan = planIcon(seo, theme, site.name);
-  return { metadataBase: base, icons: iconLinks(plan), manifest: manifestUrl(plan) };
+  // Protection des images (lot 140) : exclusion des moteurs d'images (jamais « noindex » : les pages restent indexées) et réservation
+  // des droits de fouille de textes et de données. Balise « robots » à part : les pages gardent la leur.
+  const robots = [protection.noImageSearch ? "noimageindex" : "", protection.tdmReservation ? "noai, noimageai" : ""].filter(Boolean).join(", ");
+  const other: Record<string, string> = {};
+  if (robots) other.robots = robots;
+  if (protection.tdmReservation) other["tdm-reservation"] = "1";
+  return { metadataBase: base, icons: iconLinks(plan), manifest: manifestUrl(plan), ...(Object.keys(other).length ? { other } : {}) };
 }
 
 export default async function LocaleLayout({
@@ -51,7 +58,7 @@ export default async function LocaleLayout({
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale as AppLocale);
-  const theme = await getActiveTheme();
+  const [theme, protection] = await Promise.all([getActiveTheme(), getProtection()]);
 
   return (
     // Les variables de next/font sont posees sur <html> : les tokens
@@ -81,6 +88,8 @@ export default async function LocaleLayout({
           <LangScrollRestore />
           {/* Client seulement : rien dans le HTML en cache (voir le composant). */}
           <EditThisPage />
+          {/* Client seulement : clic droit et pass visiteur (lot 140). */}
+          <ProtectionGuard noRightClick={protection.noRightClick} visitorPass={protection.visitorPass} />
         </NextIntlClientProvider>
       </body>
     </html>

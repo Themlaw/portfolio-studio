@@ -8,7 +8,7 @@ import { resolvePage } from "@/lib/page-preview";
 import { alternatesFor, getNav } from "@/lib/pages";
 import { logoCss, siteStylesCss } from "@/lib/look";
 import { getMedia } from "@/lib/media";
-import { getCardWallpaper, getFontFacesCss, getFrameLibrary, getSiteView, getThemeFrameAll } from "@/lib/settings";
+import { getCardWallpaper, getFontFacesCss, getFrameLibrary, getProtection, getSiteView, getThemeFrameAll } from "@/lib/settings";
 import { getWallpapers, listWallpaperCatalog } from "@/lib/wallpapers";
 import { getActiveTheme } from "@/lib/theme";
 import { sitePaletteCss } from "@/themes/css";
@@ -63,6 +63,8 @@ export default async function SiteLayout({
   const cardWp = await getCardWallpaper();
   // Cadre du thème sur toutes les photos (lot 62) : réglage du site, non par défaut ; src/themes/variants.css s'y accroche.
   const frameAll = await getThemeFrameAll();
+  // Protection des images (lot 140) : la ligne de droits du pied de page (pas dans la vue brouillon, où le pied est modifiable).
+  const protection = await getProtection();
   // Cadres importés (lot 74) : une règle par cadre ; sans cadre importé, aucune balise (la page reste identique).
   const frames = await getFrameLibrary();
   const library = (paper && paper.mode === "wallpaper") || cardWp || edit ? await getWallpapers() : null;
@@ -86,7 +88,7 @@ export default async function SiteLayout({
       {(siteCss || edit) && <style id="site-styles" dangerouslySetInnerHTML={{ __html: siteCss }} {...(edit ? { "data-edit-styles": JSON.stringify(view.styles ?? {}) } : {})} />}
       <SiteHeader siteName={view.site.name} nav={nav} alternates={alternatesFor(page)} socials={view.site.headerSocials ? view.socials : []} edit={edit} logo={logoImage} />
       <main id="contenu">{children}</main>
-      <SiteFooter site={view.site} nav={nav} socials={view.socials} edit={edit} />
+      <SiteFooter site={view.site} nav={nav} socials={view.socials} edit={edit} rightsNotice={protection.rightsNotice && !edit} />
     </div>
   );
 }
