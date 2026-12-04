@@ -10,6 +10,8 @@ import { cached, TAGS } from "./cache";
 import { getDb, schema } from "./db";
 import { parseVariants } from "./images/variants";
 import { mediaUrl } from "./media";
+import { limitVariants } from "./protection/media";
+import { readProtection } from "./protection/store";
 import type { WallpaperCatalogEntry, WallpaperEntry } from "@/themes/wallpaper";
 
 /** Motifs utilisables par le rendu : dans la bibliothèque (pas à la corbeille), fichier prêt. Sérialisable (cache). */
@@ -31,7 +33,9 @@ type MediaRow = typeof schema.media.$inferSelect;
 
 /** Entrée de rendu d'un motif (variantes WebP du média), ou null si le fichier n'a pas encore de variante. Sans nom (N9). */
 export function entryOf(w: WallpaperRow, m: MediaRow): WallpaperEntry | null {
-  const files = (parseVariants(m.variants)?.files ?? []).filter((f) => f.format === "webp").sort((a, b) => a.w - b.w).map((f) => ({ w: f.w, url: mediaUrl(f.key) }));
+  // Lot 140 : seules les variantes qui tiennent dans la taille maximale du réglage de protection sont proposées au public.
+  const variants = parseVariants(m.variants);
+  const files = (variants ? limitVariants(variants, readProtection().maxWidth).files : []).filter((f) => f.format === "webp").sort((a, b) => a.w - b.w).map((f) => ({ w: f.w, url: mediaUrl(f.key) }));
   if (!files.length || !m.width || !m.height) return null;
   return { id: w.id, w: m.width, h: m.height, size: w.size, opacity: w.opacity, files };
 }

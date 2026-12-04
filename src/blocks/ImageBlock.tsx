@@ -15,6 +15,7 @@ import { resolveCrop, viewerRect } from "@/lib/images/crop-view";
 import { coverFactor, parseRatio, scaleSizes } from "@/lib/images/sizes";
 import { ORIGINALS_PREFIX } from "@/lib/images/variants";
 import { getMedia, mediaUrl } from "@/lib/media";
+import { readProtection } from "@/lib/protection/store";
 import { viewerAttrs } from "@/lib/viewer";
 
 import { AUTO_PANORAMA_RATIO } from "./grid-layouts";
@@ -82,7 +83,7 @@ export default async function ImageBlock({ props, ctx }: { props: z.infer<typeof
   const cover = !anim && (fit === "cover" || legacy);
   const raster = Boolean(!anim && image?.sources && image.key.startsWith(ORIGINALS_PREFIX) && image.width && image.height);
   const resolved = image && raster ? resolveCrop(crop, natural, box, cover) : null;
-  const cropped = image && resolved ? cropSources({ id: image.id, width: image.width!, height: image.height! }, resolved.rect, signCrop, mediaUrl, image.sources?.color ?? null) : null;
+  const cropped = image && resolved ? cropSources({ id: image.id, width: image.width!, height: image.height! }, resolved.rect, signCrop, mediaUrl, image.sources?.color ?? null, readProtection().maxWidth) : null;
   const free = Boolean(resolved?.free);
   const frameRatio = cropped ? cropped.width / cropped.height : natural;
   // Image entière dans un cadre qui n'a pas son format : rien n'est rogné, pas d'agrandissement à prévoir.
@@ -102,7 +103,7 @@ export default async function ImageBlock({ props, ctx }: { props: z.infer<typeof
   // Visionneuse (lot 68) : le cadrage de la page, en grand. Même variante que la page quand le cadrage est le sien, sinon (format imposé
   // peu rogné) la fenêtre que la page affiche en CSS ; l'image entière quand rien n'est rogné.
   const vRect = image && raster ? viewerRect(crop, natural, box, cover) : null;
-  const vCrop = image && vRect ? (cropped && resolved ? cropped : cropSources({ id: image.id, width: image.width!, height: image.height! }, vRect, signCrop, mediaUrl, image.sources?.color ?? null)) : null;
+  const vCrop = image && vRect ? (cropped && resolved ? cropped : cropSources({ id: image.id, width: image.width!, height: image.height! }, vRect, signCrop, mediaUrl, image.sources?.color ?? null, readProtection().maxWidth)) : null;
   const zoomable = Boolean(image) && !canvas && !ctx.inlineEdit && props.zoom !== false && !anim && (!ctx.cell || ctx.cellViewer === true);
   const viewer =
     zoomable && image

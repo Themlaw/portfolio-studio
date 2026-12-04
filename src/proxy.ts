@@ -29,6 +29,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { LANG_CHOICE_COOKIE } from "./i18n/choice";
+import { isBlockedAgent } from "./lib/protection/bots";
+import { PASS_COOKIE, makePass, passFromCookieHeader, passIsFresh, passCookieOptions } from "./lib/protection/pass";
+import { readProtection } from "./lib/protection/store";
 import { routing } from "./i18n/routing";
 import { adminGateAllows, isAdminRequest } from "./lib/auth/guard";
 import { isDevMode } from "./lib/dev-mode";
@@ -249,7 +252,7 @@ async function adminGate(request: NextRequest): Promise<NextResponse> {
  * Liste FERMÉE (docs/SECURITE.md N5) : l'ancienne règle « tout chemin qui contient un point » laissait sortir /fr/a.b (rendu en
  * 200 et gardé un an dans le cache ISR) et, testée avant /admin, tout futur /admin/….x de la garde de l'admin.
  */
-const LEGACY_SKIP = /^\/(?:(?:api|media|fonts|site-icon|kit|themes|_next|_vercel)(?:\/|$)|(?:favicon\.ico|robots\.txt|sitemap\.xml|manifest\.webmanifest)$)/;
+const LEGACY_SKIP = /^\/(?:(?:api|media|og|fonts|site-icon|kit|themes|_next|_vercel)(?:\/|$)|(?:favicon\.ico|robots\.txt|sitemap\.xml|manifest\.webmanifest|\.well-known\/tdmrep\.json)$)/;
 
 /** Redirection de l'ancien domaine (REDIRECT_FROM), ou null : la requête est servie normalement. */
 function domainRedirect(request: NextRequest): NextResponse | null {
@@ -267,7 +270,7 @@ function domainRedirect(request: NextRequest): NextResponse | null {
   return new NextResponse(null, { status: target.status, headers: { Location: target.location, "Cache-Control": "private, max-age=3600" } });
 }
 
-export default async function proxy(request: NextRequest) {
+async function proxyInner(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const moved = domainRedirect(request);
   if (moved) return moved;
@@ -324,6 +327,33 @@ export default async function proxy(request: NextRequest) {
     if (!draftExists || !(await canPreviewDrafts(request))) return notFoundResponse(request, locale);
   }
   return intl(request);
+}
+
+/** Fichiers que le robot doit toujours pouvoir lire : robots.txt (sans lui, le refus ne lui est pas annoncé) et la réservation des droits. */
+const BOT_EXEMPT = /^\/(?:robots\.txt|\.well-known\/tdmrep\.json)$/;
+
+/** Cookie de pass visiteur sous forme d'en-tête Set-Cookie. */
+function passSetCookie(): string {
+  const o = passCookieOptions();
+  return `${PASS_COOKIE}=${makePass()}; Path=${o.path}; Max-Age=${o.maxAge}; HttpOnly; SameSite=Lax${o.secure ? "; Secure" : ""}`;
+}
+
+export default async function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const adminPath = pathname === "/admin" || pathname.startsWith("/admin/");
+  const protection = readProtection();
+  if (!adminPath && protection.blockAiBots && !BOT_EXEMPT.test(pathname) && !isInternalRequest(request) && isBlockedAgent(request.headers.get("user-agent"))) {
+    return new NextResponse("Forbidden", { status: 403, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+  }
+  const response = await proxyInner(request);
+  // Les médias portent leurs propres en-têtes (route /media) ; l'API et le serveur interne n'en ont pas besoin.
+  if (/^\/(?:media|api|_next)(?:\/|$)/.test(pathname)) return response;
+  if (!adminPath && protection.tdmReservation) response.headers.set("tdm-reservation", "1");
+  // Pass visiteur : posé (ou renouvelé à chaque nouvelle tranche) sur les pages, pas sur les fichiers ni les requêtes internes.
+  if (protection.visitorPass && (request.method === "GET" || request.method === "HEAD") && !LEGACY_SKIP.test(pathname) && !isInternalRequest(request)) {
+    if (!passIsFresh(passFromCookieHeader(request.headers.get("cookie")))) response.headers.append("Set-Cookie", passSetCookie());
+  }
+  return response;
 }
 
 export const config = {

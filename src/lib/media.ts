@@ -1,10 +1,12 @@
 import { and, eq, isNull, like } from "drizzle-orm";
 
-import { DOC_PREFIX, hashOfVariantKey, ORIGINALS_PREFIX, parseVariants, pdfView, pictureSources, variantMime, VARIANTS_PREFIX, VIDEO_PREFIX, videoSources, type PdfView, type PictureSources, type VideoSources } from "./images/variants";
+import { DOC_PREFIX, hashOfVariantKey, ORIGINALS_PREFIX, parseVariants, pdfView, pictureSources, variantMime, VARIANTS_PREFIX, VIDEO_PREFIX, videoSources, type ImageVariants, type PdfView, type PictureSources, type VideoSources } from "./images/variants";
 import { animOf, type AnimMeta } from "./animation/sheet";
 import { formatDuration, isLoop } from "./video/limits";
 
 import { cached, TAGS } from "./cache";
+import { limitVariants } from "./protection/media";
+import { readProtection } from "./protection/store";
 import { getDb, schema } from "./db";
 
 type L = { fr: string; en: string };
@@ -31,6 +33,12 @@ export type MediaInfo = {
   anim?: AnimMeta;
 };
 
+/** Variantes montrées au public : celles qui tiennent dans la taille maximale du réglage « Protection des images » (lot 140). */
+function publicVariants(value: unknown): ImageVariants | null {
+  const variants = parseVariants(value);
+  return variants ? limitVariants(variants, readProtection().maxWidth) : null;
+}
+
 /** URL publique d'un média (servie par src/app/media/[...key]/route.ts). */
 export function mediaUrl(key: string): string {
   return `/media/${key}`;
@@ -38,7 +46,7 @@ export function mediaUrl(key: string): string {
 
 /** Sources <picture> d'une ligne média (variantes), ou null. Vidéo : son poster. */
 export function mediaSources(row: { variants: unknown; dominantColor: string | null; kind?: string }): PictureSources | null {
-  const variants = parseVariants(row.variants);
+  const variants = publicVariants(row.variants);
   if (!variants) return null;
   if (row.kind === "video") return videoSources(variants, mediaUrl, row.dominantColor)?.poster ?? null;
   if (row.kind === "pdf") return pdfView(variants, mediaUrl)?.pages[0]?.sources ?? null;
@@ -59,7 +67,7 @@ export type VideoView = {
 /** Lecture d'une vidéo convertie (sources MP4, poster, durée, boucle ?), ou null. */
 export function videoView(row: { kind: string; variants: unknown; dominantColor: string | null; duration: number | null; hasAudio: boolean | null }): VideoView | null {
   if (row.kind !== "video") return null;
-  const variants = parseVariants(row.variants);
+  const variants = publicVariants(row.variants);
   const sources = variants ? videoSources(variants, mediaUrl, row.dominantColor) : null;
   if (!sources) return null;
   return { sources, duration: row.duration ?? 0, durationLabel: formatDuration(row.duration), loop: isLoop(row), hasAudio: row.hasAudio !== false };
@@ -68,7 +76,7 @@ export function videoView(row: { kind: string; variants: unknown; dominantColor:
 /** Aperçu d'un PDF traité (pages, fichier), ou null. */
 export function pdfViewOf(row: { kind: string; variants: unknown }): PdfView | null {
   if (row.kind !== "pdf") return null;
-  const variants = parseVariants(row.variants);
+  const variants = publicVariants(row.variants);
   return variants ? pdfView(variants, mediaUrl) : null;
 }
 
@@ -79,7 +87,8 @@ export function displayUrl(row: { key: string; variants: unknown; dominantColor:
 
 export async function getMedia(id: number | undefined | null): Promise<MediaInfo | null> {
   if (!id) return null;
-  return cached([`media:${id}`], [TAGS.media], () => {
+  // La taille maximale du réglage de protection fait partie de la clé : changer le réglage change les sources montrées.
+  return cached([`media:${id}:w${readProtection().maxWidth}`], [TAGS.media], () => {
     const row = getDb().select().from(schema.media).where(eq(schema.media.id, id)).get();
     if (!row || row.status !== "ready" || row.deletedAt) return null;
     const sources = mediaSources(row);
@@ -114,6 +123,20 @@ export function findCropSource(id: number): { id: number; key: string; width: nu
   return { id: row.id, key: row.key, width: row.width, height: row.height };
 }
 
+/**
+ * Source de l'image d'aperçu de partage (route /og, lot 140) : la plus petite variante WebP d'au moins 1200 px, sinon la plus grande.
+ * Image raster prête seulement (ni vidéo, ni PDF, ni SVG, ni animation).
+ */
+export function findPreviewSource(id: number): { key: string; width: number; height: number } | null {
+  const row = getDb().select().from(schema.media).where(eq(schema.media.id, id)).get();
+  if (!row || row.deletedAt || row.status !== "ready" || row.kind !== "image" || row.mime === "image/svg+xml") return null;
+  const variants = parseVariants(row.variants);
+  if (!variants || variants.anim) return null;
+  const webp = variants.files.filter((f) => f.format === "webp" && f.page === undefined).sort((a, b) => Math.max(a.w, a.h) - Math.max(b.w, b.h));
+  const pick = webp.find((f) => Math.max(f.w, f.h) >= 1200) ?? webp.at(-1);
+  return pick ? { key: pick.key, width: pick.w, height: pick.h } : null;
+}
+
 const isOriginalKey = (key: string) => key.startsWith(ORIGINALS_PREFIX);
 
 /**
@@ -124,7 +147,7 @@ const isOriginalKey = (key: string) => key.startsWith(ORIGINALS_PREFIX);
  *   jointe seulement, voir la route /media) ;
  * - autre clé : média du seed servi tel quel (SVG, par sa clé exacte).
  */
-export function findMediaByKey(key: string): { mime: string; status: string; kind?: string; originalName?: string | null } | null {
+export function findMediaByKey(key: string): { mime: string; status: string; kind?: string; originalName?: string | null; anim?: boolean } | null {
   if (key.startsWith(ORIGINALS_PREFIX)) return null;
   const hash16 = hashOfVariantKey(key);
   const db = getDb();
@@ -136,7 +159,7 @@ export function findMediaByKey(key: string): { mime: string; status: string; kin
       .get();
     const file = row ? parseVariants(row.variants)?.files.find((f) => f.key === key) : undefined;
     if (!row || !file) return null;
-    return { mime: variantMime(key), status: row.status, kind: row.kind };
+    return { mime: variantMime(key), status: row.status, kind: row.kind, anim: Boolean(parseVariants(row.variants)?.anim) };
   }
   if (key.startsWith(VARIANTS_PREFIX) || key.startsWith(VIDEO_PREFIX) || key.startsWith(DOC_PREFIX)) return null;
   const row = db

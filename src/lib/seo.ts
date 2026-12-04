@@ -11,6 +11,7 @@ import { getProjectBoard } from "./gallery";
 import { getMedia } from "./media";
 import { getPageBlocks, localizedPath, type PageSummary } from "./pages";
 import { isBuildPhase } from "./cache";
+import { previewSize, previewUrl } from "./protection/preview";
 import { tabTitle, type SeoStored } from "./seo-schema";
 
 /** Valeur de repli neutre : en production PUBLIC_BASE_URL doit être définie. */
@@ -46,7 +47,9 @@ export function pickShareVariant(webpSrcset: string, fallback: { url: string; w:
 export async function shareImageOfMedia(mediaId: number | null | undefined): Promise<ShareImage | null> {
   const m = await getMedia(mediaId);
   // Un SVG (décor du seed, sans variantes) n'est pas affiché par les réseaux sociaux : on passe à l'image suivante.
-  if (!m || m.video || m.pdf || m.mime === "image/svg+xml") return null;
+  if (!m || m.video || m.pdf || m.anim || m.mime === "image/svg+xml") return null;
+  // Lot 140 : l'aperçu passe par une route dédiée (1200 × 630 au plus, sans pass visiteur ni limite de débit), jamais par /media.
+  if (m.sources && m.width && m.height) return { url: previewUrl(m.id), ...previewSize(m.width, m.height) };
   if (m.sources) return pickShareVariant(m.sources.webp, { url: m.sources.largest.webp, w: m.sources.largest.w, h: m.sources.largest.h });
   return m.width && m.height ? { url: m.url, width: m.width, height: m.height } : null;
 }

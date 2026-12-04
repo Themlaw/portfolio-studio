@@ -14,14 +14,25 @@
  *   (Content-Disposition: attachment), jamais affiché dans le navigateur sur
  *   l'origine du site ; nom de fichier propre tiré de `?name=` réduit à
  *   [a-z0-9-] (« cv » sinon), jamais le nom du fichier envoyé.
+ * - Protection des images (lot 140, docs/PROTECTION.md) : taille maximale servie au public (404 au-delà), refus d'affichage depuis un
+ *   autre site (403), pass visiteur (403 sans le cookie posé par une page du site), limite de débit par IP (429 + Retry-After) ;
+ *   la session admin passe toujours. En-têtes de refus d'indexation d'images et de réservation des droits de fouille de données.
  */
 import { createReadStream } from "node:fs";
 import { Readable } from "node:stream";
 
+import { isAdminRequest } from "@/lib/auth/guard";
+import { readAuthConfig } from "@/lib/auth/config";
+import { clientIpFromForwarded, ipBucket, normalizeIp } from "@/lib/auth/client-ip";
 import { CROP_PREFIX, parseCropKey, rectKey, type CropRequest } from "@/lib/images/crop";
 import { CropBusy, CropRejected, ensureCrop, verifyCrop } from "@/lib/images/crop-cache";
 import { findCropSource, findMediaByKey } from "@/lib/media";
 import { attachmentHeader, fileAttachmentHeader } from "@/lib/pdf/limits";
+import { exceedsMaxWidth, isGuardedMedia, isHotlink, ownHostsOf } from "@/lib/protection/media";
+import { passFromCookieHeader, verifyPass } from "@/lib/protection/pass";
+import { mediaLimiter } from "@/lib/protection/rate";
+import type { Protection } from "@/lib/protection/settings";
+import { readProtection } from "@/lib/protection/store";
 import { getStorage, isValidKey, type ByteRange } from "@/lib/storage";
 
 export const runtime = "nodejs";
@@ -36,6 +47,48 @@ const KIT_MIME: Record<string, string> = { svg: "image/svg+xml", avif: "image/av
 function weakMatch(header: string, etag: string): boolean {
   const opaque = (t: string) => t.trim().replace(/^W\//, "");
   return header.split(",").some((t) => t.trim() === "*" || opaque(t) === opaque(etag));
+}
+
+/** Cache des médias : public et immuable ; « private » quand le pass visiteur est actif (aucun cache partagé ne doit les resservir sans pass). */
+function cacheControl(p: Protection): string {
+  return p.visitorPass ? "private, max-age=86400" : "public, max-age=31536000, immutable";
+}
+
+/** En-têtes de refus d'indexation d'images et de réservation des droits de fouille de textes et de données (réglage de protection). */
+function protectionHeaders(headers: Headers, p: Protection) {
+  if (p.noImageSearch) headers.set("X-Robots-Tag", "noindex, noimageindex");
+  if (p.tdmReservation) headers.set("tdm-reservation", "1");
+}
+
+function refused(status: number, extra: Record<string, string> = {}) {
+  return new Response(status === 403 ? "Forbidden" : status === 429 ? "Too many requests" : "Not found", {
+    status,
+    headers: { "Content-Type": "text/plain; charset=utf-8", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store", ...extra },
+  });
+}
+
+/**
+ * Protection des images (lot 140) : réponse de refus, ou null si la demande peut être servie. Ordre : taille maximale (404), affichage
+ * depuis un autre site (403), pass visiteur (403), limite de débit (429). La session admin (vérifiée en base, seulement quand une
+ * règle refuse) passe toujours : médiathèque, éditeur et aperçus ne sont jamais gênés.
+ */
+async function gate(request: Request, key: string, info: { kind?: string; anim?: boolean }): Promise<Response | null> {
+  if (!isGuardedMedia(key, info.kind)) return null;
+  const p = readProtection();
+  let verdict: Response | null = null;
+  if (exceedsMaxWidth(key, p.maxWidth, info.anim)) verdict = refused(404);
+  else if (!p.allowEmbedding && isHotlink(request.headers, ownHostsOf(request.headers, process.env.PUBLIC_BASE_URL))) verdict = refused(403);
+  else if (p.visitorPass && !verifyPass(passFromCookieHeader(request.headers.get("cookie")))) verdict = refused(403);
+  else if (p.rateLimit > 0) {
+    // Sans adresse connue (accès direct, sans proxy), un seul compteur pour tous les visiteurs bloquerait des humains : pas de limite.
+    const ip = clientIpFromForwarded(request.headers.get("x-forwarded-for"), readAuthConfig().trustedProxyHops);
+    if (ip) {
+      const hit = mediaLimiter.hit(ipBucket(normalizeIp(ip)), p.rateLimit);
+      if (!hit.allowed) verdict = refused(429, { "Retry-After": String(hit.retryAfter) });
+    }
+  }
+  if (!verdict) return null;
+  return (await isAdminRequest(request.headers)) ? null : verdict;
 }
 
 function notFound() {
@@ -74,14 +127,18 @@ async function serveCrop(request: Request, crop: CropRequest, head: boolean) {
   if (!verifyCrop(crop.mediaId, rectKey(crop.units), crop.sig)) return notFound();
   const source = findCropSource(crop.mediaId);
   if (!source) return notFound();
+  const blocked = await gate(request, `${CROP_PREFIX}${crop.mediaId}/${rectKey(crop.units)}-${crop.sig}/${crop.width}.${crop.format}`, { kind: "image" });
+  if (blocked) return blocked;
+  const protect = readProtection();
   const etag = `"crop-${crop.mediaId}-${rectKey(crop.units)}-${crop.width}-${crop.format}"`;
   const headers = new Headers({
     "Content-Type": CROP_MIME[crop.format],
     ETag: etag,
-    "Cache-Control": "public, max-age=31536000, immutable",
+    "Cache-Control": cacheControl(protect),
     "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": MEDIA_CSP,
   });
+  protectionHeaders(headers, protect);
   const inm = request.headers.get("if-none-match");
   if (inm && weakMatch(inm, etag)) return new Response(null, { status: 304, headers });
   let out: { file: string; size: number };
@@ -120,16 +177,20 @@ async function serve(request: Request, { params }: Params, head: boolean) {
   const storage = getStorage();
   const stat = await storage.stat(key);
   if (!stat) return notFound();
+  const blocked = await gate(request, key, { kind: kit ? "kit" : row?.kind, anim: row?.anim });
+  if (blocked) return blocked;
+  const protect = readProtection();
 
   const etag = `"${key}"`;
   const headers = new Headers({
     "Content-Type": mime,
     "Accept-Ranges": "bytes",
     ETag: etag,
-    "Cache-Control": "public, max-age=31536000, immutable",
+    "Cache-Control": cacheControl(protect),
     "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": MEDIA_CSP,
   });
+  protectionHeaders(headers, protect);
 
   if (mime === "application/pdf") {
     headers.set("Content-Disposition", attachmentHeader(new URL(request.url).searchParams.get("name") ?? ""));

@@ -11,6 +11,7 @@ import { parseRatio, scaleSizes } from "@/lib/images/sizes";
 import { signCrop } from "@/lib/images/crop-cache";
 import { cropVars } from "@/lib/look";
 import { getMedia, mediaUrl } from "@/lib/media";
+import { readProtection } from "@/lib/protection/store";
 import { extractRefs } from "./refs";
 import { getNav, getPageBlocks, getPageIndex, hrefForPage } from "@/lib/pages";
 import { getSiteView } from "@/lib/settings";
@@ -150,7 +151,7 @@ export default async function CollectionTilesBlock({
     }
     const crop = ctx.look?.tileCrop?.[row.collection];
     // Recadrage libre (lot 17d) : variante extraite de l'ORIGINAL de la couverture ; la tuile prend le rapport du rectangle.
-    const free = crop?.rect && cover.mediaId && cover.sources && !cover.video ? cropSources({ id: cover.mediaId, width: cover.width, height: cover.height }, crop.rect, signCrop, mediaUrl, cover.sources.color) : null;
+    const free = crop?.rect && cover.mediaId && cover.sources && !cover.video ? cropSources({ id: cover.mediaId, width: cover.width, height: cover.height }, crop.rect, signCrop, mediaUrl, cover.sources.color, readProtection().maxWidth) : null;
     const width = free ? free.width : cover.width;
     const height = free ? free.height : cover.height;
     tiles.push({

@@ -161,11 +161,14 @@ export function cropSources(
   sign: (mediaId: number, rectKey: string) => string,
   urlOf: (key: string) => string,
   color: string | null,
+  /** Taille maximale servie au public (réglage de protection, lot 140) : les largeurs au-delà ne sont pas proposées. */
+  maxWidth?: number,
 ): { sources: PictureSources; width: number; height: number } {
   const units = toUnits(rect);
   const px = rectPixels(units, media.width, media.height);
   const sig = sign(media.id, rectKey(units));
-  const widths = cropWidths(px.w, px.h);
+  const all = cropWidths(px.w, px.h);
+  const widths = maxWidth === undefined ? all : all.filter((w) => w <= maxWidth).length > 0 ? all.filter((w) => w <= maxWidth) : all.slice(0, 1);
   const srcset = (format: VariantFormat) => widths.map((w) => `${urlOf(cropKey(media.id, units, sig, w, format))} ${w}w`).join(", ");
   const top = widths[widths.length - 1];
   return {
