@@ -6,29 +6,34 @@
    (scripts/check-tokens.mjs).
    ========================================================================== */
 :root {
-  --admin-bg: #f6f5f2;
-  --admin-surface: #ffffff;
-  --admin-ink: #1f2226;
-  --admin-ink-soft: #62666c;
-  --admin-line: #e3e1dc;
-  --admin-line-strong: #cfccc5;
-  --admin-accent: #2e4e9e;
-  --admin-accent-hover: #24408a;
-  --admin-accent-soft: #eef1f8;
-  --admin-on-accent: #ffffff;
-  --admin-danger: #a8322a;
-  --admin-danger-soft: #f8ecea;
-  --admin-danger-hover: #8e2922;
-  --admin-warning: #8a5a00;
-  --admin-warning-soft: #fbf3e2;
-  --admin-success: #2f6b46;
-  --admin-success-soft: #eaf3ed;
-  --admin-radius: 6px;
-  --admin-font-ui: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
-  --admin-font-mono: var(--font-spline-mono), ui-monospace, SFMono-Regular, monospace;
-  --admin-font-brand: var(--font-young-serif), Georgia, serif;
-  --admin-sidebar-w: 248px;
-  --admin-shadow-menu: 0 8px 24px rgba(31, 34, 38, 0.12), 0 1px 3px rgba(31, 34, 38, 0.08);
+  /* Refonte « Table lumineuse » : les jetons historiques --admin-* relaient ceux de tl.css,
+     pour que les écrans pas encore redessinés prennent déjà la palette, la typo et les rayons. */
+  --admin-bg: var(--bg);
+  --admin-surface: var(--surface);
+  --admin-ink: var(--text);
+  --admin-ink-soft: var(--text-2);
+  --admin-line: var(--border);
+  --admin-line-strong: var(--border-strong);
+  --admin-accent: var(--accent);
+  --admin-accent-hover: var(--accent-hover);
+  --admin-accent-soft: var(--accent-soft);
+  --admin-on-accent: var(--on-accent);
+  --admin-danger: var(--danger);
+  --admin-danger-soft: var(--danger-soft);
+  --admin-danger-hover: var(--danger-hover);
+  --admin-warning: var(--warning);
+  --admin-warning-soft: var(--warning-soft);
+  --admin-success: var(--success);
+  --admin-success-soft: var(--success-soft);
+  --admin-radius: var(--radius-sm);
+  --admin-font-ui: var(--font-ui);
+  --admin-font-mono: var(--font-mono);
+  --admin-font-brand: var(--font-ui);
+  --admin-sidebar-w: var(--sidebar);
+  --admin-shadow-menu: var(--shadow-2);
+  /* Polices de l'admin : IBM Plex, auto-hébergées (src/themes/fonts), à la place des noms Google de la maquette. */
+  --font-ui: var(--font-ibm-plex-sans), "Segoe UI", system-ui, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, Consolas, monospace;
   color-scheme: light;
 }
 
@@ -47,8 +52,8 @@ body.admin {
   background: var(--admin-bg);
   color: var(--admin-ink);
   font-family: var(--admin-font-ui);
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: var(--step-0);
+  line-height: var(--leading-ui);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -64,7 +69,7 @@ body.admin {
 }
 
 .admin :focus-visible {
-  outline: 2px solid var(--admin-accent);
+  outline: 2px dashed var(--focus);
   outline-offset: 2px;
   border-radius: 3px;
 }
