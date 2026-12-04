@@ -7746,3 +7746,52 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
 .a-protection-row .a-help {
   margin: 0;
 }
+
+/* Liens partagés : liste compacte (les classes existaient sans styles). */
+.a-links-list {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.a-link-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.a-link-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  min-width: 0;
+  flex: 1 1 18rem;
+}
+
+.a-link-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.a-link-title {
+  color: var(--admin-ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.a-link-url {
+  flex-basis: 100%;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.a-link-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
