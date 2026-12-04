@@ -36,5 +36,15 @@
   "savedRedirect": "Saved · the old address redirects to the new one",
   "savedBroken": "Saved · old links to this page will stop working",
   "savedLive": "Information saved · page is live",
-  "savedNotLive": "Information saved · page not live yet"
+  "savedNotLive": "Information saved · page not live yet",
+  "langFr": "Français",
+  "langEn": "English",
+  "langOf": "Language of the \"{label}\" field",
+  "langMissing": "needs translating",
+  "sharePreview": "Shared link preview",
+  "sharePreviewHelp": "This is how your link will look.",
+  "onlineSwitch": "Live",
+  "menuSwitch": "In the menu",
+  "slugHelpFr": "/fr/{slug}: lowercase letters, digits and hyphens.",
+  "keepOldSwitch": "Keep the old address"
 }

@@ -1,0 +1,66 @@
+/* ==========================================================================
+   Contenu : Pages et Projets (lot R4). Compose les composants tl-… ; rien d'autre que des jetons.
+   Importé par les pages de Pages et Projets (jamais par un composant : les tests Node ne lisent pas le CSS).
+   ========================================================================== */
+
+/* ---- Panneaux : aide sous l'en-tête, corps ---- */
+.pc-panel-help { padding: var(--space-3) var(--space-4) 0; }
+.pc-panel-body { padding: var(--space-3) var(--space-4) var(--space-4); }
+.tl-split--even { align-items: start; }
+
+/* ---- Menu « … » ancré sous son bouton ---- */
+.pc-menu { position: relative; display: inline-block; }
+.pc-menu__pop { position: absolute; right: 0; top: calc(100% + var(--space-1)); z-index: var(--z-menu, 30); min-width: 15rem; max-width: 20rem; }
+.pc-menu form { margin: 0; }
+.pc-menu form .tl-menu__item { width: 100%; }
+.pc-veil { position: fixed; inset: 0; z-index: var(--z-veil, 40); }
+.pc-veil .tl-sheet { max-height: 80vh; overflow-y: auto; }
+.pc-veil .tl-sheet form { margin: 0; }
+.pc-veil .tl-sheet .tl-sheet__link { border-top: 1px solid var(--border); }
+
+/* ---- Tableau des pages ---- */
+.pc-menus-visible { overflow: visible; }
+.pc-status-col { display: grid; gap: var(--space-1); justify-items: start; }
+.pc-block { display: flex; width: fit-content; margin-top: var(--space-1); }
+.tl-table .tl-actions .pc-menu { vertical-align: middle; }
+
+/* ---- Barres d'enregistrement d'un ordre (dans le panneau, pas collées en bas) ---- */
+.tl-savebar.pc-inline-bar { position: static; margin: var(--space-4); }
+
+/* ---- Pages spéciales ---- */
+.pc-specials { list-style: none; margin: 0; padding: var(--space-2) var(--space-4) var(--space-4); display: grid; gap: var(--space-3); }
+.pc-special { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2) var(--space-3); align-items: start; padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.pc-special:first-child { border-top: 0; padding-top: 0; }
+.pc-special__actions { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+
+/* ---- Fenêtres ---- */
+.pc-dialog-fields { gap: var(--space-4); }
+.pc-dialog-fields .tl-field + .tl-field { margin-top: 0; }
+.pc-dialog-intro { font-size: var(--step-0); color: var(--text-2); }
+.pc-refs { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+
+/* ---- Mobile : le tableau devient une liste de cartes ---- */
+@media (max-width: 56rem) {
+  .pc-stack-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pc-stack-table, .pc-stack-table tbody, .pc-stack-table tr, .pc-stack-table td { display: block; width: 100%; }
+  .pc-stack-table tr { padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border); display: grid; gap: var(--space-2); }
+  .pc-stack-table tr:first-child { border-top: 0; }
+  .pc-stack-table td { padding: 0; border: 0; }
+  .pc-stack-table td.tl-actions { text-align: left; display: flex; align-items: center; gap: var(--space-2); width: 100%; }
+  .pc-stack-table td[data-label]:not(:first-child)::before { content: attr(data-label); display: block; font-size: var(--step--1); color: var(--text-2); }
+}
+.tl-savebar.pc-inline-bar .tl-savebar__state { margin: 0 auto 0 0; }
+
+/* ---- Infos d'une page ---- */
+.pc-form { max-width: none; }
+.pc-readonly { padding: var(--space-2) 0; }
+.pc-setting--error .tl-input, .pc-setting--error .tl-textarea { border-color: var(--danger); }
+.pc-legacy-row { padding: var(--space-4); border-top: 1px solid var(--border); }
+.pc-legacy-row .a-field { max-width: 60rem; }
+.pc-share { max-width: 24rem; overflow: hidden; }
+.pc-share__img { display: block; aspect-ratio: 1200 / 630; background: var(--surface-2); }
+.pc-share__img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pc-share__text { padding: var(--space-3) var(--space-4); }
+.pc-share__title { font-weight: 600; }
+.pc-content-body { padding: var(--space-4); gap: var(--space-3); }
+.pc-page-editor .tl-savebar { margin-top: 0; }
