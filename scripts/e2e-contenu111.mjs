@@ -123,7 +123,7 @@ await section("A", async () => {
   await waitFor(() => (q1("select count(*) n from media where original_name like 'c111-%' and status = 'ready'")?.n ?? 0) === 3, 240000);
   const M = sql((db) => db.prepare("select id, key from media where original_name like 'c111-%' order by original_name").all());
   // Un projet (créé par l'interface), trois œuvres, un contenu partagé publié : la bande du projet et une image.
-  await page.goto(`${BASE}/admin/pages#projets`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/admin/projets`, { waitUntil: "networkidle" });
   const pid = await createProjectUi(page, "Projet contenu 111");
   const slug = q1("select slug from projects where id = ?", pid).slug;
   const shared = [
@@ -235,7 +235,7 @@ await section("A", async () => {
 /* ------------------------------ P : création sans nom ------------------------------ */
 await section("P", async () => {
   if (!run("P")) return;
-  await page.goto(`${BASE}/admin/pages#projets`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/admin/projets`, { waitUntil: "networkidle" });
   const create = async () => {
     await page.getByRole("button", { name: "Nouveau projet" }).click();
     const d = page.locator("dialog[open]");
@@ -259,13 +259,13 @@ await section("P", async () => {
   const p1 = q1("select slug, title from projects where id = ?", id1);
   ok("P2 slug = id aléatoire court (p- + 8 caractères)", /^p-[a-z0-9]{8}$/.test(p1.slug), p1.slug);
   ok("P2b titre par défaut", JSON.parse(p1.title).fr === "Projet sans titre");
-  await page.goto(`${BASE}/admin/pages#projets`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/admin/projets`, { waitUntil: "networkidle" });
   const id2 = await create();
   await closeProposal();
   const p2 = q1("select slug, title from projects where id = ?", id2);
   ok("P3 deux créations = deux projets indépendants (slugs différents, même titre par défaut)", id1 !== id2 && p1.slug !== p2.slug && p1.title === p2.title);
   // Titre modifié en place : le slug ne bouge pas.
-  await page.locator('section[aria-labelledby="pr-infos"] .a-input').first().fill("Titre choisi après coup");
+  await page.locator('section[aria-labelledby="pr-infos"] .tl-input').first().fill("Titre choisi après coup");
   await page.locator('section[aria-labelledby="pr-infos"]').getByRole("button", { name: "Enregistrer" }).click();
   await page.waitForTimeout(1500);
   console.log("# erreurs P4", JSON.stringify(await page.locator(".a-field-error, .a-notice, [role=alert]").allTextContents()));

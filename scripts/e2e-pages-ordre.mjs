@@ -68,7 +68,8 @@ const homeBefore = await (await fetch(`${BASE}/fr`)).text();
 // ---- Renommage de la page A ---------------------------------------------
 await page.goto(`${BASE}/admin/pages`, { waitUntil: "networkidle" });
 const rowA = page.locator("tr", { hasText: titleA });
-await rowA.getByTestId("rename-page").click();
+await rowA.getByRole("button", { name: /Plus d'actions/ }).click();
+await page.getByTestId("rename-page").click();
 await page.getByTestId("rename-fr").fill("Alpha renommée");
 await page.getByTestId("rename-en").fill("Renamed alpha");
 await page.getByTestId("rename-save").click();
@@ -88,7 +89,8 @@ ok("renommer : slug inchangé dans le sélecteur (id présent)", (await select.l
 await page.goto(`${BASE}/admin/pages`, { waitUntil: "networkidle" });
 // ordre attendu par défaut : idA puis idB (par identifiant). On déplace idB au-dessus de idA.
 const rowB = page.locator("tr", { hasText: titleB });
-await rowB.getByTestId("page-up").click();
+await rowB.getByRole("button", { name: /Plus d'actions/ }).click();
+await page.getByTestId("page-up").click();
 await page.getByRole("button", { name: "Enregistrer l’ordre des pages" }).click();
 await page.waitForTimeout(1000);
 await page.reload({ waitUntil: "networkidle" });
@@ -114,8 +116,9 @@ for (const id of [idA, idB]) {
   // find row by id? use title-ish; idB still titleB, idA renamed
   const txt = id === idA ? "Alpha renommée" : titleB;
   const r = page.locator("tr", { hasText: txt });
-  await r.getByRole("button", { name: "Supprimer" }).click();
-  await page.locator("dialog[open]").getByRole("button", { name: "Supprimer" }).click();
+  await r.getByRole("button", { name: /Plus d'actions/ }).click();
+  await page.getByRole("menuitem", { name: /Supprimer/ }).click();
+  await page.locator("dialog[open]").getByRole("button", { name: "Supprimer", exact: true }).click();
   await page.locator("dialog[open]").waitFor({ state: "detached" });
 }
 

@@ -31,18 +31,12 @@ import { restrictToHorizontalAxis } from "@dnd-kit/modifiers";
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { useCallback, useEffect, useId, useRef, useState, useTransition } from "react";
 
-import { errorAt, Field, Select, TextareaI18n, TextField, TextI18n, Toggle } from "@/app/admin/_fields";
+import { errorAt, Field, Select, TextareaI18n, TextI18n, Toggle } from "@/app/admin/_fields";
 import { saveMediaAltAction } from "@/app/admin/(espace)/medias/actions";
-import {
-  addSlotsAction,
-  deleteSlotAction,
-  reorderSlotsAction,
-  saveProjectAction,
-  saveSlotAction,
-  setSlotMediaAction,
-} from "@/app/admin/(espace)/projets/actions";
+import { addSlotsAction, deleteSlotAction, reorderSlotsAction, saveProjectAction, saveSlotAction, setSlotMediaAction } from "@/app/admin/(espace)/projets/actions";
 import type { AdminMediaRow, AdminProjectEdit, AdminSlot } from "@/lib/admin";
 
+import { I18nSetting, Setting, Switch } from "./ContentFields";
 import { clone, ConfirmDialog, SaveBar, same, toast, useUnsavedGuard } from "./editing";
 import LibraryStrip, { LIB_PREFIX } from "./LibraryStrip";
 import { MediaPickerDialog } from "./MediaLibrary";
@@ -62,7 +56,11 @@ const ratioOf = (slot: AdminSlot) => (slot.media?.width && slot.media.height ? s
 
 /** Titre proposé d'après le nom du fichier (jamais publié sans ton accord). */
 export function suggestTitle(filename: string): string {
-  const base = filename.replace(/\.[a-z0-9]{2,5}$/i, "").replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
+  const base = filename
+    .replace(/\.[a-z0-9]{2,5}$/i, "")
+    .replace(/[-_]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
   return base ? base.charAt(0).toLocaleUpperCase("fr-FR") + base.slice(1) : "";
 }
 /** Nom d'une image du projet (lot 67, CONC-13) : son titre, sinon le nom du fichier d'origine ; « Emplacement N » seulement pour une place vide. */
@@ -75,7 +73,13 @@ type Meta = Pick<AdminProjectEdit, "title" | "context" | "description" | "year" 
 function ProjectMeta({ project, legacyFeatured }: { project: AdminProjectEdit; legacyFeatured: { pageId: number; pageTitle: string }[] }) {
   const router = useRouter();
   const t = useTranslations("projectEditor");
-  const initial: Meta = { title: project.title, context: project.context, description: project.description, year: project.year, featured: project.featured };
+  const initial: Meta = {
+    title: project.title,
+    context: project.context,
+    description: project.description,
+    year: project.year,
+    featured: project.featured,
+  };
   const [saved, setSaved] = useState(initial);
   const [meta, setMeta] = useState(() => clone(initial));
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -85,53 +89,61 @@ function ProjectMeta({ project, legacyFeatured }: { project: AdminProjectEdit; l
   useUnsavedGuard(dirty, undefined, { object: saved.title.fr || t("infos") });
   const set = <K extends keyof Meta>(k: K, v: Meta[K]) => setMeta((m) => ({ ...m, [k]: v }));
   return (
-    <section className="a-panel" aria-labelledby="pr-infos">
-      <h2 id="pr-infos">{t("infos")}</h2>
-      <div className="a-form-grid">
-        <TextI18n label={t("title")} value={meta.title} onChange={(v) => set("title", v)} error={errorAt(errors, "title")} />
-        <TextI18n label={t("context")} help={t("contextHelp")} value={meta.context} onChange={(v) => set("context", v)} error={errorAt(errors, "context")} />
-        <TextareaI18n label={t("description")} value={meta.description} onChange={(v) => set("description", v)} error={errorAt(errors, "description")} />
-        <div>
-          <TextField label={t("yearPeriod")} help={t("yearPeriodHelp")} value={meta.year} onChange={(v) => set("year", v)} error={errors.year} />
+    <>
+      <section className="tl-panel" aria-labelledby="pr-infos">
+        <div className="tl-panel__head">
+          <h2 className="tl-panel__title" id="pr-infos">
+            {t("infos")}
+          </h2>
+        </div>
+        <div className="tl-form pc-form">
+          <I18nSetting label={t("title")} value={meta.title} onChange={(v) => set("title", v)} error={errorAt(errors, "title")} />
+          <I18nSetting label={t("context")} help={t("contextHelp")} value={meta.context} onChange={(v) => set("context", v)} error={errorAt(errors, "context")} />
+          <I18nSetting label={t("description")} value={meta.description} onChange={(v) => set("description", v)} error={errorAt(errors, "description")} multiline />
+          <Setting label={t("yearPeriod")} help={t("yearPeriodHelp")} htmlFor="pr-year" error={errors.year}>
+            <input id="pr-year" className="tl-input pc-year" value={meta.year} aria-invalid={errors.year ? true : undefined} onChange={(e) => set("year", e.target.value)} />
+          </Setting>
           {/* Le réglage ne sert qu'à l'ancien bloc « Projets mis en avant » (sans projets choisis) : sans lui, il n'a plus d'effet. */}
           {legacyFeatured.length > 0 && (
-            <Toggle
+            <Setting
               label={t("legacyFeatured")}
-              help={t("legacyFeaturedHelp", { pages: legacyFeatured.map((p) => t("quotedName", { name: p.pageTitle })).join(", ") })}
-              checked={meta.featured}
-              onChange={(v) => set("featured", v)}
-            />
+              help={t("legacyFeaturedHelp", {
+                pages: legacyFeatured.map((p) => t("quotedName", { name: p.pageTitle })).join(", "),
+              })}
+            >
+              <Switch label={t("featuredSwitch")} checked={meta.featured} onChange={(v) => set("featured", v)} />
+            </Setting>
           )}
         </div>
-      </div>
-      <SaveBar
-        dirty={dirty}
-        saving={saving}
-        error={error}
-        onSave={() =>
-          start(async () => {
-            const r = await saveProjectAction(project.id, meta);
-            if (!r.ok) {
-              setError(r.message);
-              setErrors(r.fieldErrors ?? {});
-              return;
-            }
-            setError(null);
-            setErrors({});
-            if (r.data.textsHeld) {
-              // Les textes sont tenus par une page : seul le réglage « à la une » est enregistré, les textes restent à enregistrer.
-              setSaved((s) => ({ ...s, featured: meta.featured }));
-              setError(t("textsNotSaved", { detail: r.data.textsHeld }));
-              toast(t("textsNotSavedToast"), "error");
-            } else {
-              setSaved(clone(meta));
-              toast(t("projectSaved"));
-            }
-            setTimeout(() => router.refresh(), 0);
-          })
-        }
-      />
-    </section>
+        <SaveBar
+          dirty={dirty}
+          saving={saving}
+          error={error}
+          onSave={() =>
+            start(async () => {
+              const r = await saveProjectAction(project.id, meta);
+              if (!r.ok) {
+                setError(r.message);
+                setErrors(r.fieldErrors ?? {});
+                return;
+              }
+              setError(null);
+              setErrors({});
+              if (r.data.textsHeld) {
+                // Les textes sont tenus par une page : seul le réglage « à la une » est enregistré, les textes restent à enregistrer.
+                setSaved((s) => ({ ...s, featured: meta.featured }));
+                setError(t("textsNotSaved", { detail: r.data.textsHeld }));
+                toast(t("textsNotSavedToast"), "error");
+              } else {
+                setSaved(clone(meta));
+                toast(t("projectSaved"));
+              }
+              setTimeout(() => router.refresh(), 0);
+            })
+          }
+        />
+      </section>
+    </>
   );
 }
 
@@ -189,7 +201,16 @@ function SlotTile({
   };
   if (!media) {
     return (
-      <div className="a-slot a-slot-empty" data-slot={slot.id} data-found={match === "found" || undefined} data-dim={match === "dim" || undefined} data-over={over || hint === "fill" || undefined} data-drop={hint} data-selected={selected || undefined} {...dropProps}>
+      <div
+        className="a-slot a-slot-empty"
+        data-slot={slot.id}
+        data-found={match === "found" || undefined}
+        data-dim={match === "dim" || undefined}
+        data-over={over || hint === "fill" || undefined}
+        data-drop={hint}
+        data-selected={selected || undefined}
+        {...dropProps}
+      >
         <div className="a-slot-bar">
           <DragHandle />
           <button type="button" className="a-slot-open" onClick={onOpen} aria-label={t("editEmpty", { label })}>
@@ -197,7 +218,7 @@ function SlotTile({
           </button>
         </div>
         <p>{t("dropHere")}</p>
-        <button type="button" className="a-btn a-btn-small" onClick={onLibrary}>
+        <button type="button" className="tl-btn tl-btn--sm" onClick={onLibrary}>
           {t("pickFromLibrary")}
         </button>
       </div>
@@ -205,7 +226,17 @@ function SlotTile({
   }
   const src = media.thumb ?? preview;
   return (
-    <div className="a-slot" data-slot={slot.id} data-found={match === "found" || undefined} data-dim={match === "dim" || undefined} data-status={media.status} data-over={over || undefined} data-drop={hint} data-selected={selected || undefined} {...dropProps}>
+    <div
+      className="a-slot"
+      data-slot={slot.id}
+      data-found={match === "found" || undefined}
+      data-dim={match === "dim" || undefined}
+      data-status={media.status}
+      data-over={over || undefined}
+      data-drop={hint}
+      data-selected={selected || undefined}
+      {...dropProps}
+    >
       <button type="button" className="a-slot-image" onClick={onOpen} aria-label={t("edit", { label })} style={media.color ? { backgroundColor: media.color } : undefined}>
         {src && (
           // eslint-disable-next-line @next/next/no-img-element
@@ -263,14 +294,23 @@ function PendingTile({ item }: { item: QueueItem }) {
                     ? t("waiting")
                     : item.phase === "uploading"
                       ? item.size > 8 * 1024 * 1024
-                        ? t("sending", { amount: formatSent(item.sent, item.size) })
-                        : t("sendingPercent", { percent: Math.round(item.progress * 100) })
+                        ? t("sending", {
+                            amount: formatSent(item.sent, item.size),
+                          })
+                        : t("sendingPercent", {
+                            percent: Math.round(item.progress * 100),
+                          })
                       : item.video
                         ? t("conversion")
                         : t("processing")}
                 </span>
                 <span className="a-progress" aria-hidden="true">
-                  <span style={{ width: item.phase === "uploading" ? `${Math.round(item.progress * 100)}%` : "100%" }} data-indeterminate={item.phase !== "uploading" || undefined} />
+                  <span
+                    style={{
+                      width: item.phase === "uploading" ? `${Math.round(item.progress * 100)}%` : "100%",
+                    }}
+                    data-indeterminate={item.phase !== "uploading" || undefined}
+                  />
                 </span>
               </>
             )}
@@ -320,7 +360,10 @@ function SlotPanel({
   useUnsavedGuard(dirty, undefined, { object: slotLabel(slot, index, t) });
   const fileId = useId();
   const label = slotLabel(slot, index, t);
-  const collections = COLLECTIONS.map((value) => ({ value, label: t(`collection_${value}`) }));
+  const collections = COLLECTIONS.map((value) => ({
+    value,
+    label: t(`collection_${value}`),
+  }));
   const collectionLabel = collections.find((c) => c.value === form.collection)?.label ?? form.collection;
   const set = <K extends keyof SlotForm>(k: K, v: SlotForm[K]) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -346,21 +389,30 @@ function SlotPanel({
     <aside className="a-sidepanel a-slot-panel" aria-labelledby="sp-title">
       <div className="a-sidepanel-head">
         <h2 id="sp-title">{label}</h2>
-        <button type="button" className="a-icon-btn" aria-label={t("closePanel")} onClick={onClose}>
+        <button type="button" className="tl-iconbtn tl-iconbtn--sm" aria-label={t("closePanel")} onClick={onClose}>
           ✕
         </button>
       </div>
-      {slot.media?.status === "failed" && <p className="a-alert">{slot.media.error}</p>}
-      <TextI18n
-        label={t("title")}
-        help={t("slotTitleHelp")}
-        value={form.title}
-        onChange={(v) => set("title", v)}
-        error={errorAt(errors, "title")}
-      />
+      {slot.media?.status === "failed" && (
+        <div className="tl-banner tl-banner--danger" role="alert">
+          <div className="tl-banner__body">
+            <p>{slot.media.error}</p>
+          </div>
+        </div>
+      )}
+      <TextI18n label={t("title")} help={t("slotTitleHelp")} value={form.title} onChange={(v) => set("title", v)} error={errorAt(errors, "title")} />
       {!form.title.fr.trim() && slot.media && suggestTitle(slot.media.name) && (
         <p className="a-suggest">
-          <button type="button" className="a-btn a-btn-small" onClick={() => set("title", { fr: suggestTitle(slot.media!.name), en: form.title.en || suggestTitle(slot.media!.name) })}>
+          <button
+            type="button"
+            className="tl-btn tl-btn--sm"
+            onClick={() =>
+              set("title", {
+                fr: suggestTitle(slot.media!.name),
+                en: form.title.en || suggestTitle(slot.media!.name),
+              })
+            }
+          >
             {t("suggestedTitle", { title: suggestTitle(slot.media.name) })}
           </button>
         </p>
@@ -379,22 +431,17 @@ function SlotPanel({
           <input id={`${fileId}-year`} className="a-input" type="number" min={1900} max={2200} value={form.year} onChange={(e) => set("year", Number(e.target.value))} />
         </Field>
       </div>
-      <Toggle
-        label={t("coverOf", { name: collectionLabel })}
-        help={t("coverHelp", { name: collectionLabel })}
-        checked={form.featured}
-        onChange={(v) => set("featured", v)}
-      />
+      <Toggle label={t("coverOf", { name: collectionLabel })} help={t("coverHelp", { name: collectionLabel })} checked={form.featured} onChange={(v) => set("featured", v)} />
       {slot.media && (
         <>
-          <TextI18n
-            label={t("altLabel")}
-            help={t("altHelp")}
-            value={form.alt}
-            onChange={(v) => set("alt", v)}
-            error={errorAt(errors, "alt")}
-          />
-          {!form.alt.fr.trim() && <p className="a-notice">{t("altMissing")}</p>}
+          <TextI18n label={t("altLabel")} help={t("altHelp")} value={form.alt} onChange={(v) => set("alt", v)} error={errorAt(errors, "alt")} />
+          {!form.alt.fr.trim() && (
+            <div className="tl-banner tl-banner--warn" role="status">
+              <div className="tl-banner__body">
+                <p>{t("altMissing")}</p>
+              </div>
+            </div>
+          )}
         </>
       )}
       <div className="a-panel-actions">
@@ -409,14 +456,14 @@ function SlotPanel({
             </>
           )}
         </span>
-        <button type="button" className="a-btn a-btn-primary" disabled={!dirty || busy} onClick={save}>
+        <button type="button" className="tl-btn tl-btn--primary" disabled={!dirty || busy} onClick={save}>
           {t("save")}
         </button>
       </div>
 
       <h3 className="a-subhead">{t("image")}</h3>
       <div className="a-panel-buttons">
-        <label htmlFor={fileId} className="a-btn a-file-btn">
+        <label htmlFor={fileId} className="tl-btn">
           {slot.media ? t("replaceImage") : t("sendImage")}
         </label>
         <input
@@ -430,17 +477,17 @@ function SlotPanel({
             if (files.length) onReplaceFile(files);
           }}
         />
-        <button type="button" className="a-btn" onClick={onLibrary}>
+        <button type="button" className="tl-btn" onClick={onLibrary}>
           {t("pickFromLibrary")}
         </button>
         {slot.media && (
-          <button type="button" className="a-btn a-btn-quiet a-danger-text" onClick={() => setConfirm("remove")}>
+          <button type="button" className="tl-btn tl-btn--danger-quiet" onClick={() => setConfirm("remove")}>
             {t("removeImage")}
           </button>
         )}
       </div>
       <div className="a-panel-danger">
-        <button type="button" className="a-btn a-btn-quiet a-danger-text" onClick={() => setConfirm("delete")}>
+        <button type="button" className="tl-btn tl-btn--danger-quiet" onClick={() => setConfirm("delete")}>
           {t("deleteSlot")}
         </button>
       </div>
@@ -462,7 +509,7 @@ function SlotPanel({
           })
         }
       >
-        <p className="muted">{t("removeBody")}</p>
+        <p>{t("removeBody")}</p>
       </ConfirmDialog>
       <ConfirmDialog
         open={confirm === "delete"}
@@ -482,7 +529,7 @@ function SlotPanel({
           })
         }
       >
-        <p className="muted">{t("deleteBody")}</p>
+        <p>{t("deleteBody")}</p>
       </ConfirmDialog>
     </aside>
   );
@@ -512,7 +559,7 @@ function StripEnd({ fileId, onFiles, onPicker, active }: { fileId: string; onFil
           if (files.length) onFiles(files);
         }}
       />
-      <button type="button" className="a-btn a-btn-small" onClick={onPicker}>
+      <button type="button" className="tl-btn tl-btn--sm" onClick={onPicker}>
         {t("fromLibrary")}
       </button>
     </li>
@@ -526,7 +573,15 @@ const collision: CollisionDetection = (args) => (isLib(args.active.id) ? pointer
 /** Les emplacements ne bougent qu'à l'horizontale ; une vignette de la Bibliothèque, librement. */
 const axis: Modifier = (args) => (args.active && isLib(args.active.id) ? args.transform : restrictToHorizontalAxis(args));
 
-export default function ProjectEditor({ project, library, legacyFeatured }: { project: AdminProjectEdit; library: AdminMediaRow[]; legacyFeatured: { pageId: number; pageTitle: string }[] }) {
+export default function ProjectEditor({
+  project,
+  library,
+  legacyFeatured,
+}: {
+  project: AdminProjectEdit;
+  library: AdminMediaRow[];
+  legacyFeatured: { pageId: number; pageTitle: string }[];
+}) {
   const router = useRouter();
   const t = useTranslations("projectEditor");
   const queue = useUploadQueue();
@@ -573,7 +628,10 @@ export default function ProjectEditor({ project, library, legacyFeatured }: { pr
   const reorder = (next: AdminSlot[]) => {
     const before = slots;
     setSlots(next);
-    void reorderSlotsAction(project.id, next.map((s) => s.id)).then((r) => {
+    void reorderSlotsAction(
+      project.id,
+      next.map((s) => s.id),
+    ).then((r) => {
       if (!r.ok) {
         setSlots(before);
         toast(r.message, "error");
@@ -585,7 +643,10 @@ export default function ProjectEditor({ project, library, legacyFeatured }: { pr
   };
 
   const addFiles = (files: File[], slotId?: number) =>
-    queue.addFiles(files, { origin, target: slotId ? { kind: "slot", projectId: project.id, slotId } : { kind: "end", projectId: project.id } });
+    queue.addFiles(files, {
+      origin,
+      target: slotId ? { kind: "slot", projectId: project.id, slotId } : { kind: "end", projectId: project.id },
+    });
 
   const place = async (media: AdminMediaRow, target: { index: number } | { fill: number }) => {
     const r = "fill" in target ? await setSlotMediaAction(target.fill, media.id) : await addSlotsAction(project.id, [media.id], target.index);
@@ -620,7 +681,11 @@ export default function ProjectEditor({ project, library, legacyFeatured }: { pr
     if (selected === null) return;
     const node = plancheRef.current?.querySelector<HTMLElement>(`[data-slot="${selected}"]`);
     if (!node) return;
-    node.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    node.scrollIntoView({
+      behavior: "smooth",
+      inline: "center",
+      block: "nearest",
+    });
     if (window.matchMedia("(max-width: 1099px)").matches) {
       plancheRef.current?.closest("section")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
@@ -632,7 +697,9 @@ export default function ProjectEditor({ project, library, legacyFeatured }: { pr
   /* ---- Glisser-déposer : réordonner la bande, ou placer depuis la Bibliothèque ---- */
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
   );
   const labelOf = (id: string | number) => {
     if (isLib(id)) return `« ${library.find((m) => `${LIB_PREFIX}${m.id}` === String(id))?.name ?? t("mediaFallback")} »`;
@@ -641,8 +708,21 @@ export default function ProjectEditor({ project, library, legacyFeatured }: { pr
   };
   const pos = (id: string | number | undefined) => (id === undefined ? 0 : slots.findIndex((s) => String(s.id) === String(id)) + 1);
   const announcements: Announcements = {
-    onDragStart: ({ active }) => (isLib(active.id) ? t("dragStartLibrary", { item: labelOf(active.id) }) : t("dragStart", { item: labelOf(active.id), position: pos(active.id), total: slots.length })),
-    onDragOver: ({ active, over: o }) => (o ? t("dragOver", { item: labelOf(active.id), position: o.id === "strip-end" ? slots.length + 1 : pos(o.id) }) : t("dragOutside", { item: labelOf(active.id) })),
+    onDragStart: ({ active }) =>
+      isLib(active.id)
+        ? t("dragStartLibrary", { item: labelOf(active.id) })
+        : t("dragStart", {
+            item: labelOf(active.id),
+            position: pos(active.id),
+            total: slots.length,
+          }),
+    onDragOver: ({ active, over: o }) =>
+      o
+        ? t("dragOver", {
+            item: labelOf(active.id),
+            position: o.id === "strip-end" ? slots.length + 1 : pos(o.id),
+          })
+        : t("dragOutside", { item: labelOf(active.id) }),
     onDragEnd: ({ active, over: o }) => (o ? t("dragDropped", { item: labelOf(active.id) }) : t("dragReturned", { item: labelOf(active.id) })),
     onDragCancel: ({ active }) => t("dragCancel", { item: labelOf(active.id) }),
   };
@@ -667,18 +747,30 @@ export default function ProjectEditor({ project, library, legacyFeatured }: { pr
   };
 
   return (
-    <div className="a-project-editor" data-panel={current ? "open" : undefined}>
+    <div className="a-project-editor tl-stack" data-panel={current ? "open" : undefined}>
       <ProjectMeta project={project} legacyFeatured={legacyFeatured} />
 
-      <section className="a-panel a-planche-panel" aria-labelledby="pr-planche">
-        <div className="a-panel-head">
-          <h2 id="pr-planche">{t("layout")}</h2>
-          <span className="muted">
+      <section className="tl-panel a-planche-panel pc-planche" aria-labelledby="pr-planche">
+        <div className="tl-panel__head">
+          <h2 className="tl-panel__title" id="pr-planche">
+            {t("layout")}
+          </h2>
+          <span className="tl-meta">
             {t("slotCount", { count: slots.length })}
             {slots.some((s) => !s.media) && ` · ${t("emptyCount", { count: slots.filter((s) => !s.media).length })}`}
           </span>
         </div>
-        <Uploader origin={origin} target={{ kind: "end", projectId: project.id }} libraryLabel={t("seeInLibrary")} onSeeLibrary={() => libraryRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })} />
+        <Uploader
+          origin={origin}
+          target={{ kind: "end", projectId: project.id }}
+          libraryLabel={t("seeInLibrary")}
+          onSeeLibrary={() =>
+            libraryRef.current?.scrollIntoView({
+              behavior: "smooth",
+              block: "center",
+            })
+          }
+        />
         <DndContext
           id={dndId}
           sensors={sensors}
@@ -715,7 +807,14 @@ export default function ProjectEditor({ project, library, legacyFeatured }: { pr
             <div className="a-slot-search">
               <label>
                 <span className="sr-only">{t("searchImage")}</span>
-                <input className="a-input" type="search" aria-label={t("searchImage")} placeholder={t("searchPlaceholder")} value={nameQuery} onChange={(e) => setNameQuery(e.target.value)} />
+                <input
+                  className="tl-input"
+                  type="search"
+                  aria-label={t("searchImage")}
+                  placeholder={t("searchPlaceholder")}
+                  value={nameQuery}
+                  onChange={(e) => setNameQuery(e.target.value)}
+                />
               </label>
               {needle && (
                 <span className="muted" role="status">
@@ -724,9 +823,7 @@ export default function ProjectEditor({ project, library, legacyFeatured }: { pr
               )}
             </div>
           )}
-          <p className="a-help a-panel-intro">
-            {t("planchIntro")}
-          </p>
+          <p className="tl-help pc-panel-help">{t("planchIntro")}</p>
           <div
             ref={plancheRef}
             className="a-planche"
@@ -793,8 +890,8 @@ export default function ProjectEditor({ project, library, legacyFeatured }: { pr
             )}
           </DragOverlay>
         </DndContext>
-        <p className="a-help">
-          <Link href={`/fr`} target="_blank" rel="noopener">
+        <p className="tl-help pc-panel-help">
+          <Link className="tl-link" href={`/fr`} target="_blank" rel="noopener">
             {t("seeSite")}
           </Link>{" "}
           · {t("processingNote")}

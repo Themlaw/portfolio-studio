@@ -18,7 +18,7 @@
   "projectSaved": "Projet enregistré",
   "editEmpty": "Modifier {label} (vide)",
   "edit": "Modifier {label}",
-  "dropHere": "Dépose une image ici, ou glisses-en une de la Bibliothèque",
+  "dropHere": "Dépose une image ici, ou glisses-en une de la Médiathèque",
   "pickFromLibrary": "Choisir dans la médiathèque",
   "loop": "boucle",
   "converting": "Conversion… {progress} %",
@@ -62,7 +62,7 @@
   "placedAt": "Média placé en position {position}",
   "mediaFallback": "média",
   "itemFallback": "l'élément",
-  "dragStartLibrary": "{item} saisi depuis la Bibliothèque.",
+  "dragStartLibrary": "{item} saisi depuis la Médiathèque.",
   "dragStart": "{item} saisi, position {position} sur {total}.",
   "dragOver": "{item} au-dessus de la position {position}.",
   "dragOutside": "{item} hors de la bande.",
@@ -72,7 +72,7 @@
   "layout": "Mise en page",
   "slotCount": "{count, plural, one {# emplacement} other {# emplacements}}",
   "emptyCount": "{count, plural, one {# vide (masqué sur le site)} other {# vides (masqués sur le site)}}",
-  "seeInLibrary": "Voir dans la Bibliothèque",
+  "seeInLibrary": "Voir dans la Médiathèque",
   "dragInstructions": "Pour déplacer un emplacement : Espace pour saisir, flèches gauche et droite pour choisir la place, Espace pour poser, Échap pour annuler.",
   "searchImage": "Chercher une image du projet",
   "searchPlaceholder": "Chercher une image par son nom…",
@@ -84,5 +84,6 @@
   "pickerAdd": "Ajouter une image de la médiathèque",
   "pickerChoose": "Choisir l'image de cet emplacement",
   "imageAdded": "Image ajoutée au projet",
-  "imagePlaced": "Image placée"
+  "imagePlaced": "Image placée",
+  "featuredSwitch": "À la une"
 }

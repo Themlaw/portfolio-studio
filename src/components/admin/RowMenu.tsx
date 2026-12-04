@@ -39,7 +39,7 @@ export type MenuItem =
   | { kind: "form"; key: string; label: string; icon?: string; action: string; fields: Record<string, string | number>; testId?: string }
   | { kind: "sep"; key: string };
 
-export default function RowMenu({ label, title, items, disabled, testId }: { label: string; /** Titre de la feuille mobile. */ title: string; items: MenuItem[]; disabled?: boolean; testId?: string }) {
+export default function RowMenu({ label, title, items, disabled, testId, thumb }: { label: string; /** Titre de la feuille mobile. */ title: string; items: MenuItem[]; disabled?: boolean; testId?: string; /** Bouton posé en haut à droite d'une vignette ou d'une carte. */ thumb?: boolean }) {
   const t = useTranslations("common");
   const [open, setOpen] = useState(false);
   const [sheet, setSheet] = useState(false);
@@ -118,7 +118,7 @@ export default function RowMenu({ label, title, items, disabled, testId }: { lab
   });
 
   return (
-    <span className="pc-menu" ref={root} onKeyDown={onKeyDown}>
+    <span className={`pc-menu${thumb ? " pc-menu--thumb" : ""}`} ref={root} onKeyDown={onKeyDown}>
       <button
         ref={trigger}
         type="button"

@@ -18,7 +18,7 @@
   "projectSaved": "Project saved",
   "editEmpty": "Edit {label} (empty)",
   "edit": "Edit {label}",
-  "dropHere": "Drop an image here, or drag one in from the Library",
+  "dropHere": "Drop an image here, or drag one in from the media library",
   "pickFromLibrary": "Choose from the media library",
   "loop": "loop",
   "converting": "Converting… {progress}%",
@@ -62,7 +62,7 @@
   "placedAt": "Media placed at position {position}",
   "mediaFallback": "media item",
   "itemFallback": "the item",
-  "dragStartLibrary": "{item} picked up from the Library.",
+  "dragStartLibrary": "{item} picked up from the media library.",
   "dragStart": "{item} picked up, position {position} of {total}.",
   "dragOver": "{item} over position {position}.",
   "dragOutside": "{item} outside the strip.",
@@ -72,7 +72,7 @@
   "layout": "Layout",
   "slotCount": "{count, plural, one {# slot} other {# slots}}",
   "emptyCount": "{count, plural, one {# empty (hidden on the site)} other {# empty (hidden on the site)}}",
-  "seeInLibrary": "See in the Library",
+  "seeInLibrary": "See in the media library",
   "dragInstructions": "To move a slot: Space to pick it up, left and right arrows to choose its place, Space to drop it, Escape to cancel.",
   "searchImage": "Search the project's images",
   "searchPlaceholder": "Search for an image by name…",
@@ -84,5 +84,6 @@
   "pickerAdd": "Add an image from the media library",
   "pickerChoose": "Choose the image for this slot",
   "imageAdded": "Image added to the project",
-  "imagePlaced": "Image placed"
+  "imagePlaced": "Image placed",
+  "featuredSwitch": "Featured"
 }

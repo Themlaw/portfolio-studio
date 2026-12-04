@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Bandeau « Bibliothèque » de la planche : rangée de vignettes de 72 px (les
+ * Bandeau « Médiathèque » de la planche : rangée de vignettes de 72 px (les
  * plus récentes d'abord par défaut ; menu « Trier par », lot 112) qui défile
- * horizontalement (molette comprise, chargement progressif), filtrée par tags (ET) et
+ * horizontalement (molette comprise, chargement progressif), filtrée par étiquettes (ET) et
  * par recherche. Chaque vignette se glisse dans la bande (dnd-kit, contexte
  * partagé avec la planche) ou s'ajoute à la fin d'un clic. Un média en
  * conversion se place (son emplacement montre l'état) ; un média en échec, non.
@@ -69,6 +69,7 @@ function Thumb({ media, onAddEnd, sort, flash }: { media: AdminMediaRow; onAddEn
 
 export default function LibraryStrip({ media, onAddEnd, regionRef }: { media: AdminMediaRow[]; onAddEnd: (m: AdminMediaRow) => void; regionRef?: React.Ref<HTMLElement> }) {
   const t = useTranslations("media");
+  const tl = useTranslations("libraryStrip");
   const { tags } = useUploadQueue();
   const [filter, setFilter] = useState<string[]>([]);
   const [query, setQuery] = useState("");
@@ -107,13 +108,13 @@ export default function LibraryStrip({ media, onAddEnd, regionRef }: { media: Ad
     <section ref={regionRef} className="a-libstrip" aria-labelledby={headingId}>
       <div className="a-libstrip-head">
         <h3 id={headingId} className="a-subhead">
-          {t("library")}
+          {tl("library")}
         </h3>
         <span className="muted">
           {list.length === media.length ? t("itemCount", { count: media.length }) : t("shownOf", { shown: list.length, total: media.length })}
         </span>
         <div className="a-libstrip-tools">
-          <TagInput label={t("filterByTags")} hideLabel mode="filter" value={filter} onChange={setFilter} options={options} />
+          <TagInput label={tl("filterByTags")} hideLabel mode="filter" value={filter} onChange={setFilter} options={options} />
           <MediaSortMenu
             value={sort}
             onChange={(s) => {
@@ -122,15 +123,15 @@ export default function LibraryStrip({ media, onAddEnd, regionRef }: { media: Ad
             }}
           />
           <label className="a-search">
-            <span className="sr-only">{t("searchLibrary")}</span>
-            <input className="a-input" type="search" placeholder={t("searchPlaceholder")} value={query} onChange={(e) => setQuery(e.target.value)} />
+            <span className="sr-only">{tl("searchLibrary")}</span>
+            <input className="tl-input" type="search" placeholder={t("searchPlaceholder")} value={query} onChange={(e) => setQuery(e.target.value)} />
           </label>
         </div>
       </div>
       {list.length === 0 ? (
-        <p className="muted a-libstrip-empty">{media.length ? t("noMatch") : t("libraryEmpty")}</p>
+        <p className="muted a-libstrip-empty">{media.length ? t("noMatch") : tl("libraryEmpty")}</p>
       ) : (
-        <ul ref={rowRef} className="a-libstrip-row" aria-label={t("libraryItems")} tabIndex={0} onFocus={(e) => loadMoreOnFocus(e, page.count, page.more, page.ensure)}>
+        <ul ref={rowRef} className="a-libstrip-row" aria-label={tl("libraryItems")} tabIndex={0} onFocus={(e) => loadMoreOnFocus(e, page.count, page.more, page.ensure)}>
           {list.slice(0, page.count).map((m) => (
             <Thumb key={m.id} media={m} onAddEnd={onAddEnd} sort={sort} flash={flash === m.id} />
           ))}

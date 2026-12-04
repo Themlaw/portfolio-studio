@@ -203,6 +203,11 @@ try {
   })());
 
   // ---- B. Pages ------------------------------------------------------------
+  // Lot R4 : les actions de ligne sont dans le menu « … » de la ligne.
+  const rowMenuItem = async (rowLoc, name) => {
+    await rowLoc.getByRole("button", { name: /Plus d'actions/ }).click();
+    return page.getByRole("menuitem", { name });
+  };
   await page.goto(`${BASE}/admin/pages`, { waitUntil: "networkidle" });
   if (await page.locator("tr", { hasText: "Carnets d'été" }).count()) {
     throw new Error("une page « Carnets d'été » existe déjà (essai précédent interrompu) : supprime-la d'abord");
@@ -214,7 +219,7 @@ try {
   ok("B1 adresses proposées depuis les titres", (await d.getByLabel("Adresse en français").inputValue()) === "carnets-d-ete" && (await d.getByLabel("Adresse en anglais").inputValue()) === "summer-sketchbooks");
   await d.getByLabel("Adresse en français").fill("admin");
   await d.getByRole("button", { name: "Créer la page" }).click();
-  await d.locator(".a-field-error", { hasText: "réservé" }).waitFor();
+  await d.locator(".tl-field__error", { hasText: "réservé" }).waitFor();
   ok("B2 slug réservé refusé, erreur sous le champ", true);
   await d.getByLabel("Adresse en français").fill("carnets");
   await d.getByRole("button", { name: "Créer la page" }).click();
@@ -246,7 +251,7 @@ try {
   ok("B4b lien « Modifier le contenu dans l'éditeur » vers l'éditeur de la page", (await toEditor.getAttribute("href")) === `/admin/pages/${pageId}/editer` && /2 (rubriques|blocs)/.test(await page.locator("#pe-contenu").locator("..").innerText()));
   // Lot 51 : « Publier » dans l'éditeur a déjà mis la page en ligne (un seul geste) ; le formulaire le dit.
   ok("B4c0 le formulaire dit « En ligne » (mise en ligne faite par l'éditeur)", await page.getByRole("switch", { name: "En ligne" }).isChecked());
-  await page.locator("label.a-toggle", { hasText: "Dans le menu" }).click();
+  await page.locator("label.tl-switch", { hasText: "Dans le menu" }).click();
   ok("B4c interrupteurs activés", (await page.getByRole("switch", { name: "En ligne" }).isChecked()) && (await page.getByRole("switch", { name: "Dans le menu" }).isChecked()));
   ok("B5 état « non enregistré » visible", await page.locator(".tl-savebar__state", { hasText: "non enregistrées" }).isVisible());
   // Prévisualiser avant d'enregistrer : le formulaire prévient que l'aperçu montre la version enregistrée.
@@ -274,24 +279,24 @@ try {
   // Dépublier depuis la liste → 404, mais l'aperçu admin la montre encore.
   await page.goto(`${BASE}/admin/pages`, { waitUntil: "networkidle" });
   const row = page.locator("tr", { hasText: "Carnets d'été" });
-  await row.getByRole("button", { name: "Retirer du site" }).click();
+  await (await rowMenuItem(row, "Retirer du site")).click();
   await toast("retirée du site");
   r = await anon("/fr/carnets");
   ok("B10 page dépubliée → 404 pour les visiteurs", r.status === 404, String(r.status));
   r = await anon("/fr");
   ok("B10b retirée du menu public", !r.html.includes('href="/fr/carnets"'));
-  const [pv2] = await Promise.all([ctx.waitForEvent("page"), row.getByRole("button", { name: /Prévisualiser/ }).click()]);
+  const [pv2] = await Promise.all([ctx.waitForEvent("page"), (await rowMenuItem(row, /Prévisualiser/)).click()]);
   await pv2.waitForLoadState("domcontentloaded");
   ok("B10c l'aperçu admin montre la page non publiée", (await pv2.content()).includes("Écris-moi") && (await pv2.content()).includes("pages non publiées visibles"));
   await pv2.close();
 
   // Supprimer une page référencée → bloqué avec la liste.
-  await page.locator("tr", { hasText: "Personnages" }).getByRole("button", { name: "Supprimer" }).click();
+  await (await rowMenuItem(page.locator("tr", { hasText: "Personnages" }), /Supprimer/)).click();
   d = page.locator("dialog[open]");
   ok("B11 confirmation nomme la page", /Supprimer la page « Personnages » \?/.test(await d.locator("h2").innerText()));
   // Lot 23 : le refus est annoncé AVANT, le bouton « Supprimer » n'est jamais proposé pour une suppression refusée.
-  await d.locator(".a-refs li").first().waitFor();
-  const refs = await d.locator(".a-refs").innerText();
+  await d.locator(".pc-refs li").first().waitFor();
+  const refs = await d.locator(".pc-refs").innerText();
   ok("B12 suppression bloquée d'avance : rubriques référentes listés, bouton « Supprimer » inactif", /Entrées des collections|Projet mis en avant|Lien vers une page/.test(refs) && /Accueil/.test(refs) && (await d.getByRole("button", { name: "Supprimer", exact: true }).isDisabled()), refs);
   await d.getByRole("button", { name: "Annuler" }).click();
   r = await anon("/fr/personnages");
@@ -300,8 +305,8 @@ try {
   // Ordre du menu : « Décors » monte en tête, enregistré, puis ordre d'origine.
   const menuBefore = await page.locator(".a-sortable-title").allInnerTexts();
   await moveWithKeyboard("Déplacer Décors", "ArrowUp", 1);
-  ok("B13 nouvel ordre signalé non enregistré", await page.locator(".a-save-state", { hasText: "Nouvel ordre non enregistré" }).isVisible());
-  await page.getByRole("button", { name: "Enregistrer l'ordre" }).first().click();
+  ok("B13 nouvel ordre signalé non enregistré", await page.locator(".tl-savebar__state", { hasText: "Nouvel ordre non enregistré" }).isVisible());
+  await page.getByRole("button", { name: "Enregistrer l'ordre", exact: true }).click();
   await toast("Ordre du menu enregistré");
   r = await anon("/fr");
   ok("B14 menu public réordonné", r.html.indexOf('href="/fr/decors"') < r.html.indexOf('href="/fr/personnages"'));
@@ -309,12 +314,12 @@ try {
   await page.reload({ waitUntil: "networkidle" });
   const idx = menuBefore.indexOf("Décors");
   await moveWithKeyboard("Déplacer Décors", "ArrowDown", idx);
-  await page.getByRole("button", { name: "Enregistrer l'ordre" }).first().click();
+  await page.getByRole("button", { name: "Enregistrer l'ordre", exact: true }).click();
   await toast("Ordre du menu enregistré");
   ok("B15 ordre d'origine restauré", (await page.locator(".a-sortable-title").allInnerTexts()).join(",") === menuBefore.join(","));
 
   // Suppression de la page créée.
-  await page.locator("tr", { hasText: "Carnets d'été" }).getByRole("button", { name: "Supprimer" }).click();
+  await (await rowMenuItem(page.locator("tr", { hasText: "Carnets d'été" }), /Supprimer/)).click();
   await page.locator("dialog[open]").getByRole("button", { name: "Supprimer" }).click();
   await toast("Supprimé");
   r = await anon("/fr/carnets");

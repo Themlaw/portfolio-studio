@@ -64,3 +64,24 @@
 .pc-share__title { font-weight: 600; }
 .pc-content-body { padding: var(--space-4); gap: var(--space-3); }
 .pc-page-editor .tl-savebar { margin-top: 0; }
+
+/* ---- Projets ---- */
+.pc-menu--thumb { position: absolute; top: var(--space-1); right: var(--space-1); z-index: 2; }
+.pc-menu--thumb > .tl-iconbtn { background: var(--surface); box-shadow: var(--shadow-1); }
+.pc-project-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-5) var(--space-4); grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; }
+.pc-project-grid > li { position: relative; min-width: 0; }
+.pc-project-cap { display: grid; gap: var(--space-1); }
+.pc-project-name { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--space-1); }
+.pc-project-name .tl-thumb__name { font-weight: 600; font-size: var(--step-0); white-space: normal; }
+@media (max-width: 80rem) { .pc-project-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 64rem) { .pc-project-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pc-empty { padding: var(--space-6) var(--space-4); text-align: center; display: grid; gap: var(--space-2); justify-items: center; }
+.tl-savebar.pc-order-bar { margin-top: 0; }
+.tl-savebar.pc-order-bar .tl-savebar__state { margin: 0 auto 0 0; }
+
+/* ---- Fiche projet ---- */
+.pc-year { max-width: 12rem; }
+.pc-planche .a-planche { margin: var(--space-3) var(--space-4); }
+.pc-planche .tl-panel__head + * { }
+.pc-planche > .a-slot-search { margin: var(--space-3) var(--space-4); }
+.a-slot-panel { background: var(--surface); border-left: 1px solid var(--border); box-shadow: var(--shadow-3); }

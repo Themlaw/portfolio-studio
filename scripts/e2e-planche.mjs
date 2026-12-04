@@ -107,8 +107,8 @@ try {
   await page.waitForURL(`${BASE}/admin`);
 
   // ---- Projet et envoi --------------------------------------------------------
-  await page.goto(`${BASE}/admin/pages#projets`, { waitUntil: "networkidle" });
-  if (await page.locator(".a-project-card", { hasText: "Planche e2e" }).count()) throw new Error("un projet « Planche e2e » existe déjà : supprime-le d'abord");
+  await page.goto(`${BASE}/admin/projets`, { waitUntil: "networkidle" });
+  if (await page.locator("[data-testid=project-card]", { hasText: "Planche e2e" }).count()) throw new Error("un projet « Planche e2e » existe déjà : supprime-le d'abord");
   await createProjectUi(page, "Planche e2e");
   projectId = Number(page.url().split("/").pop());
   ok("P1 projet créé → éditeur de planche", projectId > 0);
@@ -242,12 +242,13 @@ try {
 
 // ---- Restauration : projet et images de test supprimés ------------------------------
 try {
-  await page.goto(`${BASE}/admin/pages#projets`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/admin/projets`, { waitUntil: "networkidle" });
   // v0.13 : un projet cité par une page ne se supprime pas ; sa planche part d'abord.
   for (const slug of [projectId && projectSlugOf(projectId)].filter(Boolean)) await removeBoard(page, BASE, pageIdOf("personnages"), slug);
-  await page.goto(`${BASE}/admin/pages#projets`, { waitUntil: "networkidle" });
-  while (await page.locator(".a-project-card", { hasText: "Planche e2e" }).count()) {
-    await page.locator(".a-project-card", { hasText: "Planche e2e" }).first().getByRole("button", { name: "Supprimer" }).click();
+  await page.goto(`${BASE}/admin/projets`, { waitUntil: "networkidle" });
+  while (await page.locator("[data-testid=project-card]", { hasText: "Planche e2e" }).count()) {
+    await page.locator("[data-testid=project-card]", { hasText: "Planche e2e" }).first().getByRole("button", { name: /Plus d'actions/ }).click();
+    await page.getByRole("menuitem", { name: /Supprimer/ }).click();
     await page.locator("dialog[open]").getByRole("button", { name: "Supprimer le projet" }).click();
     await toast("supprimé");
     await page.reload({ waitUntil: "networkidle" });

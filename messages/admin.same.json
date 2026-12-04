@@ -61,6 +61,8 @@
     "media.kindAudio",
     "links.typeImage",
     "links.typePdf",
-    "links.typeAudio"
+    "links.typeAudio",
+    "pagesMgr.pagesCount",
+    "pagesMgr.menuPosition"
   ]
 }
