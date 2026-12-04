@@ -3,6 +3,7 @@
 /** Server action des réglages : assertAdmin + zod (https seulement) + étiquette « settings ». */
 import { assertAdmin } from "@/lib/auth/guard";
 import { readStoredSeo, saveFavicon, saveSeo } from "@/lib/edit/seo";
+import { saveProtection } from "@/lib/edit/protection";
 import { saveSettings } from "@/lib/edit/settings";
 import { deleteFont } from "@/lib/fonts/library";
 import { done, fail, type ActionResult } from "@/lib/edit/result";
@@ -11,7 +12,8 @@ import { planIcon } from "@/lib/favicon-plan";
 import { FaviconInputSchema } from "@/lib/favicon-spec";
 import { getSite } from "@/lib/settings";
 import { getPublishedTheme } from "@/lib/theme";
-import { revalidateSettings, revalidateTheme } from "@/lib/revalidate";
+import { revalidateMedia, revalidateProjects, revalidateSettings, revalidateTheme } from "@/lib/revalidate";
+import { revalidatePath } from "next/cache";
 import { audited } from "@/lib/journal/audit";
 import { adminT } from "@/i18n/admin-msg";
 
@@ -29,6 +31,23 @@ export const saveSeoAction = audited("saveSeoAction", async function saveSeoActi
   const t = adminT("actions");
   const result = await saveSeo(input);
   if (result.ok) revalidateSettings();
+  return result;
+});
+
+/**
+ * Protection des images (lot 140) : niveau et réglages détaillés. L'effet est immédiat : le proxy et la route des médias relisent le réglage
+ * (cache mémoire vidé à l'enregistrement) ; les pages déjà fabriquées (taille maximale des images, mention des droits, clic droit, balises)
+ * sont refaites : étiquettes des réglages, des médias et des projets, et tout le site.
+ */
+export const saveProtectionAction = audited("saveProtectionAction", async function saveProtectionAction(input: unknown): Promise<ActionResult<null>> {
+  await assertAdmin();
+  const result = saveProtection(input);
+  if (result.ok) {
+    revalidateSettings();
+    revalidateMedia();
+    revalidateProjects();
+    revalidatePath("/", "layout");
+  }
   return result;
 });
 

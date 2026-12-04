@@ -3119,6 +3119,72 @@
     "textHeld": "Les textes de ce projet (nom, contexte, présentation, année) sont en cours de modification dans l'éditeur de la page « {page} » : publie cette page ou abandonne ses modifications avant de les changer ici.",
     "notShownLink": "Choisir la page où l'afficher"
   },
+  "protection": {
+    "title": "Protection des images",
+    "intro": "Choisis jusqu'où protéger tes images. Un enregistrement s'applique tout de suite à tout le site.",
+    "honest": "Une capture d'écran reste toujours possible. Ces réglages empêchent la collecte en masse et les robots, et déclarent légalement votre refus. Pour protéger votre style même si une image est copiée, passez vos images dans Glaze avant de les envoyer.",
+    "levelLabel": "Niveau de protection",
+    "level": {
+      "open": {
+        "name": "Ouvert",
+        "help": "Rien n'est bloqué. Les images sont servies en grande taille et peuvent s'afficher sur d'autres sites."
+      },
+      "standard": {
+        "name": "Standard",
+        "help": "Robots de collecte bloqués, images cachées des moteurs d'images, refus de la fouille de données déclaré. Aucune gêne pour le visiteur."
+      },
+      "reinforced": {
+        "name": "Renforcé",
+        "help": "En plus : images visibles seulement depuis ton site, limite de débit, images en 1600 px, pas de clic droit, mention des droits."
+      },
+      "custom": {
+        "name": "Personnalisé",
+        "help": "Un mélange de réglages choisi par toi, ci-dessous."
+      }
+    },
+    "fields": {
+      "blockAiBots": {
+        "label": "Bloquer les robots de collecte",
+        "help": "Les robots connus qui aspirent les sites pour entraîner des modèles sont refusés, dans le fichier robots.txt et par le serveur. Un robot qui se cache et ne se déclare pas n'est pas arrêté."
+      },
+      "noImageSearch": {
+        "label": "Cacher mes images des moteurs d'images",
+        "help": "Tes images n'apparaissent plus dans Google Images ni dans les autres recherches d'images. Tes pages restent trouvables normalement."
+      },
+      "tdmReservation": {
+        "label": "Refuser la fouille de textes et de données",
+        "help": "Pose ton refus par écrit, sous une forme que les machines lisent (réservation des droits, article L122-5-3 du Code de la propriété intellectuelle). Cela n'empêche pas une copie : cela donne un fondement légal pour la contester."
+      },
+      "visitorPass": {
+        "label": "Images visibles seulement depuis ton site",
+        "help": "Une adresse d'image copiée, ou une liste d'adresses aspirée, ne marche que si la personne est d'abord passée par une page de ton site. Un visiteur normal ne voit aucune différence. Une capture d'écran reste possible."
+      },
+      "rateLimit": {
+        "label": "Limite d'images par minute",
+        "help": "Au-delà de ce nombre d'images par minute depuis une même adresse, la suite est refusée un instant. Une personne ne l'atteint jamais en visitant le site ; un aspirateur est freiné. « Aucune limite » désactive ce réglage."
+      },
+      "maxWidth": {
+        "label": "Taille maximale des images publiques",
+        "help": "Les visiteurs ne reçoivent jamais une image plus grande que cela (côté le plus long). Plus petit : copie moins utile, mais un peu moins net sur les très grands écrans. Toi, tu gardes tout dans l'admin."
+      },
+      "noRightClick": {
+        "label": "Pas de clic droit sur les images",
+        "help": "Le menu « Enregistrer l'image », le glisser-déposer et l'appui long sont désactivés sur le site public. Cela décourage seulement : une capture d'écran ou les outils du navigateur le contournent."
+      },
+      "allowEmbedding": {
+        "label": "Autoriser l'affichage de mes images sur d'autres sites",
+        "help": "Désactivé : un autre site ne peut pas afficher tes images depuis ton serveur. Les aperçus de liens (réseaux sociaux, messageries) marchent toujours."
+      },
+      "rightsNotice": {
+        "label": "Mention des droits en pied de page",
+        "help": "Ajoute « © ton nom — Tous droits réservés. Fouille de textes et de données interdite. » en bas de chaque page du site."
+      }
+    },
+    "rateNone": "Aucune limite",
+    "ratePerMinute": "{count} images par minute",
+    "widthPx": "{px} px",
+    "saved": "Enregistré · protection appliquée à tout le site"
+  },
   "seo": {
     "saved": "Enregistré · visible sur tout le site",
     "shareTitle": "Partage et moteurs de recherche",

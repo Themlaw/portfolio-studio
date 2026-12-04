@@ -105,6 +105,7 @@ export const SPECS: Record<string, Spec> = {
   // Réglages
   saveSettingsAction: { label: "Réglages du site modifiés", type: "reglage", state: "publié" },
   saveSeoAction: { label: "Partage et référencement modifiés", type: "reglage", state: "publié" },
+  saveProtectionAction: { label: "Protection des images modifiée", type: "reglage", state: "publié" },
   saveFaviconAction: { label: "Icône du site modifiée", type: "reglage", state: "publié" },
   deleteFontAction: { label: "Police supprimée", type: "suppression" },
   // Corbeille

@@ -3119,6 +3119,72 @@
     "textHeld": "The texts of this project (name, context, presentation, year) are being edited in the editor of the page “{page}”: publish that page or discard its changes before changing them here.",
     "notShownLink": "Choose the page where it will appear"
   },
+  "protection": {
+    "title": "Image protection",
+    "intro": "Choose how far to protect your images. Saving applies to the whole site straight away.",
+    "honest": "A screenshot is always possible. These settings stop mass collection and bots, and legally declare your refusal. To protect your style even if an image is copied, run your images through Glaze before uploading them.",
+    "levelLabel": "Protection level",
+    "level": {
+      "open": {
+        "name": "Open",
+        "help": "Nothing is blocked. Images are served at full size and can be shown on other sites."
+      },
+      "standard": {
+        "name": "Standard",
+        "help": "Collection bots blocked, images hidden from image search, refusal of data mining declared. No inconvenience for visitors."
+      },
+      "reinforced": {
+        "name": "Reinforced",
+        "help": "In addition: images only visible from your site, rate limit, 1600 px images, no right click, rights notice."
+      },
+      "custom": {
+        "name": "Custom",
+        "help": "A mix of settings you chose, below."
+      }
+    },
+    "fields": {
+      "blockAiBots": {
+        "label": "Block collection bots",
+        "help": "Known bots that scrape sites to train models are refused, in robots.txt and by the server. A bot that hides and does not identify itself is not stopped."
+      },
+      "noImageSearch": {
+        "label": "Hide my images from image search",
+        "help": "Your images no longer appear in Google Images or other image searches. Your pages stay findable as usual."
+      },
+      "tdmReservation": {
+        "label": "Refuse text and data mining",
+        "help": "Puts your refusal in writing, in a machine-readable form (rights reservation, article 4 of the EU copyright directive). It does not prevent copying: it gives a legal basis to challenge it."
+      },
+      "visitorPass": {
+        "label": "Images visible only from your site",
+        "help": "A copied image address, or a scraped list of addresses, only works if the person first went through a page of your site. A normal visitor sees no difference. A screenshot is still possible."
+      },
+      "rateLimit": {
+        "label": "Images per minute limit",
+        "help": "Beyond this many images per minute from one address, further requests are refused for a moment. A person never reaches it while browsing; a scraper is slowed down. \"No limit\" turns this off."
+      },
+      "maxWidth": {
+        "label": "Maximum size of public images",
+        "help": "Visitors never receive an image larger than this (longest side). Smaller: a copy is less useful, but slightly less sharp on very large screens. You keep everything in the admin."
+      },
+      "noRightClick": {
+        "label": "No right click on images",
+        "help": "The \"Save image\" menu, drag and drop and long press are disabled on the public site. This only discourages: a screenshot or the browser tools get around it."
+      },
+      "allowEmbedding": {
+        "label": "Allow my images to be shown on other sites",
+        "help": "Off: another site cannot display your images from your server. Link previews (social networks, messaging apps) still work."
+      },
+      "rightsNotice": {
+        "label": "Rights notice in the footer",
+        "help": "Adds \"© your name — All rights reserved. Text and data mining prohibited.\" at the bottom of every page."
+      }
+    },
+    "rateNone": "No limit",
+    "ratePerMinute": "{count} images per minute",
+    "widthPx": "{px} px",
+    "saved": "Saved · protection applied to the whole site"
+  },
   "seo": {
     "saved": "Saved · visible across the whole site",
     "shareTitle": "Sharing and search engines",

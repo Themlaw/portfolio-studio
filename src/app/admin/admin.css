@@ -7694,3 +7694,55 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   outline: 2px solid var(--admin-accent);
   outline-offset: 2px;
 }
+
+/* ---- Protection des images (lot 140) ------------------------------------- */
+.a-levels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  margin: 0 0 16px;
+}
+.a-level {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 12px;
+  border: 1.5px solid var(--admin-line);
+  border-radius: var(--admin-radius);
+  background: var(--admin-surface);
+  color: var(--admin-ink);
+  font: 400 13px/1.4 var(--admin-font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+.a-level strong {
+  font-size: 14px;
+}
+.a-level span {
+  color: var(--admin-ink-soft);
+}
+.a-level[aria-checked="true"] {
+  border-color: var(--admin-accent);
+  box-shadow: 0 0 0 1.5px var(--admin-accent);
+}
+.a-level[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.6;
+}
+.a-level:focus-visible {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: 2px;
+}
+.a-protection-list {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.a-protection-row {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.a-protection-row .a-help {
+  margin: 0;
+}
