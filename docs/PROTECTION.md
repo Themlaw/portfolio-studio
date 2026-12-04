@@ -13,11 +13,11 @@ la valeur du niveau Renforcé, les autres sont gardés.
 | Champ | Rôle | Ouvert | Standard | Renforcé |
 |---|---|---|---|---|
 | `blockAiBots` | robots de collecte : `robots.txt` + 403 serveur | non | oui | oui |
-| `noImageSearch` | `X-Robots-Tag: noindex, noimageindex` sur `/media/**`, `noimageindex` dans la balise robots, `Googlebot-Image` fermé sur `/media/` | non | oui | oui |
+| `noImageSearch` | `X-Robots-Tag: noindex, noimageindex` sur les images et vidéos de `/media/**` (pas les PDF ni les fichiers), `noimageindex` dans la balise robots, `Googlebot-Image` fermé sur `/media/` | non | oui | oui |
 | `tdmReservation` | `/.well-known/tdmrep.json`, en-tête et balise `tdm-reservation`, `noai, noimageai` | non | oui | oui |
 | `visitorPass` | `/media/**` exige le cookie posé par une page du site | non | non | oui |
-| `rateLimit` | images par minute et par IP (0 = aucune) | 0 | 600 | 240 |
-| `maxWidth` | taille maximale servie au public (1200, 1600, 2400) | 2400 | 2400 | 1600 |
+| `rateLimit` | images par minute et par IP (0 = aucune) | 0 | 1200 | 600 |
+| `maxWidth` | taille maximale servie au public (960, 1600, 2400 : les largeurs réellement produites) | 2400 | 2400 | 1600 |
 | `noRightClick` | pas de clic droit / glisser / appui long sur les images du site public | non | non | oui |
 | `allowEmbedding` | affichage depuis d'autres sites (hotlink) | oui | non | non |
 | `rightsNotice` | « © nom — Tous droits réservés. Fouille de textes et de données interdite. » en pied de page | non | non | oui |
@@ -42,19 +42,22 @@ et invalide toutes les pages (`revalidatePath("/", "layout")`) : l'effet est imm
   statique) le cookie `media-pass` : `HttpOnly; SameSite=Lax; Path=/media` (+ `Secure` en production), valeur `<tranche>.<HMAC>`. Tranche de 12 h, pass accepté
   pendant sa tranche et la suivante (12 à 24 h), cookie renouvelé quand la tranche change. Clé dérivée de `BETTER_AUTH_SECRET` (HMAC, jamais le secret).
   La route `/media` refuse (403, `no-store`) sans pass valide, sauf session admin (vérifiée en base, seulement quand une règle refuserait), éléments du kit
-  de thème, fichiers, PDF et sons (liens de partage `/l/<nom>` : leur propre réglage de téléchargement s'applique). Les liens de partage affichent
-  leur image avec le pass posé par leur page. `Cache-Control` des médias : `private, max-age=86400` quand le pass est actif, sinon `public, max-age=31536000, immutable`.
-  Renouvellement côté client (`src/components/ProtectionGuard.tsx`) : une image du site refusée est rechargée une fois après `GET /api/pass` ; le pass est
+  de thème, fichiers, PDF et sons (liens de partage `/l/<nom>` : leur propre réglage de téléchargement s'applique). Un navigateur dont les cookies sont bloqués
+  n'est pas privé de ses images : une demande que le navigateur annonce lui-même de même origine (`Sec-Fetch-Site: same-origin`, destination image, vidéo ou son ;
+  destination vide avec `Range` pour la lecture vidéo) vaut preuve de visite. Un média qui a un lien de partage actif avec téléchargement est servi sans pass ni
+  limite de taille : le bouton « Télécharger » donne le fichier pleine taille (`fullImageUrl`, `src/lib/media.ts`). Les liens de partage affichent
+  leur image avec le pass posé par leur page. `Cache-Control` des médias : `private, max-age=86400` quand le pass est actif ou qu'une exemption (admin, lien de partage) a servi la demande, sinon `public, max-age=31536000, immutable`.
+  Renouvellement côté client (`src/components/ProtectionGuard.tsx`) : une image ou une vidéo du site refusée est rechargée (une fois par échec ; l'essai est rendu après un chargement réussi, donc une seconde expiration est rattrapée) après `GET /api/pass` ; en cas de 429, une seule nouvelle demande part après `Retry-After` (borné à 10 s) ; le pass est
   aussi renouvelé au retour sur un onglet resté caché plus de 6 h.
 - **Aperçu de partage** (`src/app/og/[file]/route.ts`). `og:image` et `twitter:image` pointent vers `/og/<média>-<signature>.jpg` : JPEG de 1200 × 630 au
   plus, sans pass ni limite de débit, adresse signée par le site (pas d'énumération). Mémoire de 48 aperçus, 2 fabrications à la fois (503 sinon).
   Les dimensions annoncées sont calculées sans lire le fichier (`src/lib/protection/preview.ts`).
 - **Limite de débit** (`src/lib/protection/rate.ts`). Compteur en mémoire par IP (IPv6 réduite à /64), fenêtre glissante d'une minute à deux tranches,
-  `/media/**` seulement, 429 + `Retry-After`. Mémoire bornée (purge des entrées périmées, 50 000 adresses au plus). IP : `X-Forwarded-For` selon
+  `/media/**` seulement, 429 + `Retry-After`. Les reprises de lecture par plage (début > 0) ne comptent pas. La purge ne parcourt la table qu'une fois par fenêtre ; plafond dur de 50 000 adresses. Mémoire bornée (purge des entrées périmées, 50 000 adresses au plus). IP : `X-Forwarded-For` selon
   `AUTH_TRUSTED_PROXY_HOPS`, comme le reste du site ; **sans adresse connue (accès direct), aucune limite** (un compteur commun bloquerait des humains).
-  La session admin n'est jamais limitée. Calibrage : la page la plus chargée du jeu de test fait moins de 25 requêtes `/media` ; la limite par défaut (240) laisse
+  La session admin n'est jamais limitée. Calibrage : la page la plus chargée du jeu de test fait moins de 25 requêtes `/media` ; la limite par défaut (600) laisse
   une marge de plus de dix fois pour la visionneuse et les srcset.
-- **Taille maximale** (`src/lib/protection/media.ts`). Les variantes au-delà de `maxWidth` (largeur annoncée par la clé du fichier) disparaissent des
+- **Taille maximale** (`src/lib/protection/media.ts`). Les variantes au-delà de `maxWidth` (côté le plus long : largeur annoncée par la clé du fichier, ou le plus grand côté d'un recadrage ; l'affiche pleine taille d'une vidéo est toujours retirée) disparaissent des
   `srcset`, de la visionneuse et des recadrages, et la route répond 404 au public. Au moins la plus petite variante de chaque format est toujours gardée.
   Les animations (bande d'images) ne sont jamais filtrées. L'admin garde tout.
 - **Clic droit** : `ProtectionGuard` (client seulement, rien dans le HTML en cache) annule `contextmenu` et `dragstart` sur `img`, `video`, `canvas`,

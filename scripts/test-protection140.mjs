@@ -11,7 +11,7 @@
  */
 process.env.BETTER_AUTH_SECRET = "x".repeat(40);
 
-const { DEFAULT_PROTECTION, PRESETS, levelOf, parseProtection, ProtectionSchema } = await import("../src/lib/protection/settings.ts");
+const { DEFAULT_PROTECTION, MAX_WIDTHS, PRESETS, levelOf, parseProtection, ProtectionSchema } = await import("../src/lib/protection/settings.ts");
 const { BLOCKED_AGENTS, isBlockedAgent } = await import("../src/lib/protection/bots.ts");
 const { robotsFor } = await import("../src/lib/protection/robots.ts");
 const pass = await import("../src/lib/protection/pass.ts");
@@ -28,14 +28,14 @@ const ok = (label, cond, detail = "") => {
 
 /* ---- S. Réglage ---- */
 ok("S1 absent / corrompu = niveau Renforcé (tout activé)", [undefined, null, "x", 3, [], {}].every((v) => levelOf(parseProtection(v)) === "reinforced"));
-ok("S2 le défaut : tout activé (hors affichage extérieur), 240 par minute, 1600", DEFAULT_PROTECTION.blockAiBots && DEFAULT_PROTECTION.noImageSearch && DEFAULT_PROTECTION.tdmReservation && DEFAULT_PROTECTION.visitorPass && DEFAULT_PROTECTION.noRightClick && DEFAULT_PROTECTION.rightsNotice && !DEFAULT_PROTECTION.allowEmbedding && DEFAULT_PROTECTION.rateLimit === 240 && DEFAULT_PROTECTION.maxWidth === 1600);
+ok("S2 le défaut : tout activé (hors affichage extérieur), 600 par minute, 1600", DEFAULT_PROTECTION.blockAiBots && DEFAULT_PROTECTION.noImageSearch && DEFAULT_PROTECTION.tdmReservation && DEFAULT_PROTECTION.visitorPass && DEFAULT_PROTECTION.noRightClick && DEFAULT_PROTECTION.rightsNotice && !DEFAULT_PROTECTION.allowEmbedding && DEFAULT_PROTECTION.rateLimit === 600 && DEFAULT_PROTECTION.maxWidth === 1600);
 ok("S3 « Ouvert » : tout coupé, 2400", !PRESETS.open.blockAiBots && !PRESETS.open.visitorPass && !PRESETS.open.noRightClick && PRESETS.open.maxWidth === 2400 && PRESETS.open.rateLimit === 0);
-ok("S4 « Standard » : robots, moteurs d'images, TDM ; ni pass ni clic droit ; 600 ; 2400 ; hotlink refusé", PRESETS.standard.blockAiBots && PRESETS.standard.noImageSearch && PRESETS.standard.tdmReservation && !PRESETS.standard.visitorPass && !PRESETS.standard.noRightClick && PRESETS.standard.rateLimit === 600 && PRESETS.standard.maxWidth === 2400 && !PRESETS.standard.allowEmbedding);
+ok("S4 « Standard » : robots, moteurs d'images, TDM ; ni pass ni clic droit ; 1200 ; 2400 ; hotlink refusé", PRESETS.standard.blockAiBots && PRESETS.standard.noImageSearch && PRESETS.standard.tdmReservation && !PRESETS.standard.visitorPass && !PRESETS.standard.noRightClick && PRESETS.standard.rateLimit === 1200 && PRESETS.standard.maxWidth === 2400 && !PRESETS.standard.allowEmbedding);
 ok("S5 niveaux reconnus", levelOf(PRESETS.open) === "open" && levelOf(PRESETS.standard) === "standard" && levelOf(PRESETS.reinforced) === "reinforced");
 ok("S6 un champ modifié = Personnalisé", levelOf({ ...PRESETS.reinforced, rateLimit: 100 }) === "custom" && levelOf({ ...PRESETS.standard, noRightClick: true }) === "custom");
 ok("S7 lecture champ par champ : un champ invalide retombe sur le défaut, les autres sont gardés", (() => {
   const p = parseProtection({ ...PRESETS.open, maxWidth: 999, rateLimit: -5, blockAiBots: "oui", visitorPass: false });
-  return p.maxWidth === 1600 && p.rateLimit === 240 && p.blockAiBots === true && p.visitorPass === false && p.noRightClick === false;
+  return p.maxWidth === 1600 && p.rateLimit === 600 && p.blockAiBots === true && p.visitorPass === false && p.noRightClick === false;
 })());
 ok("S8 le schéma d'enregistrement refuse une taille hors liste, un débit négatif et un champ inconnu", !ProtectionSchema.safeParse({ ...PRESETS.open, maxWidth: 1000 }).success && !ProtectionSchema.safeParse({ ...PRESETS.open, rateLimit: -1 }).success && !ProtectionSchema.safeParse({ ...PRESETS.open, autre: 1 }).success && ProtectionSchema.safeParse(PRESETS.standard).success);
 
@@ -139,29 +139,29 @@ ok("P9 aperçu signé : la bonne signature passe, une autre non", pass.verifyPre
 /* ---- M. Médias ---- */
 const H = "0123456789abcdef";
 ok("M1 largeur lue dans la clé d'une variante", media.variantBoxOf(`img/${H}/1600.webp`) === 1600 && media.variantBoxOf(`vid/${H}/poster-960.webp`) === 960 && media.variantBoxOf(`doc/${H}/p2-480.avif`) === 480 && media.variantBoxOf(`crop/7/x1y2w3h4-${"a".repeat(20)}/2400.avif`) === 2400 && media.variantBoxOf(`vid/${H}/720.mp4`) === null && media.variantBoxOf("kit/abc.svg") === null);
-ok("M2 au-delà de la taille maximale : refus ; en dessous : non ; animation : jamais", media.exceedsMaxWidth(`img/${H}/2400.webp`, 1600) && !media.exceedsMaxWidth(`img/${H}/1600.webp`, 1600) && !media.exceedsMaxWidth(`img/${H}/480.webp`, 1200) && !media.exceedsMaxWidth(`img/${H}/9000.webp`, 1200, true) && !media.exceedsMaxWidth(`vid/${H}/720.mp4`, 1200));
+ok("M2 au-delà de la taille maximale : refus ; en dessous : non ; animation : jamais", media.exceedsMaxWidth(`img/${H}/2400.webp`, 1600) && !media.exceedsMaxWidth(`img/${H}/1600.webp`, 1600) && !media.exceedsMaxWidth(`img/${H}/480.webp`, 960) && !media.exceedsMaxWidth(`img/${H}/9000.webp`, 960, true) && !media.exceedsMaxWidth(`vid/${H}/720.mp4`, 960));
 ok("M3 clés protégées : images et vidéos oui ; kit, fichiers, PDF, sons non ; pages d'aperçu d'un PDF oui", media.isGuardedMedia(`img/${H}/480.webp`, "image") && media.isGuardedMedia(`vid/${H}/720.mp4`, "video") && media.isGuardedMedia("seed/a.svg", "image") && !media.isGuardedMedia("kit/0123456789abcdef.svg", undefined) && !media.isGuardedMedia(`doc/${H}/document.pdf`, "pdf") && !media.isGuardedMedia("fichiers/x.bin", "file") && !media.isGuardedMedia("sons/x.mp3", "audio") && media.isGuardedMedia(`doc/${H}/p1-480.webp`, "pdf"));
 const file = (w, h, format, page) => ({ key: `img/${H}/${Math.max(w, h)}.${format}`, w, h, format, size: 1, ...(page ? { page } : {}) });
 const variants = { v: 1, files: [480, 960, 1600, 2400].flatMap((w) => [file(w, Math.round(w * 0.66), "avif"), file(w, Math.round(w * 0.66), "webp")]) };
 const lim = media.limitVariants(variants, 1600);
 ok("M4 variantes publiques : au plus 1600, les deux formats", lim.files.length === 6 && lim.files.every((f) => f.w <= 1600) && lim.files.some((f) => f.format === "avif") && lim.files.some((f) => f.format === "webp"));
 ok("M5 taille 2400 : rien n'est retiré (même objet)", media.limitVariants(variants, 2400) === variants);
-ok("M6 taille 1200 : plus grande variante 960", Math.max(...media.limitVariants(variants, 1200).files.map((f) => f.w)) === 960);
+ok("M6 taille 960 : plus grande variante 960", Math.max(...media.limitVariants(variants, 960).files.map((f) => f.w)) === 960);
 ok("M7 une image dont toutes les variantes dépassent garde la plus petite (jamais sans source)", (() => {
   const big = { v: 1, files: [file(2400, 1600, "avif"), file(2400, 1600, "webp")] };
-  const out = media.limitVariants(big, 1200);
+  const out = media.limitVariants(big, 960);
   return out.files.length === 2;
 })());
 ok("M8 une animation (bande WebP) est intacte", (() => {
   const a = { v: 1, files: [file(9000, 300, "webp")], anim: { frames: 30, fw: 300, fh: 300 } };
-  return media.limitVariants(a, 1200) === a;
+  return media.limitVariants(a, 960) === a;
 })());
 ok("M9 vidéo : les MP4 ne sont pas touchés, les affiches oui", (() => {
   const v = { v: 1, files: [{ key: `vid/${H}/720.mp4`, w: 1280, h: 720, format: "mp4", size: 1 }, { key: `vid/${H}/poster-960.webp`, w: 960, h: 540, format: "webp", size: 1 }, { key: `vid/${H}/poster-1600.webp`, w: 1600, h: 900, format: "webp", size: 1 }] };
-  const out = media.limitVariants(v, 1200);
+  const out = media.limitVariants(v, 960);
   return out.files.some((f) => f.format === "mp4") && out.files.length === 2;
 })());
-ok("M10 recadrages : largeurs filtrées, la plus petite gardée au minimum", JSON.stringify(media.limitWidths([480, 960, 1600, 2400], 1600)) === "[480,960,1600]" && JSON.stringify(media.limitWidths([2400, 3600], 1200)) === "[2400]" && JSON.stringify(media.limitWidths([480, 960], undefined)) === "[480,960]");
+ok("M10 recadrages : largeurs filtrées, la plus petite gardée au minimum", JSON.stringify(media.limitWidths([480, 960, 1600, 2400], 1600)) === "[480,960,1600]" && JSON.stringify(media.limitWidths([2400, 3600], 960)) === "[2400]" && JSON.stringify(media.limitWidths([480, 960], undefined)) === "[480,960]");
 {
   const sign = () => "s".repeat(20);
   const url = (k) => `/media/${k}`;
@@ -189,6 +189,33 @@ ok("O2 adresse de l'aperçu : /og/<id>-<signature>.jpg, vérifiable", (() => {
   const m = /^\/og\/(\d+)-([0-9a-f]{16})\.jpg$/.exec(previewUrl(42));
   return Boolean(m) && pass.verifyPreview(Number(m[1]), m[2]);
 })());
+
+/* ---- Relecture : preuve de visite, plages, recadrages, affiche pleine taille, purge ---- */
+{
+  const h = (o) => ({ get: (k) => o[k.toLowerCase()] ?? null });
+  ok("V1 même origine + image, vidéo ou son : preuve de visite", ["image", "video", "audio"].every((d) => media.sameOriginVisit(h({ "sec-fetch-site": "same-origin", "sec-fetch-dest": d }))));
+  ok("V2 même origine, destination vide : seulement avec une plage (lecture vidéo)", !media.sameOriginVisit(h({ "sec-fetch-site": "same-origin", "sec-fetch-dest": "empty" })) && media.sameOriginVisit(h({ "sec-fetch-site": "same-origin", "sec-fetch-dest": "empty", range: "bytes=0-" })));
+  ok("V3 autre site, document, ou en-têtes absents : pas une preuve", !media.sameOriginVisit(h({ "sec-fetch-site": "cross-site", "sec-fetch-dest": "image" })) && !media.sameOriginVisit(h({ "sec-fetch-site": "same-origin", "sec-fetch-dest": "document" })) && !media.sameOriginVisit(h({})));
+  ok("V4 reprise de plage (début > 0) : détectée ; début 0, sans plage, plage de fin : non", media.isResumedRange("bytes=1000-") && media.isResumedRange("bytes=5-9") && !media.isResumedRange("bytes=0-") && !media.isResumedRange("bytes=0-99") && !media.isResumedRange(null) && !media.isResumedRange("bytes=-500"));
+  ok("V5 recadrage : le côté le plus long compte (découpe haute)", media.cropLongSide(960, 1000, 3000) === 2880 && media.cropLongSide(960, 3000, 1000) === 960 && media.exceedsMaxWidth(`crop/7/x1y2w3h4-${"a".repeat(20)}/960.webp`, 1600, false, media.cropLongSide(960, 1000, 3000)));
+  const tall = cropSources({ id: 1, width: 4000, height: 4000 }, { x: 0, y: 0, w: 0.5, h: 0.8 }, () => "s".repeat(20), (k) => `/media/${k}`, null, 1600);
+  ok("V6 cropSources : une découpe haute ne propose pas de variante dont la hauteur dépasse la taille maximale", !/(1600|2400|3600|4800)w/.test(tall.sources.webp) && tall.sources.largest.h <= 1600, tall.sources.webp);
+  ok("V7 affiche pleine taille d'une vidéo : refusée sous toute taille maximale, les affiches dimensionnées suivent la règle", media.exceedsMaxWidth(`vid/${H}/poster-full.webp`, 2400) && media.variantBoxOf(`vid/${H}/poster-full.webp`) > 100000);
+  const vv = { v: 1, files: [{ key: `vid/${H}/poster-960.webp`, w: 960, h: 540, format: "webp", size: 1 }, { key: `vid/${H}/poster-full.webp`, w: 3840, h: 2160, format: "webp", size: 1 }] };
+  const vlim = media.limitVariants(vv, 1600);
+  ok("V8 limitVariants retire l'affiche pleine taille et garde la plus petite", vlim.files.length === 1 && vlim.files[0].key.endsWith("poster-960.webp"));
+  const r = new RateLimiter();
+  // Au-delà du seuil de purge dans une même fenêtre : un parcours complet au plus, la mémoire reste bornée.
+  let scans = 0;
+  const orig = r.purge.bind(r);
+  r.purge = (w) => { scans++; return orig(w); };
+  for (let i = 0; i < 30_000; i++) r.hit(`k${i}`, 10, 60_000 * 9);
+  ok("R8 purge au plus une fois par fenêtre", scans <= 1, String(scans));
+  const r2b = new RateLimiter();
+  for (let i = 0; i < MAX_KEYS * 2; i++) r2b.hit(`m${i}`, 10, 60_000 * 9);
+  ok("R9 plafond dur : mémoire bornée même sans changer de fenêtre", r2b.size <= MAX_KEYS, String(r2b.size));
+  ok("S9 tailles proposées : 960, 1600, 2400 (variantes réellement produites)", JSON.stringify(MAX_WIDTHS) === "[960,1600,2400]" && !ProtectionSchema.safeParse({ ...PRESETS.open, maxWidth: 1200 }).success && ProtectionSchema.safeParse({ ...PRESETS.open, maxWidth: 960 }).success);
+}
 
 if (failures) {
   console.error(`test-protection140 : ${failures} échec(s)`);

@@ -145,7 +145,7 @@ try {
     ok("P1 toutes les images de la page sont affichées", imgs.length >= 6 && imgs.every((i) => i.ok), JSON.stringify(imgs.filter((i) => !i.ok)));
     ok("P2 aucune requête /media refusée", media.length > 0 && media.every((m) => m.status === 200 || m.status === 206 || m.status === 304), JSON.stringify(media.filter((m) => m.status >= 400)));
     info("P2 requêtes /media de la page la plus chargée", media.length);
-    ok("P3 la page la plus chargée reste sous la moitié de la limite par défaut (240 par minute)", media.length <= 120, String(media.length));
+    ok("P3 la page la plus chargée reste sous la moitié de la limite par défaut (600 par minute)", media.length <= 300, String(media.length));
     const cookie = (await c.cookies()).find((k) => k.name === "media-pass");
     ok("P4 pass posé : HttpOnly, SameSite=Lax, limité à /media", Boolean(cookie) && cookie.httpOnly && cookie.sameSite === "Lax" && cookie.path === "/media", JSON.stringify(cookie));
     ok("P5 le pass n'est pas lisible par le script de la page", !(await p.evaluate(() => document.cookie)).includes("media-pass"));
@@ -274,7 +274,7 @@ try {
     const ipA = { "x-forwarded-for": "203.0.113.10" };
     const codes = [];
     let retry = null;
-    for (let i = 0; i < 260; i += 20) {
+    for (let i = 0; i < 660; i += 20) {
       const batch = await Promise.all(Array.from({ length: 20 }, () => get(url, { cookie: pass, headers: ipA })));
       for (const r of batch) {
         codes.push(r.status);
@@ -282,7 +282,7 @@ try {
       }
     }
     const okCount = codes.filter((s) => s === 200).length;
-    ok("L1 240 images par minute passent, la suite est refusée (429)", okCount === 240 && codes.filter((s) => s === 429).length === 20, `${okCount} ok, ${codes.filter((s) => s === 429).length} 429`);
+    ok("L1 600 images par minute passent, la suite est refusée (429)", okCount === 600 && codes.filter((s) => s === 429).length === 60, `${okCount} ok, ${codes.filter((s) => s === 429).length} 429`);
     ok("L2 Retry-After entre 1 et 60", Number(retry) >= 1 && Number(retry) <= 60, String(retry));
     ok("L3 une autre adresse n'est pas touchée", (await get(url, { cookie: pass, headers: { "x-forwarded-for": "203.0.113.11" } })).status === 200);
     ok("L4 la session admin passe même adresse limitée", (await get(url, { cookie: await adminCookie(), headers: ipA })).status === 200);
@@ -304,7 +304,8 @@ try {
     await p.goto(`${BASE}/fr/personnages`, { waitUntil: "networkidle" });
     const pass = await cookieHeader(c);
     ok("W3 variante de 2400 demandée à la main : 404 pour le public", (await get(`/media/${key}`, { cookie: pass })).status === 404);
-    ok("W4 admin : variante de 2400 servie (200)", (await get(`/media/${key}`, { cookie: await adminCookie() })).status === 200);
+    const adminBig = await get(`/media/${key}`, { cookie: await adminCookie() });
+    ok("W4 admin : variante de 2400 servie (200), hors cache partagé", adminBig.status === 200 && /^private/.test(adminBig.headers.get("cache-control") ?? ""), String(adminBig.headers.get("cache-control")));
     ok("W5 variante de 1600 : 200", (await get(`/media/${key.replace("2400", "1600")}`, { cookie: pass })).status === 200);
     await c.close();
   });
@@ -345,6 +346,20 @@ try {
     });
     await target.click({ button: "right" });
     ok("C1 clic droit sur une image : annulé", (await p.evaluate(() => window.__ctx)).every((x) => x === true) && (await p.evaluate(() => window.__ctx.length)) === 1);
+    const linkMenu = await p.evaluate(() => {
+      const a = document.createElement("a");
+      a.href = "/fr";
+      const i = document.createElement("img");
+      i.alt = "";
+      i.src = document.querySelector("main img")?.currentSrc ?? "";
+      a.append(i);
+      document.body.append(a);
+      const ev = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+      i.dispatchEvent(ev);
+      a.remove();
+      return ev.defaultPrevented;
+    });
+    ok("C1b clic droit sur une image dans un lien : menu du lien gardé", linkMenu === false);
     const dragPrevented = await target.evaluate((el) => !el.dispatchEvent(new DragEvent("dragstart", { bubbles: true, cancelable: true })));
     ok("C2 glisser une image : annulé", dragPrevented);
     const css = await target.evaluate((el) => {
@@ -400,8 +415,22 @@ try {
     ok("S2 bouton de téléchargement présent", Boolean(href), String(href));
     const dl = await c.request.get(new URL(href, BASE).toString());
     ok("S3 téléchargement avec le pass de la page : 200", dl.status() === 200 && (await dl.body()).length > 1000, String(dl.status()));
-    ok("S4 le même fichier sans pass : 403 (copier l'adresse ne suffit pas)", (await get(href)).status === 403);
+    ok("S4 le fichier du lien actif se télécharge sans pass (téléchargement autorisé par le lien)", (await get(href)).status === 200);
     ok("S5 en-tête de partage : la page du lien n'est pas indexée", /noindex/.test((await get("/fr/l/protection140")).text()));
+    // Taille maximale (Renforcé : 1600) : le téléchargement donne tout de même le fichier pleine taille, l'affichage reste limité.
+    sql((db) => db.prepare("update share_links set media_id = ? where slug = 'protection140'").run(M.panorama));
+    const fresh = await visitor();
+    await fresh.p.goto(`${BASE}/fr/l/protection140`, { waitUntil: "networkidle" });
+    const bigHref = await fresh.p.getByTestId("share-download").getAttribute("href");
+    const shownSrc = await fresh.p.evaluate(() => [...document.querySelectorAll("img.block-image-media")].map((i) => i.currentSrc));
+    const boxOf = (u) => Number(/\/(\d+)\.(?:webp|avif)$/.exec(u ?? "")?.[1] ?? 0);
+    ok("S6 lien partagé en Renforcé : l'image affichée est limitée à 1600, le téléchargement est plus grand", boxOf(bigHref) > 1600 && shownSrc.every((u) => boxOf(u) <= 1600), `${bigHref} / ${shownSrc.join(",")}`);
+    const full = await get(bigHref);
+    const fullMeta = full.status === 200 ? await sharp(full.body).metadata() : null;
+    ok("S7 le fichier de téléchargement est servi sans cookie, en pleine taille, hors cache partagé", full.status === 200 && Math.max(fullMeta.width, fullMeta.height) > 1600 && /^private/.test(full.headers.get("cache-control") ?? ""), `${full.status} ${fullMeta?.width}x${fullMeta?.height} ${full.headers.get("cache-control")}`);
+    sql((db) => db.prepare("update share_links set enabled = 0 where slug = 'protection140'").run());
+    ok("S9 lien désactivé : le fichier pleine taille n'est plus servi", (await get(bigHref, { cookie: await cookieHeader(fresh.c) })).status === 404);
+    await fresh.c.close();
     sql((db) => db.prepare("delete from share_links where slug = 'protection140'").run());
     await c.close();
   });
@@ -428,8 +457,21 @@ try {
       }
       return { ok: false, retry: el.dataset.passRetry ?? null };
     }, url);
-    ok("R1 image refusée (pass expiré) : renouvelée puis rechargée", result.ok && result.retry === "1", JSON.stringify(result));
-    ok("R2 le pass a été reposé", (await c.cookies()).some((k) => k.name === "media-pass"));
+    ok("R1 pass expiré en cours de visite : l'image ajoutée après coup s'affiche (preuve de visite du navigateur ou renouvellement), drapeau d'essai retiré", result.ok && result.retry === null, JSON.stringify(result));
+    // Seconde expiration dans la même visite : rattrapée aussi (le drapeau d'essai avait été retiré).
+    await c.clearCookies({ name: "media-pass" });
+    const second = await p.evaluate(async (u) => {
+      const el = document.createElement("img");
+      el.alt = "";
+      el.srcset = `${u}?r=2`;
+      document.body.append(el);
+      for (let i = 0; i < 60; i++) {
+        await new Promise((r) => setTimeout(r, 250));
+        if (el.complete && el.naturalWidth > 0) return true;
+      }
+      return false;
+    }, url);
+    ok("R2b seconde expiration en cours de visite : image rattrapée", second);
     // Navigation suivante : le pass est renouvelé aussi par la page.
     await c.clearCookies({ name: "media-pass" });
     await p.goto(`${BASE}/fr`, { waitUntil: "networkidle" });
@@ -437,6 +479,44 @@ try {
     const renew = await get("/api/pass");
     ok("R4 /api/pass repose le cookie, sans corps", renew.status === 204 && /media-pass=/.test(renew.headers.get("set-cookie") ?? "") && /HttpOnly/i.test(renew.headers.get("set-cookie") ?? "") && /Path=\/media/i.test(renew.headers.get("set-cookie") ?? ""));
     await c.close();
+  });
+
+  /* ---- X. Preuve de visite sans cookie, plages, nouvel essai après 429 ---- */
+  if (run("X")) await section("X", async () => {
+    const url = urls.find((u) => /\/480\.webp$/.test(u)) ?? urls[0];
+    const ip = (n) => ({ "x-forwarded-for": `203.0.113.${n}` });
+    ok("X1 sans cookie, navigateur annonçant une image de même origine : servie", (await get(url, { headers: { ...ip(70), "sec-fetch-site": "same-origin", "sec-fetch-dest": "image" } })).status === 200);
+    ok("X2 sans cookie, même origine mais destination « document » : refusée", (await get(url, { headers: { ...ip(70), "sec-fetch-site": "same-origin", "sec-fetch-dest": "document" } })).status === 403);
+    ok("X3 sans cookie, autre site : refusée", (await get(url, { headers: { ...ip(70), "sec-fetch-site": "cross-site", "sec-fetch-dest": "image" } })).status === 403);
+    ok("X4 sans cookie ni en-têtes : refusée", (await get(url, { headers: ip(70) })).status === 403);
+    ok("X5 lecture par plages (destination vide) de même origine : servie", (await get(url, { headers: { ...ip(70), "sec-fetch-site": "same-origin", "sec-fetch-dest": "empty", range: "bytes=0-99" } })).status === 206);
+    const { c, p } = await visitor();
+    await p.goto(`${BASE}/fr/personnages`, { waitUntil: "networkidle" });
+    const pass = await cookieHeader(c);
+    let refusedRanges = 0;
+    for (let i = 0; i < 660; i += 30) {
+      const batch = await Promise.all(Array.from({ length: 30 }, () => get(url, { cookie: pass, headers: { ...ip(71), range: "bytes=10-" } })));
+      refusedRanges += batch.filter((r) => r.status === 429).length;
+    }
+    ok("X6 660 reprises de lecture (plage dont le début n'est pas 0) : aucune n'est limitée", refusedRanges === 0, String(refusedRanges));
+    ok("X7 elles ne consomment pas la limite : une demande ordinaire passe ensuite", (await get(url, { cookie: pass, headers: ip(71) })).status === 200);
+    await c.close();
+    // 429 en navigation : l'image est redemandée une fois après le délai annoncé.
+    const slow = await visitor({ extraHTTPHeaders: ip(72) });
+    await slow.p.goto(`${BASE}/fr/personnages`, { waitUntil: "networkidle" });
+    const slowPass = await cookieHeader(slow.c);
+    for (let i = 0; i < 660; i += 30) await Promise.all(Array.from({ length: 30 }, () => get(url, { cookie: slowPass, headers: ip(72) })));
+    const seen = [];
+    slow.p.on("response", (res) => { if (res.url().includes("?r=429")) seen.push(res.status()); });
+    await slow.p.evaluate((u) => {
+      const el = document.createElement("img");
+      el.alt = "";
+      el.src = `${u}?r=429`;
+      document.body.append(el);
+    }, url);
+    const retried = await waitFor(() => seen.length >= 3, 20000);
+    ok("X8 image refusée par la limite (429) : une seconde demande part après le délai annoncé", retried, JSON.stringify(seen));
+    await slow.c.close();
   });
 
   /* ---- M. Admin ---- */
@@ -447,6 +527,14 @@ try {
     ok("M2 encadré honnête (capture d'écran, Glaze)", /Une capture d'écran reste toujours possible\./.test((await page.getByTestId("protection-honest").textContent()) ?? "") && /Glaze/.test((await page.getByTestId("protection-honest").textContent()) ?? ""));
     const checked = async (l) => (await page.getByTestId(`protection-level-${l}`).getAttribute("aria-checked")) === "true";
     ok("M3 niveau affiché : Renforcé", (await checked("reinforced")) && !(await checked("open")) && !(await checked("custom")));
+    const widthOptions = await page.getByTestId("protection-maxwidth").locator("option").evaluateAll((o) => o.map((x) => x.value));
+    ok("M3b tailles proposées : 960, 1600, 2400 (variantes réellement produites)", JSON.stringify(widthOptions) === JSON.stringify(["960", "1600", "2400"]), widthOptions.join(","));
+    ok("M3c un seul arrêt de tabulation dans les niveaux (roving tabindex)", (await page.locator('[role="radio"][tabindex="0"]').count()) === 1 && (await page.getByTestId("protection-level-reinforced").getAttribute("tabindex")) === "0");
+    await page.getByTestId("protection-level-reinforced").focus();
+    await page.keyboard.press("ArrowLeft");
+    ok("M3d flèche gauche : Standard est choisi et reçoit le focus", (await checked("standard")) && (await page.evaluate(() => document.activeElement?.getAttribute("data-testid"))) === "protection-level-standard");
+    await page.keyboard.press("ArrowRight");
+    ok("M3e flèche droite : retour à Renforcé", await checked("reinforced"));
     ok("M4 chaque réglage a sa phrase d'aide", (await form.locator(".a-protection-row .a-help").count()) === 9);
     await page.screenshot({ path: path.join(SHOTS, "admin-reglages.png"), fullPage: true }).catch(() => {});
     // Niveau Ouvert : effet immédiat.
