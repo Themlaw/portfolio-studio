@@ -40,24 +40,29 @@ export default function SeoForm({
   const [error, setError] = useState<string | null>(null);
   const [saving, start] = useTransition();
   const dirty = !same(value, saved);
-  useUnsavedGuard(dirty);
   const context = { media: media.filter((m) => m.status === "ready") } as unknown as EditorContext;
   const share = media.find((m) => m.id === value.shareImage);
 
+  /** Enregistre et dit si c'est fait (aussi appelé par « Enregistrer et quitter »). */
+  const persist = async (): Promise<boolean> => {
+    const result = await saveSeoAction(value);
+    if (!result.ok) {
+      setError(result.message);
+      setErrors(result.fieldErrors ?? {});
+      return false;
+    }
+    setError(null);
+    setErrors({});
+    setSaved(clone(value));
+    toast(t("saved"));
+    setTimeout(() => router.refresh(), 0);
+    return true;
+  };
   const save = () =>
     start(async () => {
-      const result = await saveSeoAction(value);
-      if (!result.ok) {
-        setError(result.message);
-        setErrors(result.fieldErrors ?? {});
-        return;
-      }
-      setError(null);
-      setErrors({});
-      setSaved(clone(value));
-      toast(t("saved"));
-      setTimeout(() => router.refresh(), 0);
+      await persist();
     });
+  useUnsavedGuard(dirty, undefined, { object: t("shareTitle"), save: persist });
 
   return (
     <>

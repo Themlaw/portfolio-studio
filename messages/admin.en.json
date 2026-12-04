@@ -1185,7 +1185,13 @@
     "error": "Error",
     "none": "None",
     "all": "All",
-    "deleted": "Deleted · “{name}”"
+    "deleted": "Deleted · “{name}”",
+    "leaveTitle": "Leave without saving?",
+    "leaveBody": "Your changes will be lost.",
+    "leaveBodyOf": "Your changes to “{object}” will be lost.",
+    "leaveStay": "Stay on this page",
+    "leaveDiscard": "Leave without saving",
+    "leaveSave": "Save and leave"
   },
   "cursorSettings": {
     "kind": {
@@ -2274,7 +2280,9 @@
     "deleteTitle": "Delete the font “{name}”?",
     "connectionLost": "Connection lost: try again.",
     "deleted": "“{name}” deleted",
-    "deleteBody": "Its files are erased from the site. You will be able to choose it again in the editor (it will be downloaded again)."
+    "deleteBody": "Its files are erased from the site. You will be able to choose it again in the editor (it will be downloaded again).",
+    "pageTitle": "Fonts",
+    "pageIntro": "The fonts your site has downloaded, and the ones nothing uses any more."
   },
   "forbidden": {
     "title": "Access denied",
@@ -3234,15 +3242,34 @@
     "navFrames": "Frames",
     "navPages": "Pages",
     "navMedia": "Media library",
-    "navLinks": "Links",
+    "navLinks": "Shared links",
     "navMessages": "Messages",
     "navSettings": "Settings",
     "navBackups": "Backups",
     "navJournal": "Journal",
-    "navAccount": "Account security",
+    "navAccount": "Account",
     "newMessages": "{count, plural, one {# new message} other {# new messages}}",
     "viewSite": "View site",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "tagline": "Portfolio administration",
+    "sectionsNav": "Administration sections",
+    "mainNav": "Main navigation",
+    "skip": "Skip to content",
+    "dashboardOf": "Dashboard, {site}",
+    "groupContent": "Content",
+    "groupAppearance": "Appearance",
+    "groupExchanges": "Exchanges",
+    "groupSite": "Site",
+    "navProjects": "Projects",
+    "navFonts": "Fonts",
+    "navTrash": "Trash",
+    "tabHome": "Home",
+    "tabProjects": "Projects",
+    "tabMedia": "Media",
+    "tabMessages": "Messages",
+    "tabMore": "More",
+    "moreTitle": "More",
+    "viewSiteNewTab": "View site (new tab)"
   },
   "socials": {
     "none": "No social links yet.",
@@ -3266,7 +3293,9 @@
     "dropped": "{label} dropped at position {position} of {total}.",
     "putBack": "{label} put back.",
     "cancelled": "Move cancelled: {label} stays where it was.",
-    "instructions": "To move: press Space to pick up, the up and down arrows to choose the position, Space to drop, Escape to cancel."
+    "instructions": "To move: press Space to pick up, the up and down arrows to choose the position, Space to drop, Escape to cancel.",
+    "hintTitle": "Move with the keyboard",
+    "hint": "To move: <key>Space</key> to pick up, up and down arrows to choose the spot, <key>Space</key> to drop, <key>Esc</key> to cancel."
   },
   "themeEditor": {
     "previewLabel": "Preview, visible only to you:",
@@ -3770,7 +3799,12 @@
     "withoutSlot": "no slots",
     "empty": "Empty the trash",
     "emptyConfirm": "{total, plural, one {# item will be permanently deleted} other {# items will be permanently deleted}}: {parts}.{keepsImages, plural, =0 {} other { The images of the projects stay in the media library.}} This cannot be undone.",
-    "emptied": "Trash emptied · {count, plural, one {# item deleted} other {# items deleted}}{kept, plural, =0 {} other { · # still in use, kept}}"
+    "emptied": "Trash emptied · {count, plural, one {# item deleted} other {# items deleted}}{kept, plural, =0 {} other { · # still in use, kept}}",
+    "pageTitle": "Trash",
+    "pageIntro": "What you delete stays here for {days} days: you can restore it, then it is erased for good.",
+    "sectionPages": "Pages",
+    "sectionProjects": "Projects",
+    "sectionMedia": "Media"
   },
   "uploads": {
     "sendFailed": "The upload failed (error {status}).",
@@ -3786,7 +3820,7 @@
     "sendFailedRetry": "The upload failed (error {status}). Try again.",
     "connectionLostRetry": "Connection lost during the upload. Try again.",
     "processingFailed": "Processing failed.",
-    "notPlaced": "Added to the library, but not to the project: {error}",
+    "notPlaced": "Added to the media library, but not to the project: {error}",
     "tagsFailed": "The tags could not be saved (connection). Change them to try again.",
     "sendingCount": "{count, plural, one {# upload in progress} other {# uploads in progress}}",
     "failedCount": "{count, plural, one {# upload failed} other {# uploads failed}}",
@@ -3813,7 +3847,7 @@
     "fileTagsPlaceholder": "Tags for this file…",
     "chooseFiles": "Choose files",
     "addedToProject": "{count, plural, one {# image added to this project} other {# images added to this project}}",
-    "addedToLibrary": "{count, plural, one {# file added to your library} other {# files added to your library}}",
+    "addedToLibrary": "{count, plural, one {# file added to your media library} other {# files added to your media library}}",
     "see": "View",
     "editTags": "Edit tags",
     "closeSummary": "Close the summary",
@@ -3824,7 +3858,11 @@
     "done": "Done",
     "tagsForMany": "Tags for these {count} files",
     "tagsForOne": "Tags for this file",
-    "tagsHelp": "To organize and find your images. Press Enter to confirm a tag."
+    "tagsHelp": "To organize and find your images. Press Enter to confirm a tag.",
+    "queueCount": "{count, plural, one {# file} other {# files}}",
+    "ready": "Ready",
+    "allSent": "All sent",
+    "queueButton": "Upload queue: {label}"
   },
   "variants": {
     "header": {

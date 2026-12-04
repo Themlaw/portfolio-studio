@@ -86,9 +86,10 @@ const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => m.type() === "error" && !/favicon|Failed to load resource/.test(m.text()) && errors.push(m.text().slice(0, 200)));
 page.on("dialog", (d) => d.accept());
+page.addLocatorHandler(page.getByRole("button", { name: "Quitter sans enregistrer", exact: true }), (b) => b.click()); // fenêtre « Quitter sans enregistrer ? » de l'admin
 const shot = (name) => (SHOTS ? page.screenshot({ path: path.join(SHOTS, `${name}.png`) }).catch(() => {}) : Promise.resolve());
 
-const toastEl = (text) => page.locator(".a-toast", { hasText: text }).first();
+const toastEl = (text) => page.locator(".tl-toast", { hasText: text }).first();
 const toast = async (text) => {
   await toastEl(text).waitFor({ timeout: 20000 });
   return true;
@@ -154,7 +155,7 @@ try {
   await confirmDelete(row());
   const t0 = Date.now();
   await toast("Supprimé");
-  const undo = page.locator(".a-toast-action", { hasText: "Annuler" });
+  const undo = page.locator(".tl-toast__action", { hasText: "Annuler" });
   ok("B1 toast « Supprimé · Annuler » affiché", (await undo.count()) === 1);
   await shot("a-toast-supprime");
   ok("A7 la page quitte le site (404), liste et menu public", (await anon("/fr/carnets-23")).status === 404 && (await row().count()) === 0);
@@ -351,7 +352,7 @@ try {
   const liveVisible = await live.locator(".a-card-actions").locator("a, button").evaluateAll((els) => els.map((e) => (e.getAttribute("aria-label") ?? e.textContent ?? "").replace(/↗/, "").trim()));
   ok("D1b modèle en ligne : mêmes actions (« En ligne » sur la carte)", liveVisible.length === 3 && liveVisible[0] === "Prévisualiser" && (await live.locator('[data-testid="theme-live"]').count()) === 1, JSON.stringify(liveVisible));
   ok("D2 plus d'explication répétée sur chaque carte", (await page.locator(".a-theme-card > .a-help").count()) === 0);
-  ok("D2b une seule phrase d'explication en tête de page", (await page.locator(".a-page-header p").count()) === 1 && /Mon thème/.test(await page.locator(".a-page-header p").innerText()) && /kit Photoshop/.test(await page.locator(".a-page-header p").innerText()));
+  ok("D2b une seule phrase d'explication en tête de page", (await page.locator(".tl-pagehead p").count()) === 1 && /Mon thème/.test(await page.locator(".tl-pagehead p").innerText()) && /kit Photoshop/.test(await page.locator(".tl-pagehead p").innerText()));
   await tcard.getByRole("button", { name: /Plus d'actions/ }).click();
   const items = await page.getByRole("menuitem").evaluateAll((els) => els.map((e) => e.querySelector('[slot="label"]')?.textContent?.trim() ?? ""));
   ok("D3 le menu d'un modèle propose « Voir les couleurs » et l'export du thème (.zip) ; le kit passe par Mon thème", items.length === 2 && items[0] === "Voir les couleurs" && items[1] === "Exporter le thème (.zip)", JSON.stringify(items));
@@ -388,7 +389,7 @@ try {
   const notice = page.locator('[data-testid="site-draft-notice"]');
   ok("E3 brouillon du site (commun, lot 96) : « Des modifications du site sont en attente dans l'éditeur », publiées avec n'importe quelle page", /Des modifications du site sont en attente dans l'éditeur/.test(await notice.innerText()) && /n'importe quelle page/.test(await notice.innerText()));
   ok("E3b avec un lien vers l'éditeur de cette page", (await notice.getByRole("link").getAttribute("href")) === `/admin/pages/${home}/editer`);
-  ok("E3c l'écran dit que les deux mécanismes sont distincts (en ligne ici, publié avec la page dans l'éditeur)", /publiés avec la page/.test(await page.locator(".a-page-header p").innerText()));
+  ok("E3c l'écran dit que les deux mécanismes sont distincts (en ligne ici, publié avec la page dans l'éditeur)", /publiés avec la page/.test(await page.locator(".tl-pagehead p").innerText()));
   await shot("e3-reglages-brouillon");
   dbrun("delete from settings where key = 'siteDraft'");
   siteDraftWritten = false;

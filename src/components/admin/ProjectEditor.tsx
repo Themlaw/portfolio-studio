@@ -82,7 +82,7 @@ function ProjectMeta({ project, legacyFeatured }: { project: AdminProjectEdit; l
   const [error, setError] = useState<string | null>(null);
   const [saving, start] = useTransition();
   const dirty = !same(meta, saved);
-  useUnsavedGuard(dirty);
+  useUnsavedGuard(dirty, undefined, { object: saved.title.fr || t("infos") });
   const set = <K extends keyof Meta>(k: K, v: Meta[K]) => setMeta((m) => ({ ...m, [k]: v }));
   return (
     <section className="a-panel" aria-labelledby="pr-infos">
@@ -317,7 +317,7 @@ function SlotPanel({
   const [confirm, setConfirm] = useState<"remove" | "delete" | null>(null);
   const [busy, start] = useTransition();
   const dirty = !same(form, saved);
-  useUnsavedGuard(dirty);
+  useUnsavedGuard(dirty, undefined, { object: slotLabel(slot, index, t) });
   const fileId = useId();
   const label = slotLabel(slot, index, t);
   const collections = COLLECTIONS.map((value) => ({ value, label: t(`collection_${value}`) }));

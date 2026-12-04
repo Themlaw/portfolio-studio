@@ -417,7 +417,7 @@ if (run("E"))
     // Choisir une teinte : stockée en jeton.
     await cartes.locator('[data-token="tertiary25"]').click();
     ok("E5 teinte choisie : aria-checked et nom affiché", (await cartes.locator('[data-token="tertiary25"]').getAttribute("aria-checked")) === "true" && /Ornements, teinte 25 %/.test((await cartes.locator('[data-testid="card-color-name"]').textContent()) ?? ""));
-    await page.locator(".a-savebar").getByRole("button", { name: "Enregistrer" }).click();
+    await page.locator(".tl-savebar").getByRole("button", { name: "Enregistrer" }).click();
     ok("E6 enregistrée comme JETON (`tertiary25`), jamais un hex figé", await waitFor(() => themeData(MINE())?.tokens.layout?.card?.color === "tertiary25"), JSON.stringify(themeData(MINE())?.tokens.layout));
   });
 

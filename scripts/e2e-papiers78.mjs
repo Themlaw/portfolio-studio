@@ -44,11 +44,11 @@ page.on("pageerror", (e) => errors.push(e.message));
 await login(page, BASE);
 
 await gotoIdle(page, `${BASE}/admin/themes`);
-ok("A1 « Papiers peints » est dans le menu", (await page.locator('.a-nav a[href="/admin/papiers-peints"]').count()) === 1);
-await page.locator('.a-nav a[href="/admin/papiers-peints"]').click();
+ok("A1 « Papiers peints » est dans le menu", (await page.locator('.tl-nav a[href="/admin/papiers-peints"]').count()) === 1);
+await page.locator('.tl-nav a[href="/admin/papiers-peints"]').click();
 await page.waitForURL(/\/admin\/papiers-peints$/, { timeout: 20000 }).catch(() => {});
 ok("A2 la page s'affiche (pas de redirection) avec la bibliothèque", new URL(page.url()).pathname === "/admin/papiers-peints" && (await page.locator('[data-testid="wallpaper-library"]').isVisible()), page.url());
-ok("A3 l'entrée du menu est la page courante", (await page.locator('.a-nav a[href="/admin/papiers-peints"]').getAttribute("aria-current")) === "page");
+ok("A3 l'entrée du menu est la page courante", (await page.locator('.tl-nav a[href="/admin/papiers-peints"]').getAttribute("aria-current")) === "page");
 
 await page.locator('[data-testid="wallpaper-input"]').setInputFiles([F1, F2]);
 ok("B1 import de deux PNG : deux motifs prêts", await waitFor(async () => (await page.locator('[data-testid="wallpaper"][data-status="ready"]').count()) === 2, 120000));

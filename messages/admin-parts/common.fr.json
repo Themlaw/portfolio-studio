@@ -33,5 +33,11 @@
   "error": "Erreur",
   "none": "Aucun",
   "all": "Tout",
-  "deleted": "Supprimé · « {name} »"
+  "deleted": "Supprimé · « {name} »",
+  "leaveTitle": "Quitter sans enregistrer ?",
+  "leaveBody": "Tes modifications seront perdues.",
+  "leaveBodyOf": "Tes modifications de « {object} » seront perdues.",
+  "leaveStay": "Rester sur la page",
+  "leaveDiscard": "Quitter sans enregistrer",
+  "leaveSave": "Enregistrer et quitter"
 }

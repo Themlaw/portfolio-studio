@@ -230,7 +230,7 @@ await section("C", async () => {
   await page.getByRole("tab", { name: "Ajouter" }).click();
   await page.locator('.ve-card[data-key="board-strip"]').click();
   await sleep(600);
-  const toast1 = (await page.locator(".a-toasts").textContent()) ?? "";
+  const toast1 = (await page.locator(".tl-toasts").textContent()) ?? "";
   ok("C1 hors d'un projet : le message dit quoi faire avec le mot « Projet »", /Images qui défilent/.test(toast1) && /bloc « Projet »/.test(toast1) && !/planche/i.test(toast1), toast1.slice(0, 250));
   // La fenêtre « Ajouter » (bas de page) propose aussi « Images qui défilent ».
   await f.locator("[data-edit-add]").first().scrollIntoViewIfNeeded().catch(() => {});

@@ -51,7 +51,7 @@ const shot = async (name, full = false) => {
   await p.screenshot({ path: `${OUT}/${name}.png`, fullPage: full });
   console.log("  ", name);
 };
-const toast = (t) => p.locator(".a-toast", { hasText: t }).first().waitFor({ timeout: 30000 });
+const toast = (t) => p.locator(".tl-toast", { hasText: t }).first().waitFor({ timeout: 30000 });
 const ready = (n) =>
   p.waitForFunction((n) => document.querySelectorAll(".a-strip .a-slot").length >= n && !document.querySelector('.a-strip .a-slot[data-status="processing"]'), n, { timeout: 120000 });
 

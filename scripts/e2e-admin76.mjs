@@ -65,9 +65,10 @@ const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => m.type() === "error" && !/favicon|Failed to load resource/.test(m.text()) && errors.push(m.text().slice(0, 200)));
 page.on("dialog", (d) => d.accept());
+page.addLocatorHandler(page.getByRole("button", { name: "Quitter sans enregistrer", exact: true }), (b) => b.click()); // fenêtre « Quitter sans enregistrer ? » de l'admin
 const shot = (name) => (SHOTS ? page.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage: true }).catch(() => {}) : Promise.resolve());
 const goto = (p) => page.goto(`${BASE}${p}`, { waitUntil: "networkidle" });
-const toastEl = (t) => page.locator(".a-toast", { hasText: t }).first();
+const toastEl = (t) => page.locator(".tl-toast", { hasText: t }).first();
 const rows = () => page.locator('[data-testid="ligne-sauvegarde"]');
 const source = (f) => page.locator(`[data-testid="source-${f}"]`).getAttribute("data-source");
 
@@ -98,7 +99,7 @@ try {
   ok("A7 état : prochaine sauvegarde dite (rien en attente ou une date)", /(Aucune modification en attente|Très bientôt|dans environ)/.test(await page.locator('[data-testid="etat-prochaine"]').innerText()));
   ok("A8 état : aucune erreur", /Aucune/.test(await page.locator('[data-testid="etat-erreur"]').innerText()));
   ok("A9 conseil « Garde une copie sur ton ordinateur de temps en temps »", /Garde une copie sur ton ordinateur de temps en temps/.test(await page.locator('[data-testid="conseil-copie"]').innerText()));
-  ok("A10 entrée « Sauvegardes » dans le menu", (await page.locator('.a-nav a', { hasText: "Sauvegardes" }).count()) === 1);
+  ok("A10 entrée « Sauvegardes » dans le menu", (await page.locator('.tl-nav a', { hasText: "Sauvegardes" }).count()) === 1);
 
   /* ---------------- B. réglages ---------------- */
   ok("B1 valeurs venant de l'environnement : source dite (garder, activé)", (await source("keep")) === "env" && (await source("enabled")) === "env", `${await source("keep")}`);
@@ -184,7 +185,7 @@ try {
 
   /* ---------------- E. onglet Projets ---------------- */
   await goto("/admin");
-  ok("E1 le menu n'a plus d'entrée « Projets »", (await page.locator(".a-nav a", { hasText: /^Projets$/ }).count()) === 0);
+  ok("E1 le menu a une entrée « Projets » (redirigée vers Pages)", (await page.locator(".tl-nav a", { hasText: /^Projets$/ }).count()) === 1);
   await goto("/admin/projets");
   ok("E2 /admin/projets redirige vers Pages, section Projets", page.url() === `${BASE}/admin/pages#projets`, page.url());
   await goto("/admin/projets?vue=corbeille");

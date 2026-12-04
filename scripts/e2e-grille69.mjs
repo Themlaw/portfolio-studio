@@ -247,7 +247,7 @@ await section("I", async () => {
   ok("I1 grille choisie : une planche neuve est ajoutée JUSTE SOUS la grille", await waitFor(() => blockTypes().length === 3 && blockTypes()[0] === "grid:gpage" && blockTypes()[1].startsWith("project-board:") && blockTypes()[2] === "project-board:board1"), JSON.stringify(blockTypes()));
   ok("I2 l'autre planche de la page n'a rien reçu (suite inchangée)", JSON.stringify(layout()) === layoutBefore, JSON.stringify(layout().map((i) => i.type)));
   ok("I3 aucun second carrousel dans la planche existante", layout().filter((i) => i.type === "strip").length === 1);
-  const text = await page.locator(".a-toasts").innerText().catch(() => "");
+  const text = await page.locator(".tl-toasts").innerText().catch(() => "");
   ok("I4 un message dit quoi faire (choisir le projet de la planche neuve)", /Choisis son projet/.test(text), text);
   await shot("i1-sous-la-grille");
   await settled();
@@ -289,7 +289,7 @@ const otherLook = { slotFrame: { "autre-x1": { kind: "band", color: "#112233", w
   ok("C1 le panneau de la grille propose « Afficher en : Grille / Images qui défilent »", (await page.locator('[data-testid="convert-field"] [data-convert="grid"][aria-checked="true"]').count()) === 1 && (await page.locator('[data-testid="convert-field"] [data-convert="strip"]').innerText()).includes("Images qui défilent"));
   await page.locator('[data-testid="convert-field"] [data-convert="strip"]').click();
   await sleep(1500);
-  const toasts = await page.locator(".a-toasts").innerText().catch(() => "");
+  const toasts = await page.locator(".tl-toasts").innerText().catch(() => "");
   ok("C2 la grille devient « Images qui défilent » SUR PLACE (même identifiant, même rang)", await waitFor(() => layout()[1]?.uid === "gridb1" && layout()[1].type === "strip" && layout().length === 2), JSON.stringify(layout().map((i) => `${i.uid}:${i.type}`)) + " | messages : " + toasts);
   await settled();
   const strip = byUid("gridb1");
@@ -363,7 +363,7 @@ const otherLook = { slotFrame: { "autre-x1": { kind: "band", color: "#112233", w
   await page.locator('[data-testid="convert-field"] [data-convert="strip"]').click();
   ok("C21 nouvelle conversion en carrousel", await waitFor(() => byUid("gridb1")?.type === "strip", 30000));
   await settled();
-  await page.locator(".a-toasts").getByRole("button", { name: "Défaire" }).click();
+  await page.locator(".tl-toasts").getByRole("button", { name: "Défaire" }).click();
   ok("C22 « Défaire » (un seul geste) : la grille d'origine est de retour", await waitFor(() => same(byUid("gridb1"), startGrid), 30000), JSON.stringify(byUid("gridb1")).slice(0, 300));
   await settled();
   ok("C23 … et la rubrique de la page n'a gardé aucune trace des places", same(draftBlocks()[0].props.look, otherLookNew), JSON.stringify(draftBlocks()[0].props.look));

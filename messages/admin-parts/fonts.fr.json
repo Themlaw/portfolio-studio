@@ -10,5 +10,7 @@
   "deleteTitle": "Supprimer la police « {name} » ?",
   "connectionLost": "Connexion perdue : réessaie.",
   "deleted": "« {name} » supprimée",
-  "deleteBody": "Ses fichiers sont effacés du site. Tu pourras la choisir à nouveau dans l'éditeur (elle sera retéléchargée)."
+  "deleteBody": "Ses fichiers sont effacés du site. Tu pourras la choisir à nouveau dans l'éditeur (elle sera retéléchargée).",
+  "pageTitle": "Polices",
+  "pageIntro": "Les polices que ton site a téléchargées, et celles qui ne servent plus."
 }

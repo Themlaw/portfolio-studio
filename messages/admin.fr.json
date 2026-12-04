@@ -1185,7 +1185,13 @@
     "error": "Erreur",
     "none": "Aucun",
     "all": "Tout",
-    "deleted": "Supprimé · « {name} »"
+    "deleted": "Supprimé · « {name} »",
+    "leaveTitle": "Quitter sans enregistrer ?",
+    "leaveBody": "Tes modifications seront perdues.",
+    "leaveBodyOf": "Tes modifications de « {object} » seront perdues.",
+    "leaveStay": "Rester sur la page",
+    "leaveDiscard": "Quitter sans enregistrer",
+    "leaveSave": "Enregistrer et quitter"
   },
   "cursorSettings": {
     "kind": {
@@ -2215,7 +2221,7 @@
     "chosenTags": "{label} : tags choisis",
     "removeTag": "Retirer {tag}",
     "filterPlaceholder": "Filtrer par tags…",
-    "addPlaceholder": "Ajouter un tag…",
+    "addPlaceholder": "Ajouter une étiquette…",
     "noTagMatch": "Aucun tag ne correspond.",
     "noTagYet": "Aucun tag pour l'instant.",
     "createTagText": "Créer « {tag} »",
@@ -2274,7 +2280,9 @@
     "deleteTitle": "Supprimer la police « {name} » ?",
     "connectionLost": "Connexion perdue : réessaie.",
     "deleted": "« {name} » supprimée",
-    "deleteBody": "Ses fichiers sont effacés du site. Tu pourras la choisir à nouveau dans l'éditeur (elle sera retéléchargée)."
+    "deleteBody": "Ses fichiers sont effacés du site. Tu pourras la choisir à nouveau dans l'éditeur (elle sera retéléchargée).",
+    "pageTitle": "Polices",
+    "pageIntro": "Les polices que ton site a téléchargées, et celles qui ne servent plus."
   },
   "forbidden": {
     "title": "Accès refusé",
@@ -3234,15 +3242,34 @@
     "navFrames": "Cadres",
     "navPages": "Pages",
     "navMedia": "Médiathèque",
-    "navLinks": "Liens",
+    "navLinks": "Liens partagés",
     "navMessages": "Messages",
     "navSettings": "Réglages",
     "navBackups": "Sauvegardes",
     "navJournal": "Journal",
-    "navAccount": "Sécurité du compte",
+    "navAccount": "Compte",
     "newMessages": "{count, plural, one {# nouveau message} other {# nouveaux messages}}",
     "viewSite": "Voir le site",
-    "signOut": "Se déconnecter"
+    "signOut": "Se déconnecter",
+    "tagline": "Administration du portfolio",
+    "sectionsNav": "Sections de l'administration",
+    "mainNav": "Navigation principale",
+    "skip": "Aller au contenu",
+    "dashboardOf": "Tableau de bord, {site}",
+    "groupContent": "Contenu",
+    "groupAppearance": "Apparence",
+    "groupExchanges": "Échanges",
+    "groupSite": "Site",
+    "navProjects": "Projets",
+    "navFonts": "Polices",
+    "navTrash": "Corbeille",
+    "tabHome": "Accueil",
+    "tabProjects": "Projets",
+    "tabMedia": "Médias",
+    "tabMessages": "Messages",
+    "tabMore": "Plus",
+    "moreTitle": "Plus",
+    "viewSiteNewTab": "Voir le site (nouvel onglet)"
   },
   "socials": {
     "none": "Aucun réseau pour l'instant.",
@@ -3266,7 +3293,9 @@
     "dropped": "{label} posé en position {position} sur {total}.",
     "putBack": "{label} reposé.",
     "cancelled": "Déplacement annulé : {label} reste à sa place.",
-    "instructions": "Pour déplacer : Espace pour saisir, flèches haut et bas pour choisir la place, Espace pour poser, Échap pour annuler."
+    "instructions": "Pour déplacer : Espace pour saisir, flèches haut et bas pour choisir la place, Espace pour poser, Échap pour annuler.",
+    "hintTitle": "Déplacer au clavier",
+    "hint": "Pour déplacer : <key>Espace</key> pour saisir, flèches haut et bas pour choisir la place, <key>Espace</key> pour poser, <key>Échap</key> pour annuler."
   },
   "themeEditor": {
     "previewLabel": "Aperçu, visible par toi seul :",
@@ -3770,7 +3799,12 @@
     "withoutSlot": "sans emplacement",
     "empty": "Vider la corbeille",
     "emptyConfirm": "{total, plural, one {# élément sera supprimé} other {# éléments seront supprimés}} pour de bon : {parts}.{keepsImages, plural, =0 {} other { Les images des projets restent dans la médiathèque.}} Cette action ne s'annule pas.",
-    "emptied": "Corbeille vidée · {count, plural, one {# élément supprimé} other {# éléments supprimés}}{kept, plural, =0 {} one { · # encore utilisé, gardé} other { · # encore utilisés, gardés}}"
+    "emptied": "Corbeille vidée · {count, plural, one {# élément supprimé} other {# éléments supprimés}}{kept, plural, =0 {} one { · # encore utilisé, gardé} other { · # encore utilisés, gardés}}",
+    "pageTitle": "Corbeille",
+    "pageIntro": "Ce que tu supprimes reste ici {days} jours : tu peux le restaurer, puis c'est effacé pour de bon.",
+    "sectionPages": "Pages",
+    "sectionProjects": "Projets",
+    "sectionMedia": "Médias"
   },
   "uploads": {
     "sendFailed": "L'envoi a échoué (erreur {status}).",
@@ -3786,8 +3820,8 @@
     "sendFailedRetry": "L'envoi a échoué (erreur {status}). Réessaie.",
     "connectionLostRetry": "Connexion interrompue pendant l'envoi. Réessaie.",
     "processingFailed": "Le traitement a échoué.",
-    "notPlaced": "Ajouté à la bibliothèque, mais pas au projet : {error}",
-    "tagsFailed": "Les tags n'ont pas pu être enregistrés (connexion). Modifie-les pour réessayer.",
+    "notPlaced": "Ajouté à la médiathèque, mais pas au projet : {error}",
+    "tagsFailed": "Les étiquettes n'ont pas pu être enregistrées (connexion). Modifie-les pour réessayer.",
     "sendingCount": "{count, plural, one {# envoi en cours} other {# envois en cours}}",
     "failedCount": "{count, plural, one {# envoi en échec} other {# envois en échec}}",
     "processingCount": "{count, plural, one {# traitement en cours} other {# traitements en cours}}",
@@ -3809,22 +3843,26 @@
     "progressLabel": "Envoi de {name}",
     "removeFromList": "Retirer {name} de la liste",
     "remove": "Retirer",
-    "tagsOf": "Tags de {name}",
-    "fileTagsPlaceholder": "Tags de ce fichier…",
+    "tagsOf": "Étiquettes de {name}",
+    "fileTagsPlaceholder": "Étiquettes de ce fichier…",
     "chooseFiles": "Choisir des fichiers",
     "addedToProject": "{count, plural, one {# image ajoutée à ce projet} other {# images ajoutées à ce projet}}",
-    "addedToLibrary": "{count, plural, one {# fichier ajouté à ta bibliothèque} other {# fichiers ajoutés à ta bibliothèque}}",
+    "addedToLibrary": "{count, plural, one {# fichier ajouté à ta médiathèque} other {# fichiers ajoutés à ta médiathèque}}",
     "see": "Voir",
-    "editTags": "Modifier les tags",
+    "editTags": "Modifier les étiquettes",
     "closeSummary": "Fermer le bilan",
     "dropLabel": "Dépose des images ou vidéos, ou choisis-les",
     "sendingFiles": "{count, plural, one {Envoi de # fichier…} other {Envoi de # fichiers…}}",
     "filesSent": "{count, plural, one {# fichier envoyé} other {# fichiers envoyés}}",
     "dropMore": "Déposes-en d'autres ici, ou",
     "done": "Terminé",
-    "tagsForMany": "Tags pour ces {count} fichiers",
-    "tagsForOne": "Tags pour ce fichier",
-    "tagsHelp": "Pour ranger et retrouver tes images. Entrée pour valider un tag."
+    "tagsForMany": "Étiquettes pour ces {count} fichiers",
+    "tagsForOne": "Étiquettes pour ce fichier",
+    "tagsHelp": "Pour ranger et retrouver tes images. Entrée pour valider une étiquette.",
+    "queueCount": "{count, plural, one {# fichier} other {# fichiers}}",
+    "ready": "Prêt",
+    "allSent": "Tout est envoyé",
+    "queueButton": "File d'envoi : {label}"
   },
   "variants": {
     "header": {

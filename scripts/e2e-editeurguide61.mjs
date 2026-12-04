@@ -106,11 +106,11 @@ const open = async (id, etape = "") => {
 };
 const stepTab = (id) => page.locator(`[data-testid="step-tab-${id}"]`);
 const openBodies = () => page.locator(".a-step-body:not([hidden])");
-const dirty = async () => (await page.locator(".a-savebar").getAttribute("data-dirty")) === "true";
+const dirty = async () => (await page.locator(".tl-savebar").getAttribute("data-dirty")) === "true";
 const saveNow = async (label) => {
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
-  const done = await page.locator(".a-save-state", { hasText: /✓\s*Enregistré/ }).waitFor({ timeout: 90000 }).then(() => true, () => false);
-  ok(label, done, await page.locator(".a-save-state").textContent().catch(() => ""));
+  const done = await page.locator(".tl-savebar__state", { hasText: /Enregistré/ }).waitFor({ timeout: 90000 }).then(() => true, () => false);
+  ok(label, done, await page.locator(".tl-savebar__state").textContent().catch(() => ""));
 };
 const STEP_IDS = ["couleurs", "textes", "cartes", "papier", "logo"];
 
@@ -282,7 +282,7 @@ if (run("D"))
     await page.screenshot({ path: `${SHOTS}/D-papiers-peints-1440.png` });
     await page.goto(`${BASE}/admin/papiers-peints`, { waitUntil: "networkidle" });
     ok("D4 l'adresse /admin/papiers-peints est une vraie page (lot 78) avec la bibliothèque", new URL(page.url()).pathname === "/admin/papiers-peints" && (await page.locator('[data-testid="wallpaper-library"]').isVisible()), page.url());
-    ok("D5 « Papiers peints » est une entrée du menu (lot 78)", (await page.locator('.a-nav a[href="/admin/papiers-peints"]').count()) === 1);
+    ok("D5 « Papiers peints » est une entrée du menu (lot 78)", (await page.locator('.tl-nav a[href="/admin/papiers-peints"]').count()) === 1);
   });
 
 /* ---- E. Logo -------------------------------------------------------------------------------------------- */

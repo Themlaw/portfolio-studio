@@ -24,7 +24,6 @@ export default function ProtectionForm({ initial }: { initial: Protection }) {
   const [error, setError] = useState<string | null>(null);
   const [saving, start] = useTransition();
   const dirty = !same(value, saved);
-  useUnsavedGuard(dirty);
   const level = levelOf(value);
   /** Flèches : on passe au niveau suivant ou précédent (un seul arrêt de tabulation sur le groupe, comme un groupe de boutons radio). */
   const onLevelKey = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -39,18 +38,24 @@ export default function ProtectionForm({ initial }: { initial: Protection }) {
   };
   const rates = RATES.includes(value.rateLimit) ? RATES : [...RATES, value.rateLimit].sort((a, b) => a - b);
 
+  /** Enregistre et dit si c'est fait (aussi appelé par « Enregistrer et quitter »). */
+  const persist = async (): Promise<boolean> => {
+    const result = await saveProtectionAction(value);
+    if (!result.ok) {
+      setError(result.message);
+      return false;
+    }
+    setError(null);
+    setSaved(clone(value));
+    toast(t("saved"));
+    setTimeout(() => router.refresh(), 0);
+    return true;
+  };
   const save = () =>
     start(async () => {
-      const result = await saveProtectionAction(value);
-      if (!result.ok) {
-        setError(result.message);
-        return;
-      }
-      setError(null);
-      setSaved(clone(value));
-      toast(t("saved"));
-      setTimeout(() => router.refresh(), 0);
+      await persist();
     });
+  useUnsavedGuard(dirty, undefined, { object: t("title"), save: persist });
 
   const cards: Level[] = [...LEVELS, "custom"];
 

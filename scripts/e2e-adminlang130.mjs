@@ -73,7 +73,7 @@ const uiTexts = (target = page, only = null) =>
   target.evaluate((only) => {
     const out = [];
     const vis = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
-    const SEL = "h1,h2,h3,h4,label,button,th,legend,summary,figcaption,option,.a-help,.a-field-error,.a-badge,.a-btn,nav a,dialog p,.a-toast,[role=tab],[role=status],p.muted,.a-page-header p,small";
+    const SEL = "h1,h2,h3,h4,label,button,th,legend,summary,figcaption,option,.a-help,.a-field-error,.a-badge,.a-btn,nav a,dialog p,.tl-toast,[role=tab],[role=status],p.muted,.tl-pagehead p,small";
     const inScope = (el) => !only || el.closest(only);
     for (const el of document.querySelectorAll(SEL)) {
       if (!inScope(el)) continue;
@@ -113,8 +113,8 @@ try {
   ok("L1 connexion en français par défaut", /Connexion/.test(await page.locator("h1").innerText()));
   ok("L1 connexion réussie", await login());
   await go("/admin");
-  ok("L1 menu en français (« Tableau de bord »)", (await page.locator(".a-nav").innerText()).includes("Tableau de bord"));
-  const frNav = await page.locator(".a-nav").innerText();
+  ok("L1 menu en français (« Tableau de bord »)", (await page.locator(".tl-nav").innerText()).includes("Tableau de bord"));
+  const frNav = await page.locator(".tl-nav").innerText();
 
   /* ---- L2 : bascule ---- */
   await go("/admin/compte");
@@ -123,7 +123,7 @@ try {
   ok("L2 <html lang=\"en\"> après bascule", (await langAttr()) === "en");
   ok("L2 titre de l'écran en anglais", /Account security/.test(await page.locator("h1").innerText()));
   await go("/admin");
-  const nav = await page.locator(".a-nav").innerText();
+  const nav = await page.locator(".tl-nav").innerText();
   ok("L2 menu en anglais (Dashboard, Themes, Settings)", /Dashboard/.test(nav) && /Themes/.test(nav) && /Settings/.test(nav) && !/Tableau de bord/.test(nav), nav);
   const cookies = await ctx.cookies();
   ok("L2 cookie portfolio-admin-lang = en", cookies.find((c) => c.name === "portfolio-admin-lang")?.value === "en");
@@ -169,8 +169,8 @@ try {
     if (en !== undefined) await box.fill(en);
     const wasEn = await box.inputValue();
     if (fr !== undefined) {
-      await page.locator(".a-savebar button").first().click();
-      await page.locator(".a-toast").first().waitFor({ timeout: 15000 }).catch(() => {});
+      await page.locator(".tl-savebar button").first().click();
+      await page.locator(".tl-toast").first().waitFor({ timeout: 15000 }).catch(() => {});
     }
     return { wasFr, wasEn };
   };
@@ -189,7 +189,7 @@ try {
   await setLang("fr");
   ok("L6 retour au français : <html lang=\"fr\">", (await langAttr()) === "fr");
   await go("/admin");
-  ok("L6 menu de nouveau en français", (await page.locator(".a-nav").innerText()) === frNav);
+  ok("L6 menu de nouveau en français", (await page.locator(".tl-nav").innerText()) === frNav);
   await setLang("en");
   await ctx.clearCookies();
   await go("/admin/connexion");

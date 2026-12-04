@@ -39,7 +39,7 @@
   "chosenTags": "{label} : tags choisis",
   "removeTag": "Retirer {tag}",
   "filterPlaceholder": "Filtrer par tags…",
-  "addPlaceholder": "Ajouter un tag…",
+  "addPlaceholder": "Ajouter une étiquette…",
   "noTagMatch": "Aucun tag ne correspond.",
   "noTagYet": "Aucun tag pour l'instant.",
   "createTagText": "Créer « {tag} »",

@@ -11,5 +11,10 @@
   "withoutSlot": "sans emplacement",
   "empty": "Vider la corbeille",
   "emptyConfirm": "{total, plural, one {# élément sera supprimé} other {# éléments seront supprimés}} pour de bon : {parts}.{keepsImages, plural, =0 {} other { Les images des projets restent dans la médiathèque.}} Cette action ne s'annule pas.",
-  "emptied": "Corbeille vidée · {count, plural, one {# élément supprimé} other {# éléments supprimés}}{kept, plural, =0 {} one { · # encore utilisé, gardé} other { · # encore utilisés, gardés}}"
+  "emptied": "Corbeille vidée · {count, plural, one {# élément supprimé} other {# éléments supprimés}}{kept, plural, =0 {} one { · # encore utilisé, gardé} other { · # encore utilisés, gardés}}",
+  "pageTitle": "Corbeille",
+  "pageIntro": "Ce que tu supprimes reste ici {days} jours : tu peux le restaurer, puis c'est effacé pour de bon.",
+  "sectionPages": "Pages",
+  "sectionProjects": "Projets",
+  "sectionMedia": "Médias"
 }

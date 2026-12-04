@@ -82,9 +82,9 @@ async function canvas() {
 /** Attend un toast ; en cas d'échec, montre ce que la barre d'enregistrement disait. */
 async function toastOf(text) {
   try {
-    await page.locator(".a-toast", { hasText: text }).first().waitFor({ timeout: 20000 });
+    await page.locator(".tl-toast", { hasText: text }).first().waitFor({ timeout: 20000 });
   } catch (e) {
-    console.log("TOAST ABSENT :", text, "|", (await page.locator(".a-savebar, .a-alert, .a-toast").allTextContents()).join(" / "));
+    console.log("TOAST ABSENT :", text, "|", (await page.locator(".tl-savebar, .a-alert, .tl-toast").allTextContents()).join(" / "));
     await page.screenshot({ path: `${SHOTS}/echec-toast.png` });
     throw e;
   }
@@ -124,7 +124,7 @@ ok("A3 annuler : toujours 404, rien n'est publié", (await anon("/fr/carnets-51"
 await publishBtn.click();
 await page.locator("dialog[open]").getByRole("button", { name: "Mettre en ligne" }).click();
 ok("A4 en-tête : « En ligne » juste après", await waitFor(async () => /^En ligne/.test(await status()), 120000), await status());
-ok("A5 toast : la page est en ligne", (await page.locator(".a-toast", { hasText: "la page est en ligne" }).count()) >= 1);
+ok("A5 toast : la page est en ligne", (await page.locator(".tl-toast", { hasText: "la page est en ligne" }).count()) >= 1);
 ok("A6 public : 200 avec le contenu", await waitFor(async () => { const r = await anon("/fr/carnets-51"); return r.status === 200 && r.html.includes("Titre de base"); }));
 ok("A7 le bouton Publier se grise (rien à publier)", await publishBtn.isDisabled());
 await page.screenshot({ path: `${SHOTS}/A7-apres.png` });

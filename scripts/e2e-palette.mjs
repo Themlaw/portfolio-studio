@@ -63,8 +63,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Enregistre l'éditeur de thème et attend « ✓ Enregistré » (sinon : l'état affiché). */
 const save = async (label) => {
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
-  const done = await page.locator(".a-save-state", { hasText: /✓\s*Enregistré/ }).waitFor({ timeout: 90000 }).then(() => true, () => false);
-  ok(label, done, await page.locator(".a-save-state").textContent().catch(() => ""));
+  const done = await page.locator(".tl-savebar__state", { hasText: /Enregistré/ }).waitFor({ timeout: 90000 }).then(() => true, () => false);
+  ok(label, done, await page.locator(".tl-savebar__state").textContent().catch(() => ""));
   if (!done) throw new Error("enregistrement impossible");
 };
 

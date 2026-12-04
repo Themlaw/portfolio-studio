@@ -66,6 +66,7 @@ const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => m.type() === "error" && !/favicon/.test(m.text()) && errors.push(m.text().slice(0, 200)));
 page.on("dialog", (d) => d.accept()); // garde « modifications non enregistrées »
+page.addLocatorHandler(page.getByRole("button", { name: "Quitter sans enregistrer", exact: true }), (b) => b.click()); // fenêtre « Quitter sans enregistrer ? » de l'admin
 
 /** Déplacement au clavier (dnd-kit) : Espace, flèches, Espace. */
 async function moveWithKeyboard(handleName, key, times) {
@@ -98,7 +99,7 @@ async function cleanup() {
 }
 
 const toast = async (text) => {
-  const t = page.locator(".a-toast", { hasText: text });
+  const t = page.locator(".tl-toast", { hasText: text });
   await t.first().waitFor({ timeout: 15000 });
   return true;
 };
@@ -135,8 +136,8 @@ try {
   await toast("Enregistré");
   ok(
     "A4 contraste insuffisant : thème enregistré quand même (aucun refus pour contraste)",
-    (await page.locator(".a-save-state", { hasText: /✓\s*Enregistré/ }).waitFor({ timeout: 10000 }).then(() => true, () => false)) &&
-      (await page.locator(".a-save-state", { hasText: "Contraste insuffisant" }).count()) === 0,
+    (await page.locator(".tl-savebar__state", { hasText: /Enregistré/ }).waitFor({ timeout: 10000 }).then(() => true, () => false)) &&
+      (await page.locator(".tl-savebar__state", { hasText: "Contraste insuffisant" }).count()) === 0,
   );
   ok("A4b l'avertissement de lisibilité reste affiché après l'enregistrement", await inkSoft.locator(".a-ratio-bad").isVisible());
   await inkSoft.getByRole("button", { name: /Ajuster à la teinte la plus proche/ }).click();
@@ -161,7 +162,8 @@ try {
 
   await page.getByRole("button", { name: "Enregistrer", exact: true }).first().click();
   await toast("Enregistré");
-  ok("A7 thème enregistré, état « Enregistré »", await page.locator(".a-save-state", { hasText: /✓\s*Enregistré/ }).waitFor({ timeout: 10000 }).then(() => true, () => false));
+  await page.locator('.tl-savebar[data-dirty="false"]').first().waitFor({ timeout: 15000 }); // un toast « Enregistré » précédent (6 s) peut encore être affiché
+  ok("A7 thème enregistré, état « Enregistré »", await page.locator(".tl-savebar__state", { hasText: /Enregistré/ }).waitFor({ timeout: 10000 }).then(() => true, () => false));
   // Enregistrer = une version brouillon : le site en ligne ne change pas.
   let r = await anon("/fr");
   ok("A7b l'enregistrement ne publie rien : le visiteur anonyme ne voit pas la nouvelle couleur", !r.html.includes(NEW_PRIMARY) && dbq("select version, published_version from themes where id = ?", themeId)[0]?.version === 2 && dbq("select published_version from themes where id = ?", themeId)[0]?.published_version === 1);
@@ -246,11 +248,12 @@ try {
   ok("B4c0 le formulaire dit « En ligne » (mise en ligne faite par l'éditeur)", await page.getByRole("switch", { name: "En ligne" }).isChecked());
   await page.locator("label.a-toggle", { hasText: "Dans le menu" }).click();
   ok("B4c interrupteurs activés", (await page.getByRole("switch", { name: "En ligne" }).isChecked()) && (await page.getByRole("switch", { name: "Dans le menu" }).isChecked()));
-  ok("B5 état « non enregistré » visible", await page.locator(".a-save-state", { hasText: "non enregistrées" }).isVisible());
+  ok("B5 état « non enregistré » visible", await page.locator(".tl-savebar__state", { hasText: "non enregistrées" }).isVisible());
   // Prévisualiser avant d'enregistrer : le formulaire prévient que l'aperçu montre la version enregistrée.
   ok("B5b l'aperçu signale qu'il montre la version enregistrée", await page.getByText("L'aperçu montre la version enregistrée").isVisible());
   await page.getByRole("button", { name: "Enregistrer", exact: true }).first().click();
   await toast("Enregistré");
+  await page.locator('.tl-savebar[data-dirty="false"]').first().waitFor({ timeout: 15000 }); // un toast « Enregistré » précédent (6 s) peut encore être affiché
   ok("B5c enregistrer par le formulaire ne change pas les blocs", sdbBlocks(pageId).join(",") === "contact,rich-text");
 
   r = await anon("/fr/carnets");
@@ -334,6 +337,7 @@ try {
   }
   await page.getByRole("button", { name: "Enregistrer", exact: true }).first().click();
   await toast("Enregistré");
+  await page.locator('.tl-savebar[data-dirty="false"]').first().waitFor({ timeout: 15000 }); // un toast « Enregistré » précédent (6 s) peut encore être affiché
   const expectedC2 = ["Mention modifiée par le test", "https://example.com/reseau-1"];
   const startC2 = Date.now();
   do {
@@ -343,8 +347,10 @@ try {
   } while (Date.now() - startC2 < 15000);
   ok("C2 le pied de page public change", r.html.includes("Mention modifiée par le test") && r.html.includes("https://example.com/reseau-1"));
   await credit.locator("input").fill(originalCredit);
+  await page.locator('.tl-savebar[data-dirty="true"]').first().waitFor({ timeout: 15000 }); // la transition de l'enregistrement précédent peut encore tourner
   await page.getByRole("button", { name: "Enregistrer", exact: true }).first().click();
   await toast("Enregistré");
+  await page.locator('.tl-savebar[data-dirty="false"]').first().waitFor({ timeout: 15000 }); // un toast « Enregistré » précédent (6 s) peut encore être affiché
   const startC3 = Date.now();
   do {
     r = await anon("/fr/decors");
@@ -397,7 +403,7 @@ try {
   }
 } catch (e) {
   failures++;
-  console.log("FAIL exception :", e.message.split("\n")[0]);
+  console.log("FAIL exception :", e.message.split("\n").slice(0, 20).join(" | "));
   await page.screenshot({ path: "e2e-echec.png", fullPage: true }).catch(() => {});
   await cleanup();
 }

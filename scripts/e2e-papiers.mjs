@@ -274,7 +274,7 @@ await section("P", async () => {
 await section("A", async () => {
   await gotoIdle(page, `${BASE}/admin/themes`);
   // Lot 78 : « Papiers peints » est de nouveau une page du menu (la bibliothèque ne dépend d'aucun thème) ; l'onglet du thème reste.
-  ok("A0 « Papiers peints » est dans le menu", (await page.locator('.a-nav a[href="/admin/papiers-peints"]').count()) === 1);
+  ok("A0 « Papiers peints » est dans le menu", (await page.locator('.tl-nav a[href="/admin/papiers-peints"]').count()) === 1);
   await page.goto(`${BASE}/admin/papiers-peints`, { waitUntil: "networkidle" });
   ok("A0b la page s'affiche sans redirection", new URL(page.url()).pathname === "/admin/papiers-peints");
   await page.locator('[data-testid="wallpaper-library"]').waitFor();

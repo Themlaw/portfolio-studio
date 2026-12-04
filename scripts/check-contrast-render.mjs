@@ -60,9 +60,9 @@ nextjs-portal { display: none !important; }`;
 const ADMIN_MODE = process.argv.includes("--admin");
 const ADMIN_GROUPS = [
   ["marque", ".a-brand", 4.5, "scroll"],
-  ["navigation", ".a-nav a", 4.5, "scroll"],
-  ["titres", ".a-page-header h1, .a-card h2, .a-empty h2, .a-login-card h1", 4.5, "scroll"],
-  ["texte-second", ".a-page-header p, .a-card-label, .a-empty p, .muted:not(.mono)", 4.5, "scroll"],
+  ["navigation", ".tl-nav a", 4.5, "scroll"],
+  ["titres", ".tl-pagehead h1, .a-card h2, .a-empty h2, .a-login-card h1", 4.5, "scroll"],
+  ["texte-second", ".tl-pagehead p, .a-card-label, .a-empty p, .muted:not(.mono)", 4.5, "scroll"],
   ["mono", ".mono", 4.5, "scroll"],
   ["liens", ".a-main a:not(.a-btn), .a-login-foot a", 4.5, "scroll"],
   ["boutons", ".a-btn", 4.5, "scroll"],
@@ -71,7 +71,7 @@ const ADMIN_GROUPS = [
   // Libellés (l'interrupteur est mesuré sur son texte : sa piste colorée
   // n'est pas un fond de texte), aides, erreurs, étiquettes d'état.
   ["formulaire", ".a-field label:not(.a-toggle), .a-toggle > span:last-child, .a-alert", 4.5, "scroll"],
-  ["aides", ".a-help, .a-field-error, .a-save-state, .a-tag, .a-block-summary, .a-notice, .a-readonly", 4.5, "scroll"],
+  ["aides", ".a-help, .a-field-error, .a-save-state, .tl-savebar__state, .a-tag, .a-block-summary, .a-notice, .a-readonly", 4.5, "scroll"],
 ];
 
 const wanted = process.argv.slice(2).filter((a) => !a.startsWith("--"));

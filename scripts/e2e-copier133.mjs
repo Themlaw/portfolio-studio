@@ -83,7 +83,7 @@ const pick = async (fr, uid) => {
   await page.waitForSelector(".ve-settings-head", { timeout: 20000 });
   await sleep(300);
 };
-const toastText = async () => (await page.locator("[role=status], [role=alert], .a-toast").allTextContents()).join(" | ");
+const toastText = async () => (await page.locator("[role=status], [role=alert], .tl-toast").allTextContents()).join(" | ");
 const clipOf = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "null"), CLIP);
 
 setDraft(HOME, [title("t1", "Titre un"), img("i1", M, { caption: T("Légende copiée") }), title("t2", "Titre deux")]);

@@ -1,4 +1,6 @@
-/** En-tête d'un écran de l'admin : titre, phrase d'intention, action principale. */
+import PageHead from "./PageHead";
+
+/** En-tête d'un écran de l'admin : titre, phrase d'intention, action principale (voir PageHead). */
 export default function PageHeader({
   title,
   intro,
@@ -8,13 +10,5 @@ export default function PageHeader({
   intro?: string;
   action?: React.ReactNode;
 }) {
-  return (
-    <header className="a-page-header">
-      <div>
-        <h1>{title}</h1>
-        {intro && <p>{intro}</p>}
-      </div>
-      {action}
-    </header>
-  );
+  return <PageHead title={title} intro={intro} actions={action} />;
 }

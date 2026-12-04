@@ -27,7 +27,7 @@ export default function AccountSecurity({ email, passwordEnabled, sessions, idle
   const [confirmRevoke, setConfirmRevoke] = useState(false);
   const [revoking, setRevoking] = useState(false);
   const dirty = pw.currentPassword !== "" || pw.newPassword !== "" || pw.confirm !== "";
-  useUnsavedGuard(dirty);
+  useUnsavedGuard(dirty, undefined, { object: t("title") });
   const others = sessions.filter((s) => !s.current).length;
 
   const set = (k: keyof Pw, v: string) => {

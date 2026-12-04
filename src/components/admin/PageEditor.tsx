@@ -64,35 +64,39 @@ export default function PageEditor({
   const dirty = !same(payload(state), payload(saved));
   // Erreurs de rubrique renvoyées par la validation du serveur (une rubrique publiée devenue invalide, par exemple).
   const blockProblems = Object.entries(errors).filter(([k]) => k === "blocks" || k.startsWith("blocks."));
-  useUnsavedGuard(dirty);
-
   const set = <K extends keyof State>(k: K, v: State[K]) => setState((s) => ({ ...s, [k]: v }));
 
+  /** Enregistre et dit si c'est fait (aussi appelé par « Enregistrer et quitter »). */
+  const persist = async (): Promise<boolean> => {
+    const result = await savePageInfoAction(page.id, payload(state), rev, keepOld);
+    if (!result.ok) {
+      if ("code" in result) {
+        // Modifiée ailleurs (ou brouillon illisible) : rien n'est écrasé.
+        setConflict(result.message);
+        setError(result.message);
+        return false;
+      }
+      setError(result.message);
+      setErrors(result.fieldErrors ?? {});
+      return false;
+    }
+    setError(null);
+    setErrors({});
+    setRev(result.data.rev);
+    setSaved(clone(state));
+    const moved = saved.published && (state.slug.fr !== saved.slug.fr || state.slug.en !== saved.slug.en);
+    toast(moved ? (result.data.redirected > 0 ? t("savedRedirect") : t("savedBroken")) : state.published ? t("savedLive") : t("savedNotLive"));
+    setKeepOld(true);
+    // Hors de la transition : l'état « Enregistré » s'affiche sans attendre le rafraîchissement.
+    setTimeout(() => router.refresh(), 0);
+    return true;
+  };
   const save = () => {
     start(async () => {
-      const result = await savePageInfoAction(page.id, payload(state), rev, keepOld);
-      if (!result.ok) {
-        if ("code" in result) {
-          // Modifiée ailleurs (ou brouillon illisible) : rien n'est écrasé.
-          setConflict(result.message);
-          setError(result.message);
-          return;
-        }
-        setError(result.message);
-        setErrors(result.fieldErrors ?? {});
-        return;
-      }
-      setError(null);
-      setErrors({});
-      setRev(result.data.rev);
-      setSaved(clone(state));
-      const moved = saved.published && (state.slug.fr !== saved.slug.fr || state.slug.en !== saved.slug.en);
-      toast(moved ? (result.data.redirected > 0 ? t("savedRedirect") : t("savedBroken")) : state.published ? t("savedLive") : t("savedNotLive"));
-      setKeepOld(true);
-      // Hors de la transition : l'état « Enregistré » s'affiche sans attendre le rafraîchissement.
-      setTimeout(() => router.refresh(), 0);
+      await persist();
     });
   };
+  useUnsavedGuard(dirty, undefined, { object: saved.title.fr || t("infos"), save: persist });
 
   return (
     <div className="a-page-editor">

@@ -51,6 +51,7 @@ const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
 const page = await ctx.newPage();
 page.setDefaultTimeout(60000);
 page.on("dialog", (d) => d.accept());
+page.addLocatorHandler(page.getByRole("button", { name: "Quitter sans enregistrer", exact: true }), (b) => b.click()); // fenêtre « Quitter sans enregistrer ? » de l'admin
 await login(page, BASE);
 
 const P = pageIdOf("personnages");

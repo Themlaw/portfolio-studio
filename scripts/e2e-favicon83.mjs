@@ -240,7 +240,7 @@ if (run("C"))
     await page.setInputFiles('[data-testid="logo-file"]', file);
     await page.locator('[data-testid="logo-sample-light"]').waitFor({ timeout: 120000 });
     await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
-    await page.locator(".a-save-state", { hasText: /✓\s*Enregistré/ }).waitFor({ timeout: 90000 });
+    await page.locator(".tl-savebar__state", { hasText: /Enregistré/ }).waitFor({ timeout: 90000 });
     ok("C1 logo importé et enregistré (carré, couleurs gardées)", themeData(id).assets.kit?.signature?.colors === true);
     ok("C2 thème avec logo mis en ligne", await publishTheme(id, "Thème avec logo"));
     const before = fp0;

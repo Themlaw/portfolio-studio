@@ -74,7 +74,8 @@ const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => m.type() === "error" && !/favicon/.test(m.text()) && errors.push(m.text().slice(0, 200)));
 page.on("dialog", (d) => d.accept());
-const toast = (text) => page.locator(".a-toast", { hasText: text }).first().waitFor({ timeout: 20000 });
+page.addLocatorHandler(page.getByRole("button", { name: "Quitter sans enregistrer", exact: true }), (b) => b.click()); // fenêtre « Quitter sans enregistrer ? » de l'admin
+const toast = (text) => page.locator(".tl-toast", { hasText: text }).first().waitFor({ timeout: 20000 });
 const tile = (label) => page.locator(".a-strip > .a-sortable-item", { has: page.locator(`.a-slot-title:text-is("${label}"), .a-slot-open:text-is("${label}")`) });
 const titles = () => page.locator(".a-strip > .a-sortable-item").evaluateAll((els) => els.map((e) => e.querySelector(".a-slot-title, .a-slot-open")?.textContent?.trim()));
 // Côté public : même contexte (aucun aperçu actif, le site public est rendu

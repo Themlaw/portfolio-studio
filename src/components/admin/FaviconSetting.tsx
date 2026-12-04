@@ -65,6 +65,7 @@ export default function FaviconSetting({
 }) {
   const router = useRouter();
   const t = useTranslations("favicon");
+  const iconTitle = useTranslations("seo")("iconTitle");
   const [saved, setSaved] = useState(initial);
   const [value, setValue] = useState(() => clone(initial));
   const [error, setError] = useState<string | null>(null);
@@ -73,7 +74,6 @@ export default function FaviconSetting({
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [cropping, setCropping] = useState(false);
   const dirty = !same(value, saved);
-  useUnsavedGuard(dirty);
   const context = { media: media.filter((m) => m.status === "ready") } as unknown as EditorContext;
   const chosen = media.find((m) => m.id === value.mediaId);
   const seq = useRef(0);
@@ -112,18 +112,24 @@ export default function FaviconSetting({
   const setMono = (patch: Partial<FaviconInput["mono"]>) => setValue((v) => ({ ...v, mono: { ...v.mono, ...patch } }));
   const lettersOk = value.mono.letters === null || LETTERS_RE.test(value.mono.letters);
 
+  /** Enregistre et dit si c'est fait (aussi appelé par « Enregistrer et quitter »). */
+  const persist = async (): Promise<boolean> => {
+    const res = await saveFaviconAction(value);
+    if (!res.ok) {
+      setError(res.fieldErrors?.mediaId ?? res.message);
+      return false;
+    }
+    setError(null);
+    setSaved(clone(value));
+    toast(t("saved"));
+    setTimeout(() => router.refresh(), 0);
+    return true;
+  };
   const save = () =>
     start(async () => {
-      const res = await saveFaviconAction(value);
-      if (!res.ok) {
-        setError(res.fieldErrors?.mediaId ?? res.message);
-        return;
-      }
-      setError(null);
-      setSaved(clone(value));
-      toast(t("saved"));
-      setTimeout(() => router.refresh(), 0);
+      await persist();
     });
+  useUnsavedGuard(dirty, undefined, { object: iconTitle, save: persist });
 
   const showMono = value.mode !== "image";
   const swatches = (field: "bg" | "ink", label: string) => (

@@ -50,7 +50,8 @@ const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("dialog", (d) => d.accept());
-const toast = (text) => page.locator(".a-toast", { hasText: text }).first().waitFor({ timeout: 30000 });
+page.addLocatorHandler(page.getByRole("button", { name: "Quitter sans enregistrer", exact: true }), (b) => b.click()); // fenêtre « Quitter sans enregistrer ? » de l'admin
+const toast = (text) => page.locator(".tl-toast", { hasText: text }).first().waitFor({ timeout: 30000 });
 
 let videoProjectId = null;
 let animationPageId = null;

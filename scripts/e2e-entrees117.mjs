@@ -53,6 +53,7 @@ const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("dialog", (d) => d.accept());
+page.addLocatorHandler(page.getByRole("button", { name: "Quitter sans enregistrer", exact: true }), (b) => b.click()); // fenêtre « Quitter sans enregistrer ? » de l'admin
 await login(page, BASE);
 await makeMedia(page, BASE);
 
@@ -71,7 +72,7 @@ async function createPage(title, titleEn, slug, slugEn, online) {
     await page.goto(`${BASE}/admin/pages/${id}`, { waitUntil: "networkidle" });
     await page.locator("label.a-toggle", { hasText: "En ligne" }).click();
     await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
-    await page.locator(".a-toast", { hasText: "Enregistré" }).first().waitFor({ timeout: 20000 });
+    await page.locator(".tl-toast", { hasText: "Enregistré" }).first().waitFor({ timeout: 20000 });
   }
   return id;
 }
@@ -170,7 +171,7 @@ console.log("== C. Page retirée du site");
 {
   await page.goto(`${BASE}/admin/pages`, { waitUntil: "networkidle" });
   await page.locator("tr", { hasText: "Atelier ouvert" }).first().getByRole("button", { name: "Retirer du site" }).click();
-  await page.locator(".a-toast", { hasText: "retirée du site" }).first().waitFor({ timeout: 20000 });
+  await page.locator(".tl-toast", { hasText: "retirée du site" }).first().waitFor({ timeout: 20000 });
   ok("C1 public : l'entrée vers la page retirée est masquée", await waitFor(async () => { const t = await publicTiles(); return t.length === 3 && !t.some((x) => x.href.includes("atelier")); }), JSON.stringify(await publicTiles()));
   const f = await openEditor(page, BASE, homeId);
   ok("C2 toile : entrée signalée (page non publiée) et retirable", await until(f, () => Boolean(document.querySelector("[data-tile-broken] [data-edit-tile-op=remove]"))));

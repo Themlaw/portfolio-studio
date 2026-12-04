@@ -121,7 +121,7 @@ try {
   await shot("2-menu");
   await f.locator('.pe-bitem-menu [data-bitem-type="grid"]').click();
   await sleep(2500);
-  console.log("TOASTS:", JSON.stringify(await page.locator(".a-toasts").innerText().catch(() => "?")), "status:", await page.locator(".ve-status").innerText().catch(() => "?"));
+  console.log("TOASTS:", JSON.stringify(await page.locator(".tl-toasts").innerText().catch(() => "?")), "status:", await page.locator(".ve-status").innerText().catch(() => "?"));
   await shot("2b-apres-grille");
   ok("B3 grille ajoutée sous la bande (brouillon)", await waitFor(() => JSON.stringify(draftTypes()) === '["strip","grid"]'), JSON.stringify(draftTypes()));
   ok("B3b publié intact", JSON.stringify(publicTypes()) === '["strip"]');
@@ -599,7 +599,7 @@ try {
   await page.getByRole("tab", { name: "Ajouter" }).click();
   await page.locator('.ve-card[data-key="board-strip"]').click();
   // Lot 57 : sans rien de choisi, le carrousel va dans l'UNIQUE projet de la page (ajouté à la fin) ; avec zéro ou plusieurs projets, un message explique le geste.
-  ok("N2 sans composant choisi : ajouté dans l'unique projet de la page, ou message clair", await waitFor(async () => rails() === r0 + 2 || (await page.locator(".a-toast", { hasText: "se place dans un projet" }).count()) > 0));
+  ok("N2 sans composant choisi : ajouté dans l'unique projet de la page, ou message clair", await waitFor(async () => rails() === r0 + 2 || (await page.locator(".tl-toast", { hasText: "se place dans un projet" }).count()) > 0));
 
   // O : fichiers de l'ordinateur déposés sur les composants (progression et erreurs de l'envoi normal).
   const png = await sharp({ create: { width: 160, height: 90, channels: 3, background: { r: 200, g: 90, b: 60 } } }).png().toBuffer();
@@ -663,7 +663,7 @@ try {
   await shot("10-fichiers-deposes");
   await page.getByRole("button", { name: "Publier", exact: true }).click();
   await sleep(4000);
-  if (project().draft_layout !== null) console.log("  (diag P0)", JSON.stringify(await page.locator(".a-toasts, .ve-publish-problems, [role=alert]").allInnerTexts()), JSON.stringify(typesNow()));
+  if (project().draft_layout !== null) console.log("  (diag P0)", JSON.stringify(await page.locator(".tl-toasts, .ve-publish-problems, [role=alert]").allInnerTexts()), JSON.stringify(typesNow()));
   ok("P0 publié (suite avec vraies vidéos)", await waitFor(() => project().draft_layout === null && JSON.stringify(json(project().layout)).includes(String(lay().find((i) => i.type === "video-single")?.props?.mediaId ?? "x"))), JSON.stringify(project()).slice(0, 200));
   await sleep(2000);
   // Public non connecté : lecture réelle des vidéos, compteur « N œuvres ».

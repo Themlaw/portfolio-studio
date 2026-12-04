@@ -60,7 +60,7 @@ const changePassword = async (page, current, next) => {
 };
 const toastText = (page, re) =>
   page
-    .locator(".a-toast", { hasText: re })
+    .locator(".tl-toast", { hasText: re })
     .first()
     .waitFor({ timeout: 15000 })
     .then(
@@ -75,7 +75,7 @@ try {
   ok("S0 deux appareils connectés", (await login(A, PASSWORD)) && (await login(B, PASSWORD)));
 
   await A.goto(`${BASE}/admin`, { waitUntil: "domcontentloaded" });
-  ok("S1 lien « Sécurité du compte » dans le menu de l'admin", (await A.locator('.a-sidebar a[href="/admin/compte"]').count()) === 1);
+  ok("S1 lien « Sécurité du compte » dans le menu de l'admin", (await A.locator('.tl-side a[href="/admin/compte"]').count()) === 1);
   await A.goto(`${BASE}/admin/compte`, { waitUntil: "networkidle" });
   const rows = A.locator('[data-testid="ligne-session"]');
   ok("S1 les deux sessions sont listées, une seule marquée « Cette session »", (await rows.count()) === 2 && (await A.locator('[data-testid="ligne-session"][data-current="true"]').count()) === 1, String(await rows.count()));
@@ -99,7 +99,7 @@ try {
   await A.goto(`${BASE}/admin/compte`, { waitUntil: "networkidle" });
   ok("S5 la nouvelle session apparaît (2 sessions)", (await rows.count()) === 2, String(await rows.count()));
   await A.click('[data-testid="deconnecter-autres"]');
-  const dialog = A.locator("dialog.a-dialog[open]");
+  const dialog = A.locator("dialog.tl-native[open]");
   ok("S5 confirmation qui nomme le nombre de sessions", /Déconnecter 1 autre session/.test(await dialog.innerText()), await dialog.innerText());
   await dialog.getByRole("button", { name: "Déconnecter" }).click();
   ok("S5 message « 1 autre session déconnectée »", await toastText(A, /1 autre session déconnectée/));

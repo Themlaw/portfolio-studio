@@ -105,6 +105,7 @@ if (ONLY.includes("B")) {
   const page = await ctx.newPage();
   watch(page);
   page.on("dialog", (d) => d.accept());
+page.addLocatorHandler(page.getByRole("button", { name: "Quitter sans enregistrer", exact: true }), (b) => b.click()); // fenêtre « Quitter sans enregistrer ? » de l'admin
   errors = [];
   await page.goto(`${BASE}/admin/connexion`, { waitUntil: "networkidle" });
   await page.fill("#email", EMAIL);
@@ -155,9 +156,9 @@ if (ONLY.includes("B")) {
   const first = path.join(process.env.TMPDIR ?? "/tmp", "theme-e2e-piege.zip");
   writeFileSync(first, evil[0][1]);
   await page.getByTestId("theme-import-input").setInputFiles(first);
-  const toast = page.locator(".a-toast", { hasText: "Import refusé" }).first();
+  const toast = page.locator(".tl-toast", { hasText: "Import refusé" }).first();
   await toast.waitFor({ timeout: 20000 }).catch(() => {});
-  ok(`B5 « ${evil[0][0]} » par le bouton : message d'erreur affiché`, await toast.isVisible(), await page.locator(".a-toast").allInnerTexts().then((t) => t.join(" | ")));
+  ok(`B5 « ${evil[0][0]} » par le bouton : message d'erreur affiché`, await toast.isVisible(), await page.locator(".tl-toast").allInnerTexts().then((t) => t.join(" | ")));
   for (const [label, zip, pattern] of evil) {
     const res = await page.evaluate(async (bytes) => {
       const form = new FormData();

@@ -10,5 +10,7 @@
   "deleteTitle": "Delete the font “{name}”?",
   "connectionLost": "Connection lost: try again.",
   "deleted": "“{name}” deleted",
-  "deleteBody": "Its files are erased from the site. You will be able to choose it again in the editor (it will be downloaded again)."
+  "deleteBody": "Its files are erased from the site. You will be able to choose it again in the editor (it will be downloaded again).",
+  "pageTitle": "Fonts",
+  "pageIntro": "The fonts your site has downloaded, and the ones nothing uses any more."
 }

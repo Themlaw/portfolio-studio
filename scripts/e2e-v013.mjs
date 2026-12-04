@@ -82,6 +82,7 @@ const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("dialog", (d) => d.accept());
+page.addLocatorHandler(page.getByRole("button", { name: "Quitter sans enregistrer", exact: true }), (b) => b.click()); // fenêtre « Quitter sans enregistrer ? » de l'admin
 // Compteur de rafraîchissements demandés à la toile (message `refresh`) : une modification n'en doit pas multiplier.
 await page.addInitScript(() => {
   if (window.top === window) return;

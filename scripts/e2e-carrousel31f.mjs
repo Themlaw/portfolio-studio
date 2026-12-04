@@ -320,12 +320,12 @@ await section("P", async () => {
   const select = bar(f).locator('select[aria-label="Arrondi de cette image"]');
   const val = await select.locator("option").nth(1).getAttribute("value");
   await select.selectOption(val);
-  ok("P2 Arrondi sur la bande du projet : look.slotLook[slug].radius", await waitFor(() => slotMap(lookOfDraft("board1"), "radius")?.[slug] === val, 30000), `${slug} ${val} ${JSON.stringify(lookOfDraft("board1"))} ${await page.locator(".a-toasts").innerText().catch(() => "?")}`);
+  ok("P2 Arrondi sur la bande du projet : look.slotLook[slug].radius", await waitFor(() => slotMap(lookOfDraft("board1"), "radius")?.[slug] === val, 30000), `${slug} ${val} ${JSON.stringify(lookOfDraft("board1"))} ${await page.locator(".tl-toasts").innerText().catch(() => "?")}`);
   const empties = () => rail(f, "").locator(":scope > [data-edit-slot][data-empty]").count();
   const e0 = await empties();
   await hoverSlot(f, "", -1);
   await mClick(toolBtn(f, "Supprimer"));
-  ok("P3 Supprimer sur la bande du projet : la place reste, vide", await waitFor(async () => (await empties()) === e0 + 1, 30000), `${await page.locator(".a-toasts").innerText().catch(() => "?")} / ${slotRows()}`);
+  ok("P3 Supprimer sur la bande du projet : la place reste, vide", await waitFor(async () => (await empties()) === e0 + 1, 30000), `${await page.locator(".tl-toasts").innerText().catch(() => "?")} / ${slotRows()}`);
   await hoverSlot(f, "", await rail(f, "").evaluate((r) => [...r.querySelectorAll(":scope > [data-edit-slot]")].findIndex((e) => e.hasAttribute("data-empty"))));
   await mClick(toolBtn(f, "Retirer la place"));
   ok("P4 Retirer la place sur la bande du projet", await waitFor(async () => (await empties()) === e0, 30000));

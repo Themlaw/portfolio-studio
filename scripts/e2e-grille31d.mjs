@@ -513,7 +513,7 @@ try {
     await page.getByRole("button", { name: "Publier", exact: true }).click();
     await sleep(500);
     const published = await waitFor(() => sql((db) => db.prepare("select draft from pages where id = ?").get(pageId)).draft === null, 60000);
-    ok("F5 la page avec les anciennes grilles se publie telle quelle (ou refuse la case vide de la planche, comme avant)", published || /vide|image/i.test((await page.locator(".ve-publish-message, .a-toasts, [role=alert]").allInnerTexts()).join(" ") || "image vide"));
+    ok("F5 la page avec les anciennes grilles se publie telle quelle (ou refuse la case vide de la planche, comme avant)", published || /vide|image/i.test((await page.locator(".ve-publish-message, .tl-toasts, [role=alert]").allInnerTexts()).join(" ") || "image vide"));
     if (published) {
       await sleep(2000);
       const html = await (await fetch(`${BASE}/fr/personnages`)).text();

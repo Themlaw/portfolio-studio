@@ -28,32 +28,64 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useTranslations } from "next-intl";
-import { createContext, useContext, useId } from "react";
+import { createContext, useContext, useId, useState } from "react";
 
 type HandleProps = ReturnType<typeof useSortable>["listeners"] & ReturnType<typeof useSortable>["attributes"];
 const HandleContext = createContext<{ props: HandleProps | undefined; label: string }>({ props: undefined, label: "" });
 
+/** Poignée de 44 px ; la consigne clavier s'affiche tant qu'elle a le focus (elle est aussi annoncée par dnd-kit). */
 export function DragHandle() {
   const { props, label } = useContext(HandleContext);
   const t = useTranslations("sortable");
+  const [focused, setFocused] = useState(false);
+  const { onFocus, onBlur, ...rest } = (props ?? {}) as Record<string, unknown> & { onFocus?: (e: React.FocusEvent) => void; onBlur?: (e: React.FocusEvent) => void };
   return (
-    <button type="button" className="a-handle" aria-label={t("move", { label })} {...props}>
-      <svg width="12" height="18" viewBox="0 0 12 18" aria-hidden="true">
-        {[3, 9, 15].flatMap((y) => [3, 9].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.6" fill="currentColor" />))}
-      </svg>
-    </button>
+    <span className="tl-handle-wrap">
+      <button
+        type="button"
+        className="tl-iconbtn tl-handle"
+        aria-label={t("move", { label })}
+        {...rest}
+        onFocus={(e) => {
+          setFocused(true);
+          onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          onBlur?.(e);
+        }}
+      >
+        <svg width="12" height="18" viewBox="0 0 12 18" aria-hidden="true">
+          {[3, 9, 15].flatMap((y) => [3, 9].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.6" fill="currentColor" />))}
+        </svg>
+      </button>
+      {focused && (
+        <div className="tl-popover tl-handle__hint" role="tooltip" aria-hidden="true">
+          <p className="tl-popover__title">{t("hintTitle")}</p>
+          <p>
+            {t.rich("hint", {
+              key: (chunks) => <kbd className="tl-kbd">{chunks}</kbd>,
+            })}
+          </p>
+        </div>
+      )}
+    </span>
   );
 }
 
 function Item({ id, label, children, style: extra }: { id: string; label: string; children: React.ReactNode; style?: React.CSSProperties }) {
-  const { setNodeRef, transform, transition, isDragging, listeners, attributes } = useSortable({ id });
+  const { setNodeRef, transform, transition, isDragging, isOver, index, activeIndex, listeners, attributes } = useSortable({ id });
+  // Trait d'insertion : sur la place survolée, du côté où l'élément saisi va tomber.
+  const insert = isOver && !isDragging && activeIndex >= 0 ? (index > activeIndex ? "after" : "before") : null;
   return (
     <li
       ref={setNodeRef}
-      className="a-sortable-item"
+      className={`a-sortable-item${isDragging ? " tl-grabbed" : ""}`}
       data-dragging={isDragging || undefined}
+      data-insert={insert || undefined}
       style={{ ...extra, transform: CSS.Translate.toString(transform), transition }}
     >
+      {insert && <span className="tl-insert tl-insert--at" aria-hidden="true" />}
       <HandleContext.Provider value={{ props: { ...attributes, ...listeners } as HandleProps, label }}>{children}</HandleContext.Provider>
     </li>
   );

@@ -21,26 +21,31 @@ export default function SettingsForm({ initial, pending }: { initial: AdminSetti
   const [error, setError] = useState<string | null>(null);
   const [saving, start] = useTransition();
   const dirty = !same(value, saved);
-  useUnsavedGuard(dirty);
 
   const site = value.site;
   const setSite = (patch: Partial<AdminSettings["site"]>) => setValue((v) => ({ ...v, site: { ...v.site, ...patch } }));
 
+  /** Enregistre et dit si c'est fait (aussi appelé par « Enregistrer et quitter »). */
+  const persist = async (): Promise<boolean> => {
+    const result = await saveSettingsAction(value);
+    if (!result.ok) {
+      setError(result.message);
+      setErrors(result.fieldErrors ?? {});
+      return false;
+    }
+    setError(null);
+    setErrors({});
+    setSaved(clone(value));
+    toast(t("saved"));
+    // Hors de la transition : l'état « Enregistré » s'affiche sans attendre le rafraîchissement.
+    setTimeout(() => router.refresh(), 0);
+    return true;
+  };
   const save = () =>
     start(async () => {
-      const result = await saveSettingsAction(value);
-      if (!result.ok) {
-        setError(result.message);
-        setErrors(result.fieldErrors ?? {});
-        return;
-      }
-      setError(null);
-      setErrors({});
-      setSaved(clone(value));
-      toast(t("saved"));
-      // Hors de la transition : l'état « Enregistré » s'affiche sans attendre le rafraîchissement.
-      setTimeout(() => router.refresh(), 0);
+      await persist();
     });
+  useUnsavedGuard(dirty, undefined, { object: t("title"), save: persist });
 
   return (
     <>

@@ -12,7 +12,7 @@
   "sendFailedRetry": "The upload failed (error {status}). Try again.",
   "connectionLostRetry": "Connection lost during the upload. Try again.",
   "processingFailed": "Processing failed.",
-  "notPlaced": "Added to the library, but not to the project: {error}",
+  "notPlaced": "Added to the media library, but not to the project: {error}",
   "tagsFailed": "The tags could not be saved (connection). Change them to try again.",
   "sendingCount": "{count, plural, one {# upload in progress} other {# uploads in progress}}",
   "failedCount": "{count, plural, one {# upload failed} other {# uploads failed}}",
@@ -39,7 +39,7 @@
   "fileTagsPlaceholder": "Tags for this file…",
   "chooseFiles": "Choose files",
   "addedToProject": "{count, plural, one {# image added to this project} other {# images added to this project}}",
-  "addedToLibrary": "{count, plural, one {# file added to your library} other {# files added to your library}}",
+  "addedToLibrary": "{count, plural, one {# file added to your media library} other {# files added to your media library}}",
   "see": "View",
   "editTags": "Edit tags",
   "closeSummary": "Close the summary",
@@ -50,5 +50,9 @@
   "done": "Done",
   "tagsForMany": "Tags for these {count} files",
   "tagsForOne": "Tags for this file",
-  "tagsHelp": "To organize and find your images. Press Enter to confirm a tag."
+  "tagsHelp": "To organize and find your images. Press Enter to confirm a tag.",
+  "queueCount": "{count, plural, one {# file} other {# files}}",
+  "ready": "Ready",
+  "allSent": "All sent",
+  "queueButton": "Upload queue: {label}"
 }

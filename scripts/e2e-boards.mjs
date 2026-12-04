@@ -54,6 +54,7 @@ const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("dialog", (d) => d.accept());
+page.addLocatorHandler(page.getByRole("button", { name: "Quitter sans enregistrer", exact: true }), (b) => b.click()); // fenêtre « Quitter sans enregistrer ? » de l'admin
 
 await page.goto(`${BASE}/admin/connexion`, { waitUntil: "networkidle" });
 await page.fill("#email", EMAIL);
@@ -252,7 +253,7 @@ await sleep(300);
 await page.screenshot({ path: `${SHOTS}/1440-barre-survol.png` });
 await f.locator(".pe-slot-tools").getByRole("button", { name: "Supprimer" }).click();
 ok("Supprimer : la place reste, vide", await until(f, (sel) => document.querySelectorAll(`${sel} [data-edit-slot][data-empty]`).length === 1 && document.querySelectorAll(`${sel} [data-edit-rail] > [data-edit-slot]`).length === 3, boardSel(PROJECT)));
-ok("toast avec « Annuler »", await page.locator(".a-toast-action", { hasText: "Défaire" }).first().isVisible());
+ok("toast avec « Annuler »", await page.locator(".tl-toast__action", { hasText: "Défaire" }).first().isVisible());
 await settled();
 await page.mouse.move(0, 0);
 await f.locator(`${boardSel(PROJECT)} [data-edit-slot][data-empty]`).scrollIntoViewIfNeeded();
@@ -385,7 +386,7 @@ await f.locator(`[data-edit-block="${pUid}"] header h2`).click();
 await until(f, () => Boolean(document.querySelector(".pe-tools")));
 await f.locator(".pe-tools").getByRole("button", { name: "Supprimer" }).click();
 await page.getByRole("dialog").getByRole("button", { name: "Supprimer le bloc" }).click();
-const i1 = page.locator(".a-toast", { hasText: "ne seront pas publiés" });
+const i1 = page.locator(".tl-toast", { hasText: "ne seront pas publiés" });
 ok("bloc planche supprimé : « Les changements d'images de cette planche ne seront pas publiés »", await i1.waitFor({ state: "visible", timeout: 15000 }).then(() => true, () => false));
 await sleep(300);
 await page.screenshot({ path: `${SHOTS2}/1440-toast-planche.png` });

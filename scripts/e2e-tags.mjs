@@ -59,7 +59,8 @@ const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("dialog", (d) => d.accept());
-const toast = (text) => page.locator(".a-toast", { hasText: text }).first().waitFor({ timeout: 30000 });
+page.addLocatorHandler(page.getByRole("button", { name: "Quitter sans enregistrer", exact: true }), (b) => b.click()); // fenêtre « Quitter sans enregistrer ? » de l'admin
+const toast = (text) => page.locator(".tl-toast", { hasText: text }).first().waitFor({ timeout: 30000 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Envois ralentis (aperçus visibles pendant l'envoi). */
 const slowUploads = (ms) =>
@@ -206,7 +207,7 @@ try {
   ok("T2 3 fichiers : aperçus locaux (blob:) affichés avant la fin de l'envoi", blobs === 3 && pendingStates.some((s) => /En attente|Envoi/.test(s)), `${blobs} ${pendingStates.join(",")}`);
 
   // Suggestions classées pour « pers », « Créer « pers » » en tête.
-  const batchCombo = page.getByRole("combobox", { name: "Tags pour ces 3 fichiers" });
+  const batchCombo = page.getByRole("combobox", { name: "Étiquettes pour ces 3 fichiers" });
   await batchCombo.click();
   await batchCombo.fill("pers");
   await page.locator(".a-taginput-listbox [role=option]").first().waitFor();
@@ -243,7 +244,7 @@ try {
   await page.locator(".a-planche-panel h2").click();
   await page.locator(".a-uploader[data-state=done]").waitFor({ timeout: 60000 });
   const summary = await page.locator(".a-uploader[data-state=done]").innerText();
-  ok("T5 fin des envois : « 3 fichiers ajoutés à ta bibliothèque »", /3 fichiers ajoutés à ta bibliothèque/.test(summary), summary);
+  ok("T5 fin des envois : « 3 fichiers ajoutés à ta médiathèque »", /3 fichiers ajoutés à ta médiathèque/.test(summary), summary);
 
   // ---- Glisser 2 vignettes dans la bande -------------------------------------------
   await page.reload({ waitUntil: "networkidle" });
@@ -282,9 +283,9 @@ try {
   await slowUploads(4000);
   await page.locator(".a-uploader input[type=file]").setInputFiles([ALONE]);
   await page.locator(".a-up-card").first().waitFor();
-  await page.locator(".a-sidebar").getByRole("link", { name: "Médiathèque" }).click();
+  await page.locator(".tl-side").getByRole("link", { name: "Médiathèque" }).click();
   await page.waitForURL(`${BASE}/admin/medias`);
-  const indicator = await page.locator(".a-sidebar .a-queue-toggle").innerText({ timeout: 5000 }).catch(() => "");
+  const indicator = await page.locator(".tl-side .tl-queuebtn").innerText({ timeout: 5000 }).catch(() => "");
   await page.unroute(/\/admin\/api\/upload(\/|$)/);
   await page.getByPlaceholder("Rechercher par nom ou tag…").fill("e2e-tag-4");
   const arrived = await page
@@ -301,7 +302,7 @@ try {
     .locator(".a-up-card[data-phase=failed]")
     .waitFor({ timeout: 30000 })
     .then(() => true, () => false);
-  const failedSide = await page.locator(".a-sidebar .a-queue-toggle").innerText().catch(() => "");
+  const failedSide = await page.locator(".tl-side .tl-queuebtn").innerText().catch(() => "");
   await page.unroute(/\/admin\/api\/upload$/);
   await page.locator(".a-up-card[data-phase=failed]").getByRole("button", { name: "Réessayer" }).click();
   await page.getByPlaceholder("Rechercher par nom ou tag…").fill("e2e-tag-5");
@@ -360,7 +361,7 @@ try {
   // Envoi ralenti : le panneau reste ouvert le temps de saisir (puis le focus y reste).
   await slowUploads(4000);
   await page.locator(".a-uploader input[type=file]").setInputFiles([PLAFOND]);
-  const one = page.getByRole("combobox", { name: "Tags pour ce fichier" });
+  const one = page.getByRole("combobox", { name: "Étiquettes pour ce fichier" });
   await one.waitFor();
   for (let i = 1; i <= 20; i++) await typeTag(one, `e2e-p${i}`);
   await page.unroute(/\/admin\/api\/upload(\/|$)/);
@@ -382,21 +383,21 @@ try {
         for (const n of m.addedNodes) {
           if (n.nodeType !== 1) continue;
           // Nouveau toast, ou compteur « ×2 » d'un toast répété : chacun compte.
-          const toastEl = n.closest?.(".a-toast");
-          if (toastEl && /20 tags au plus/.test(toastEl.textContent ?? "") && (n.matches(".a-toast") || n.matches(".a-toast-count"))) window.__refusals++;
+          const toastEl = n.closest?.(".tl-toast");
+          if (toastEl && /20 tags au plus/.test(toastEl.textContent ?? "") && (n.matches(".tl-toast") || n.matches(".tl-mono"))) window.__refusals++;
         }
-        if (m.type === "characterData" && m.target.parentElement?.closest(".a-toast-count")) window.__refusals++;
+        if (m.type === "characterData" && m.target.parentElement?.closest(".tl-mono")) window.__refusals++;
       }
     }).observe(document.body, { childList: true, subtree: true, characterData: true });
   });
   await slowUploads(3000);
   await page.locator(".a-uploader input[type=file]").setInputFiles([PLAFOND]);
-  const again = page.getByRole("combobox", { name: "Tags pour ce fichier" });
+  const again = page.getByRole("combobox", { name: "Étiquettes pour ce fichier" });
   await again.waitFor();
   await typeTag(again, "e2e-plafond");
   await page.keyboard.press("Escape");
   await page.unroute(/\/admin\/api\/upload(\/|$)/);
-  await page.locator(".a-toast", { hasText: "20 tags au plus" }).first().waitFor({ timeout: 20000 });
+  await page.locator(".tl-toast", { hasText: "20 tags au plus" }).first().waitFor({ timeout: 20000 });
   await page.waitForTimeout(4000);
   page.off("request", watch);
   const refusals = await page.evaluate(() => window.__refusals);
@@ -441,7 +442,7 @@ try {
   const extra = png("e2e-tag-6.png", "900x900", 6);
   await page.locator(".a-uploader input[type=file]").setInputFiles([extra]);
   await page.locator(".a-up-card").first().waitFor();
-  const c390 = page.getByRole("combobox", { name: "Tags pour ce fichier" });
+  const c390 = page.getByRole("combobox", { name: "Étiquettes pour ce fichier" });
   await c390.click();
   await c390.fill("pers");
   await page.waitForTimeout(400);

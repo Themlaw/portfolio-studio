@@ -78,7 +78,13 @@ type QueueApi = {
   dismissBatch: (batchId: string) => void;
   /** Abonnement : un média vient d'être créé (après placement éventuel). */
   onMediaCreated: (fn: Listener) => () => void;
+  /** Panneau de la file ouvert (un seul à la fois) : depuis la barre latérale ou la barre du haut. */
+  panel: QueueVariant | null;
+  setPanel: (v: QueueVariant | null) => void;
 };
+
+/** Où vit l'indicateur : barre latérale (bureau) ou barre du haut (mobile, panneau en feuille). */
+export type QueueVariant = "side" | "top";
 
 const QueueContext = createContext<QueueApi | null>(null);
 
@@ -119,6 +125,7 @@ export function UploadQueueProvider({ children }: { children: React.ReactNode })
   const [items, setItems] = useState<QueueItem[]>([]);
   const [batches, setBatches] = useState<Batch[]>([]);
   const [tags, setTags] = useState<TagRow[]>([]);
+  const [panel, setPanel] = useState<QueueVariant | null>(null);
   const files = useRef(new Map<string, File>());
   const queue = useRef<string[]>([]);
   const running = useRef(false);
@@ -360,60 +367,171 @@ export function UploadQueueProvider({ children }: { children: React.ReactNode })
   }, [uploading]);
 
   const api = useMemo<QueueApi>(
-    () => ({ items, batches, tags, refreshTags, addFiles, setBatchTags, setFileTags, retry, dismiss, dismissBatch, onMediaCreated }),
-    [items, batches, tags, refreshTags, addFiles, setBatchTags, setFileTags, retry, dismiss, dismissBatch, onMediaCreated],
+    () => ({ items, batches, tags, refreshTags, addFiles, setBatchTags, setFileTags, retry, dismiss, dismissBatch, onMediaCreated, panel, setPanel }),
+    [items, batches, tags, refreshTags, addFiles, setBatchTags, setFileTags, retry, dismiss, dismissBatch, onMediaCreated, panel],
   );
   return <QueueContext.Provider value={api}>{children}</QueueContext.Provider>;
 }
 
-/** Indicateur discret (barre latérale) : « 2 envois en cours », ouvre la file. */
-export function QueueIndicator() {
+const Ico = ({ d }: { d: string[] }) => (
+  <svg className="tl-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {d.map((p) => (
+      <path key={p} d={p} />
+    ))}
+  </svg>
+);
+const CHECK = ["M5 12.5l4.5 4.5L19 7.5"];
+const ALERT = ["M12 3l10 18H2z", "M12 10v5M12 18h.01"];
+const FILE = ["M6 3h8l4 4v14H6z", "M14 3v4h4"];
+
+/** État d'un fichier de la file : pastille de texte (`tl-status`). */
+function Status({ item }: { item: QueueItem }) {
   const t = useTranslations("uploads");
-  const { items, retry, dismiss } = useUploadQueue();
-  const [open, setOpen] = useState(false);
+  switch (item.phase) {
+    case "waiting":
+      return <span className="tl-status tl-status--neutral">{t("waiting")}</span>;
+    case "uploading":
+      return <span className="tl-status">{t("percent", { percent: Math.round(item.progress * 100) })}</span>;
+    case "processing":
+      return (
+        <span className="tl-status tl-status--info">
+          <Ico d={FILE} />
+          {item.video ? t("converting") : t("processing")}
+        </span>
+      );
+    case "ready":
+      return (
+        <span className="tl-status tl-status--ok">
+          <Ico d={CHECK} />
+          {t("ready")}
+        </span>
+      );
+    default:
+      return (
+        <span className="tl-status tl-status--danger">
+          <Ico d={ALERT} />
+          {item.message ?? t("failed")}
+        </span>
+      );
+  }
+}
+
+const progressTone = (i: QueueItem) => (i.phase === "failed" ? " tl-progress--error" : i.phase === "ready" ? " tl-progress--ok" : "");
+const progressValue = (i: QueueItem) => (i.phase === "uploading" || i.phase === "waiting" ? Math.round(i.progress * 100) : 100);
+
+/**
+ * Indicateur de la file d'envoi : « 2 envois en cours », ouvre la file. `side` : barre latérale, panneau flottant ;
+ * `top` : barre du haut en mobile, compte seul, file en feuille. Un seul panneau est ouvert à la fois.
+ */
+export function QueueIndicator({ variant = "side" }: { variant?: QueueVariant }) {
+  const t = useTranslations("uploads");
+  const tc = useTranslations("common");
+  const { items, retry, dismiss, panel, setPanel } = useUploadQueue();
+  const open = panel === variant;
   const root = useRef<HTMLDivElement>(null);
-  useDismiss(root, () => setOpen(false), { enabled: open });
+  useDismiss(root, () => setPanel(null), { enabled: open });
   const active = items.filter(isActive).length;
   const failed = items.filter((i) => i.phase === "failed").length;
   const converting = items.filter((i) => i.phase === "processing").length;
-  if (!active && !failed && !converting && !open) return null;
-  const label = active ? t("sendingCount", { count: active }) : failed ? t("failedCount", { count: failed }) : t("processingCount", { count: converting });
+  const done = items.length > 0 && !active && !failed && !converting;
+  if (!items.length && !open) return null;
+  const label = active
+    ? t("sendingCount", { count: active })
+    : failed
+      ? t("failedCount", { count: failed })
+      : converting
+        ? t("processingCount", { count: converting })
+        : t("allSent");
+  const busy = active > 0 || converting > 0;
+  const tone = !busy && failed > 0 ? " tl-queuebtn--error" : done ? " tl-queuebtn--done" : "";
+  const count = active || failed || converting || items.length;
+  const rows = items.map((i) => (
+    <div key={i.key} className="tl-queue__item" data-phase={i.phase} style={{ gridTemplateColumns: "3rem minmax(0, 1fr) auto" }}>
+      {i.preview && !i.previewFailed ? (
+        <span className="tl-queue__art">
+          {/* Aperçu local (objet URL) : pas d'optimisation possible. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={i.preview} alt="" />
+        </span>
+      ) : (
+        <span className="tl-noart tl-noart--sm" aria-hidden="true">
+          <Ico d={FILE} />
+        </span>
+      )}
+      <div>
+        <div className="tl-queue__name">
+          <b title={i.name}>{i.name}</b>
+          <Status item={i} />
+        </div>
+        <span className={`tl-progress${progressTone(i)}`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressValue(i)} aria-label={t("progressLabel", { name: i.name })}>
+          <i style={{ width: `${progressValue(i)}%` }} />
+        </span>
+      </div>
+      <span className="tl-row" style={{ gap: "var(--space-1)" }}>
+        {i.phase === "failed" && !i.definitive && (
+          <button type="button" className="tl-btn tl-btn--sm" onClick={() => retry(i.key)}>
+            {t("retry")}
+          </button>
+        )}
+        {!isActive(i) && (
+          <button type="button" className="tl-btn tl-btn--sm tl-btn--quiet" aria-label={t("removeFromQueue", { name: i.name })} onClick={() => dismiss(i.key)}>
+            {t("remove")}
+          </button>
+        )}
+      </span>
+    </div>
+  ));
   return (
-    <div ref={root} className="a-queue">
-      <button type="button" className="a-queue-toggle" aria-expanded={open} aria-controls="a-queue-panel" onClick={() => setOpen(!open)} data-failed={failed > 0 || undefined}>
-        <span className="a-queue-dot" aria-hidden="true" data-active={active > 0 || undefined} />
-        {label}
+    <div ref={root} className={`tl-queue-host tl-queue-host--${variant}`}>
+      <button
+        type="button"
+        className={`tl-queuebtn${tone}`}
+        aria-expanded={open}
+        aria-controls="a-queue-panel"
+        aria-label={variant === "top" ? t("queueButton", { label }) : undefined}
+        onClick={() => setPanel(open ? null : variant)}
+        data-failed={failed > 0 || undefined}
+      >
+        {busy ? (
+          <span className="tl-pegs tl-pegs--loading" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+        ) : failed > 0 ? (
+          <Ico d={ALERT} />
+        ) : (
+          <Ico d={CHECK} />
+        )}
+        {variant === "top" ? count : label}
       </button>
-      {open && (
-        <div id="a-queue-panel" className="a-queue-panel" role="region" aria-label={t("queueLabel")}>
-          {items.length === 0 ? (
-            <p className="muted">{t("none")}</p>
-          ) : (
-            <ul>
-              {items.map((i) => (
-                <li key={i.key} data-phase={i.phase}>
-                  <span className="a-queue-name">{i.name}</span>
-                  <span className="a-queue-state">
-                    {i.phase === "waiting" && t("waiting")}
-                    {i.phase === "uploading" && t("percent", { percent: Math.round(i.progress * 100) })}
-                    {i.phase === "processing" && (i.video ? t("converting") : t("processing"))}
-                    {i.phase === "ready" && "✓"}
-                    {i.phase === "failed" && <span className="a-danger-text">{i.message}</span>}
-                  </span>
-                  {i.phase === "failed" && !i.definitive && (
-                    <button type="button" className="a-btn a-btn-small" onClick={() => retry(i.key)}>
-                      {t("retry")}
-                    </button>
-                  )}
-                  {!isActive(i) && (
-                    <button type="button" className="a-icon-btn" aria-label={t("removeFromQueue", { name: i.name })} onClick={() => dismiss(i.key)}>
-                      ✕
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
+      {open && variant === "side" && (
+        <div id="a-queue-panel" className="tl-queuepanel" role="region" aria-label={t("queueLabel")}>
+          <div className="tl-panel__head">
+            <h3 className="tl-panel__title">{t("queueLabel")}</h3>
+            <span className="tl-meta">{t("queueCount", { count: items.length })}</span>
+          </div>
+          {items.length === 0 ? <p className="tl-muted tl-queuepanel__empty">{t("none")}</p> : <div className="tl-queue">{rows}</div>}
+        </div>
+      )}
+      {open && variant === "top" && (
+        <div className="tl-veil tl-veil--sheet tl-veil--shell" onMouseDown={(e) => e.target === e.currentTarget && setPanel(null)}>
+          <div id="a-queue-panel" className="tl-sheet" role="region" aria-label={t("queueLabel")}>
+            <div className="tl-sheet__grip">
+              <span className="tl-pegs tl-pegs--muted" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+            </div>
+            <div className="tl-sheet__head">
+              <h2 className="tl-sheet__title">{t("queueLabel")}</h2>
+              <button type="button" className="tl-iconbtn" aria-label={tc("close")} onClick={() => setPanel(null)}>
+                <Ico d={["M6 6l12 12", "M18 6L6 18"]} />
+              </button>
+            </div>
+            {items.length === 0 ? <p className="tl-muted tl-queuepanel__empty">{t("none")}</p> : <div className="tl-queue tl-queue--sheet">{rows}</div>}
+          </div>
         </div>
       )}
     </div>

@@ -57,6 +57,7 @@ const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("dialog", (d) => d.accept());
+page.addLocatorHandler(page.getByRole("button", { name: "Quitter sans enregistrer", exact: true }), (b) => b.click()); // fenêtre « Quitter sans enregistrer ? » de l'admin
 
 await page.goto(`${BASE}/admin/connexion`, { waitUntil: "networkidle" });
 await page.fill("#email", EMAIL);
@@ -194,7 +195,7 @@ const animationId = pageIdOf("animation");
   await page.goto(`${BASE}/admin/pages/${animationId}`, { waitUntil: "networkidle" });
   await page.getByLabel("Cette page est la collection").selectOption("");
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
-  await page.locator(".a-toast", { hasText: "Enregistré" }).first().waitFor({ timeout: 20000 });
+  await page.locator(".tl-toast", { hasText: "Enregistré" }).first().waitFor({ timeout: 20000 });
   ok("C3 page retirée des collections : tuile retirée de l'accueil", await waitFor(async () => (await publicTiles()).map((x) => x.title).join("|") === "Personnages|Décors"));
 
   // Ajout : une page neuve, publiée, qui présente la collection Animation.
@@ -213,7 +214,7 @@ const animationId = pageIdOf("animation");
   ok("C4 les collections déjà prises ne sont pas proposées", !(await page.getByLabel("Cette page est la collection").locator("option[value=characters]").count()) && (await page.getByLabel("Cette page est la collection").locator("option[value=animation]").count()) === 1);
   await page.getByLabel("Cette page est la collection").selectOption("animation");
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
-  await page.locator(".a-toast", { hasText: "Enregistré" }).first().waitFor({ timeout: 20000 });
+  await page.locator(".tl-toast", { hasText: "Enregistré" }).first().waitFor({ timeout: 20000 });
   ok("C5 page de collection ajoutée : tuile ajoutée, texte = titre de la page, lien vers elle", await waitFor(async () => { const x = await publicTiles(); return x.length === 3 && x[2].title === "Carnets d'été" && x[2].href === "/fr/carnets"; }), JSON.stringify(await publicTiles()));
   ok("C5b en anglais aussi", (await publicTiles("en")).at(-1)?.title === "Summer sketchbooks");
   ok("C6 une collection n'a qu'une page (index unique en base)", (() => { try { const db = new Database(DB); db.prepare("update pages set collection = 'animation' where id = ?").run(pageIdOf("personnages")); db.close(); return false; } catch { return true; } })());
@@ -292,7 +293,7 @@ console.log("== E. Entrée vers une page dépubliée");
   await page.goto(`${BASE}/admin/pages`, { waitUntil: "networkidle" });
   const row = page.locator("tr", { hasText: title }).first();
   await row.getByRole("button", { name: "Retirer du site" }).click();
-  await page.locator(".a-toast", { hasText: "retirée du site" }).first().waitFor({ timeout: 20000 });
+  await page.locator(".tl-toast", { hasText: "retirée du site" }).first().waitFor({ timeout: 20000 });
   ok("E1 public : l'entrée vers la page dépubliée est masquée", await waitFor(async () => { const t = await publicTiles(); return t.length === 2 && !t.some((x) => x.title === title); }), JSON.stringify(await publicTiles()));
   const f = await openEditor(homeId);
   ok("E2 toile : l'entrée cassée est signalée (et retirable)", await until(f, () => Boolean(document.querySelector("[data-tile-broken] [data-edit-tile-op=remove]"))));

@@ -286,7 +286,7 @@ function MediaDetail({ media, onClose, onDeleted }: { media: AdminMediaRow; onCl
   const [refusal, setRefusal] = useState<string | null>(null);
   const [busy, start] = useTransition();
   const dirty = !same(alt, savedAlt);
-  useUnsavedGuard(dirty);
+  useUnsavedGuard(dirty, undefined, { object: media.name });
   const { tags: tagOptions, refreshTags } = useUploadQueue();
   const [tags, setTags] = useState(media.tags.map((tag) => tag.label));
   const saveTags = (next: string[]) => {
@@ -844,13 +844,13 @@ function TagManager({ onChanged }: { onChanged: () => void }) {
 
 /* ---- Écran ------------------------------------------------------------------- */
 
-export default function MediaLibrary({ initial, trashed, summary, usage, focus }: { initial: AdminMediaRow[]; trashed: AdminMediaRow[]; summary: TrashSummary; usage: { used: string; quota: string | null; ratio: number | null }; /** Arrivée depuis un avertissement de publication (lot 52) : liste des images sans description, image à décrire. */ focus?: { noalt?: boolean; media?: number } }) {
+export default function MediaLibrary({ initial, trashed, summary, usage, focus, trashOnly = false }: { initial: AdminMediaRow[]; trashed: AdminMediaRow[]; summary: TrashSummary; /** Seule la corbeille des médias (page Corbeille) : ni envoi, ni onglets. */ trashOnly?: boolean; usage: { used: string; quota: string | null; ratio: number | null }; /** Arrivée depuis un avertissement de publication (lot 52) : liste des images sans description, image à décrire. */ focus?: { noalt?: boolean; media?: number } }) {
   const router = useRouter();
   const t = useTranslations("media");
   const queue = useUploadQueue();
   const { media, merge } = useMediaState(initial);
   const [selected, setSelected] = useState<number | null>(focus?.media ?? null);
-  const [tab, setTab] = useState<"media" | "tags" | "trash">("media");
+  const [tab, setTab] = useState<"media" | "tags" | "trash">(trashOnly ? "trash" : "media");
   const [checked, setChecked] = useState<Set<number> | null>(null);
   const { list, controls } = useFiltered(media, queue.tags, focus?.noalt ? "noalt" : "all");
   const refresh = useCallback(() => setTimeout(() => router.refresh(), 0), [router]);
@@ -862,6 +862,8 @@ export default function MediaLibrary({ initial, trashed, summary, usage, focus }
   return (
     <div className="a-library" data-detail={current && tab !== "tags" ? "open" : undefined}>
       <div className="a-library-main">
+        {!trashOnly && (
+          <>
         <div className="a-usage">
           <span>
             {t.rich("usedSpace", { b: (c) => <strong>{c}</strong>, used: usage.used })}
@@ -897,6 +899,8 @@ export default function MediaLibrary({ initial, trashed, summary, usage, focus }
             {t("tabTrash")} <span className="muted">{trashed.length}</span>
           </button>
         </div>
+          </>
+        )}
         {tab === "media" ? (
           <div role="tabpanel" id="panel-media" aria-labelledby="tab-media">
             {controls}

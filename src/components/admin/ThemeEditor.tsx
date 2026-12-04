@@ -282,7 +282,7 @@ export default function ThemeEditor({
   const [reloadKey, setReloadKey] = useState(0);
   const dirty = !same(theme, saved);
   // Un thème livré ne s'enregistre pas : ses essais de couleurs ne retiennent pas la page.
-  useUnsavedGuard(dirty && !preset);
+  useUnsavedGuard(dirty && !preset, undefined, { object: initial.name });
 
   // Mon thème : à la sortie de l'éditeur, la séance d'édition est close (le prochain enregistrement crée une nouvelle version).
   useEffect(() => {
