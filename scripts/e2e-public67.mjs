@@ -42,6 +42,13 @@ page.setDefaultTimeout(60000);
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 await login(page, BASE);
+// Lot 140 : cette suite mesure la définition des images servies (variantes de 2400 px) et lit des adresses de médias sans pass visiteur.
+// Protection au niveau « Ouvert » (réglage écrit avant toute page publique : rien n'est encore en cache) ; le niveau par défaut est testé par protection140.
+sql((db) =>
+  db
+    .prepare("insert into settings (key, value) values ('protection', ?) on conflict(key) do update set value = excluded.value")
+    .run(JSON.stringify({ blockAiBots: false, noImageSearch: false, tdmReservation: false, visitorPass: false, rateLimit: 0, maxWidth: 2400, noRightClick: false, allowEmbedding: true, rightsNotice: false })),
+);
 
 /* ---- Images de test (synthétiques) ---------------------------------------------------------------------------------------- */
 async function upload(name, buffer) {

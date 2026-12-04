@@ -20,6 +20,14 @@ import { pageIdOf, q1, waitFor } from "./lib/medias-setup.mjs";
 const BASE = process.env.BASE ?? "http://localhost:3103";
 const DATA = process.env.DATA_DIR ?? "data";
 const DB = path.join(DATA, "portfolio.db");
+// Lot 140 : cette suite lit des adresses de médias sans pass visiteur et mesure la définition servie (variantes de 2400 px) : protection au niveau « Ouvert »,
+// écrite avant toute page publique (rien n'est encore en cache). Le niveau par défaut est testé par protection140.
+{
+  const db = new Database(DB);
+  db.pragma("busy_timeout = 5000");
+  db.prepare("insert into settings (key, value) values ('protection', ?) on conflict(key) do update set value = excluded.value").run(JSON.stringify({ blockAiBots: false, noImageSearch: false, tdmReservation: false, visitorPass: false, rateLimit: 0, maxWidth: 2400, noRightClick: false, allowEmbedding: true, rightsNotice: false }));
+  db.close();
+}
 sharp.cache(false);
 sharp.concurrency(1);
 

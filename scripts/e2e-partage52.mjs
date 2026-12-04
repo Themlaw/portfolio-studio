@@ -160,7 +160,10 @@ if (run("PT") || run("SM")) await section("PT", async () => {
   await saved(page.locator("body"));
   await sleep(1000);
   const after = await html("/fr/a-propos");
-  ok("PT3 og:image est une image servie par le site", /\/media\/img\//.test(meta(after.text, "og:image") ?? ""), String(meta(after.text, "og:image")));
+  // Lot 140 : l'aperçu de partage passe par la route /og (JPEG de 1200 × 630 au plus, sans pass visiteur), plus par /media.
+  const ogUrl = meta(after.text, "og:image") ?? "";
+  const ogRes = /\/og\/\d+-[0-9a-f]{16}\.jpg$/.test(ogUrl) ? await fetch(ogUrl.replace(/^https?:\/\/[^/]+/, BASE)) : null;
+  ok("PT3 og:image est une image servie par le site (route /og, sans cookie)", /\/og\/\d+-[0-9a-f]{16}\.jpg$/.test(ogUrl) && ogRes?.status === 200 && ogRes.headers.get("content-type") === "image/jpeg", `${ogUrl} ${ogRes?.status}`);
   ok("PT3 og:image en adresse absolue, avec largeur et hauteur", /^https?:\/\//.test(meta(after.text, "og:image") ?? "") && Number(meta(after.text, "og:image:width")) > 0 && Number(meta(after.text, "og:image:height")) > 0, `${meta(after.text, "og:image:width")}x${meta(after.text, "og:image:height")}`);
   ok("PT3 twitter:card = summary_large_image avec une image", meta(after.text, "twitter:card") === "summary_large_image" && Boolean(meta(after.text, "twitter:image")), String(meta(after.text, "twitter:card")));
   ok("PT3 page sans description : celle du site", /Illustratrice et character designer/.test(meta(after.text, "og:description") ?? "") && /Illustratrice et character designer/.test(meta(after.text, "description") ?? ""), String(meta(after.text, "og:description")));
@@ -177,7 +180,7 @@ if (run("PT") || run("SM")) await section("PT", async () => {
   await sleep(1000);
   const pageOwn = await html("/fr/a-propos");
   ok("PT4 description de la page prioritaire", meta(pageOwn.text, "og:description") === "Qui je suis et comment je travaille.", String(meta(pageOwn.text, "og:description")));
-  ok("PT4 image de la page prioritaire sur celle du site", Boolean(ownKey) && (meta(pageOwn.text, "og:image") ?? "").includes(ownKey), `${meta(pageOwn.text, "og:image")} (attendu ${ownKey})`);
+  ok("PT4 image de la page prioritaire sur celle du site", Boolean(ownKey) && (meta(pageOwn.text, "og:image") ?? "").includes(`/og/${own}-`), `${meta(pageOwn.text, "og:image")} (attendu le média ${own})`);
   const en = await html("/en/about");
   ok("PT4 version anglaise : og:locale en_US, titre « … — nom »", meta(en.text, "og:locale") === "en_US" && / — /.test(titleOf(en.text)), `${meta(en.text, "og:locale")} ${titleOf(en.text)}`);
   ok("PT4 hreflang des deux langues dans la page", /hreflang="fr"/i.test(pageOwn.text) && /hreflang="en"/i.test(pageOwn.text));
