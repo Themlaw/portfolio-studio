@@ -12,6 +12,7 @@ type Entry = { win: number; count: number; prev: number };
 
 export class RateLimiter {
   private entries = new Map<string, Entry>();
+  private purgedWin = -1;
 
   /**
    * Enregistre une demande. `limit` : demandes par minute (0 = pas de limite).
@@ -22,7 +23,9 @@ export class RateLimiter {
     const win = Math.floor(nowMs / WINDOW_MS);
     let e = this.entries.get(key);
     if (!e) {
-      if (this.entries.size >= PURGE_AT) this.purge(win);
+      // Au plus un parcours complet par fenêtre : sinon chaque nouvelle adresse parcourrait toute la table.
+      if (this.entries.size >= MAX_KEYS) this.evict();
+      else if (this.entries.size >= PURGE_AT && this.purgedWin !== win) this.purge(win);
       e = { win, count: 0, prev: 0 };
       this.entries.set(key, e);
     } else if (e.win !== win) {
@@ -41,13 +44,17 @@ export class RateLimiter {
   }
 
   private purge(win: number) {
+    this.purgedWin = win;
     for (const [k, e] of this.entries) if (e.win < win - 1) this.entries.delete(k);
-    if (this.entries.size >= MAX_KEYS) {
-      let drop = this.entries.size - Math.floor(MAX_KEYS / 2);
-      for (const k of this.entries.keys()) {
-        if (drop-- <= 0) break;
-        this.entries.delete(k);
-      }
+    if (this.entries.size >= MAX_KEYS) this.evict();
+  }
+
+  /** Plafond dur : les entrées les plus anciennes (ordre d'insertion) sont écartées jusqu'à la moitié du plafond. */
+  private evict() {
+    let drop = this.entries.size - Math.floor(MAX_KEYS / 2);
+    for (const k of this.entries.keys()) {
+      if (drop-- <= 0) break;
+      this.entries.delete(k);
     }
   }
 

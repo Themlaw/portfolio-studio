@@ -168,7 +168,9 @@ export function cropSources(
   const px = rectPixels(units, media.width, media.height);
   const sig = sign(media.id, rectKey(units));
   const all = cropWidths(px.w, px.h);
-  const widths = maxWidth === undefined ? all : all.filter((w) => w <= maxWidth).length > 0 ? all.filter((w) => w <= maxWidth) : all.slice(0, 1);
+  // Taille maximale : on compare le côté le plus long de la variante (largeur ou hauteur de la découpe).
+  const fitting = maxWidth === undefined ? all : all.filter((w) => Math.max(w, cropHeight(w, px.w, px.h)) <= maxWidth);
+  const widths = fitting.length > 0 ? fitting : all.slice(0, 1);
   const srcset = (format: VariantFormat) => widths.map((w) => `${urlOf(cropKey(media.id, units, sig, w, format))} ${w}w`).join(", ");
   const top = widths[widths.length - 1];
   return {

@@ -8,7 +8,7 @@ import type { AppLocale } from "@/i18n/routing";
 import Picture from "@/components/Picture";
 import CvPages from "@/components/CvPages";
 import VideoCard from "@/components/VideoCard";
-import { getMedia } from "@/lib/media";
+import { fullImageUrl, getMedia } from "@/lib/media";
 import { readPublicShareLink } from "@/lib/edit/share-links";
 import { downloadName } from "@/lib/pdf/limits";
 import { formatDuration } from "@/lib/video/limits";
@@ -142,7 +142,7 @@ export default async function ShareLinkPage({ params }: { params: Params }) {
         <Picture src={media.url} sources={media.sources} alt={media.alt?.[locale] || title} width={media.width ?? 1200} height={media.height ?? 800} sizes="100vw" className="block-image-media" />
         {link.allowDownload && (
           <div className="mt-6">
-            <a className="btn" data-testid="share-download" href={media.url} download={downloadName(link.slug)}>
+            <a className="btn" data-testid="share-download" href={fullImageUrl(link.mediaId) ?? media.url} download={downloadName(link.slug)}>
               {t("download")}
             </a>
           </div>

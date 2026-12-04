@@ -12,9 +12,11 @@ export function variantBoxOf(key: string): number | null {
   const m =
     /^img\/[0-9a-f]{16}\/(\d{1,5})\.(?:avif|webp)$/.exec(key) ??
     /^vid\/[0-9a-f]{16}\/poster-(\d{3,4})\.webp$/.exec(key) ??
+    /^vid\/[0-9a-f]{16}\/poster-(full)\.webp$/.exec(key) ??
     /^doc\/[0-9a-f]{16}\/p\d{1,2}-(\d{3,4})\.(?:avif|webp)$/.exec(key) ??
     /^crop\/\d+\/[^/]+\/(\d{1,4})\.(?:avif|webp)$/.exec(key);
-  return m ? Number(m[1]) : null;
+  // L'affiche pleine taille d'une vidéo n'a pas de largeur annoncée : elle dépasse toute taille maximale.
+  return m ? (m[1] === "full" ? Number.MAX_SAFE_INTEGER : Number(m[1])) : null;
 }
 
 /**
@@ -32,9 +34,9 @@ export function isGuardedMedia(key: string, kind: string | undefined): boolean {
 }
 
 /** Variante plus grande que la taille maximale servie au public ? Une animation (bande d'images) n'a qu'une variante : jamais refusée. */
-export function exceedsMaxWidth(key: string, max: number, anim = false): boolean {
+export function exceedsMaxWidth(key: string, max: number, anim = false, longSide?: number): boolean {
   if (anim) return false;
-  const box = variantBoxOf(key);
+  const box = longSide ?? variantBoxOf(key);
   return box !== null && box > max;
 }
 
@@ -95,6 +97,28 @@ export function isHotlink(headers: HeaderGetter, ownHosts: string[]): boolean {
   }
   return false;
 }
+
+/**
+ * Preuve de visite sans cookie : le navigateur annonce lui-même une requête de la même origine pour une image, une vidéo ou un son
+ * (`Sec-Fetch-Site: same-origin`, `Sec-Fetch-Dest: image|video|audio`), ou une lecture par plages d'une vidéo (destination vide avec `Range`).
+ * Un navigateur dont les cookies sont bloqués n'est ainsi jamais privé de ses images. Ces en-têtes ne peuvent pas être posés par un script
+ * de page (ce sont des en-têtes interdits) ; un outil en ligne de commande peut les écrire, ce que le pass visiteur n'a jamais empêché non plus.
+ */
+export function sameOriginVisit(headers: HeaderGetter): boolean {
+  if (headers.get("sec-fetch-site") !== "same-origin") return false;
+  const dest = headers.get("sec-fetch-dest");
+  if (dest === "image" || dest === "video" || dest === "audio") return true;
+  return (dest === "empty" || dest === "") && Boolean(headers.get("range"));
+}
+
+/** Demande qui reprend un fichier déjà commencé (plage dont le début n'est pas 0) : elle ne compte pas dans la limite de débit. */
+export function isResumedRange(range: string | null): boolean {
+  const m = range ? /^bytes=(\d+)-/.exec(range.trim()) : null;
+  return Boolean(m && Number(m[1]) > 0);
+}
+
+/** Côté le plus long d'une variante recadrée de largeur `w` pour un rectangle de `pw` × `ph` pixels. */
+export const cropLongSide = (w: number, pw: number, ph: number): number => Math.max(w, Math.round((w * ph) / Math.max(1, pw)));
 
 /** Hôtes du site : celui de la requête, celui annoncé par le proxy de confiance, et celui de PUBLIC_BASE_URL. */
 export function ownHostsOf(headers: HeaderGetter, publicBase: string | undefined): string[] {

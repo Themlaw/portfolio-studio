@@ -6,7 +6,7 @@
  */
 import { z } from "zod";
 
-export const MAX_WIDTHS = [1200, 1600, 2400] as const;
+export const MAX_WIDTHS = [960, 1600, 2400] as const;
 export type MaxWidth = (typeof MAX_WIDTHS)[number];
 
 export const ProtectionSchema = z.strictObject({
@@ -21,7 +21,7 @@ export const ProtectionSchema = z.strictObject({
   /** Images par minute et par adresse IP ; 0 = pas de limite. */
   rateLimit: z.number().int().min(0).max(100_000),
   /** Taille maximale servie au public (côté le plus long, en pixels). */
-  maxWidth: z.union([z.literal(1200), z.literal(1600), z.literal(2400)]),
+  maxWidth: z.union([z.literal(960), z.literal(1600), z.literal(2400)]),
   /** Pas de clic droit, de glisser ni d'appui long sur les images du site public. */
   noRightClick: z.boolean(),
   /** Affichage des images depuis d'autres sites. */
@@ -37,8 +37,8 @@ export type Level = Preset | "custom";
 
 export const PRESETS: Record<Preset, Protection> = {
   open: { blockAiBots: false, noImageSearch: false, tdmReservation: false, visitorPass: false, rateLimit: 0, maxWidth: 2400, noRightClick: false, allowEmbedding: true, rightsNotice: false },
-  standard: { blockAiBots: true, noImageSearch: true, tdmReservation: true, visitorPass: false, rateLimit: 600, maxWidth: 2400, noRightClick: false, allowEmbedding: false, rightsNotice: false },
-  reinforced: { blockAiBots: true, noImageSearch: true, tdmReservation: true, visitorPass: true, rateLimit: 240, maxWidth: 1600, noRightClick: true, allowEmbedding: false, rightsNotice: true },
+  standard: { blockAiBots: true, noImageSearch: true, tdmReservation: true, visitorPass: false, rateLimit: 1200, maxWidth: 2400, noRightClick: false, allowEmbedding: false, rightsNotice: false },
+  reinforced: { blockAiBots: true, noImageSearch: true, tdmReservation: true, visitorPass: true, rateLimit: 600, maxWidth: 1600, noRightClick: true, allowEmbedding: false, rightsNotice: true },
 };
 
 export const DEFAULT_PROTECTION: Protection = PRESETS.reinforced;

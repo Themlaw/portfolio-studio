@@ -147,25 +147,37 @@ const isOriginalKey = (key: string) => key.startsWith(ORIGINALS_PREFIX);
  *   jointe seulement, voir la route /media) ;
  * - autre clé : média du seed servi tel quel (SVG, par sa clé exacte).
  */
-export function findMediaByKey(key: string): { mime: string; status: string; kind?: string; originalName?: string | null; anim?: boolean } | null {
+export function findMediaByKey(key: string): { id?: number; mime: string; status: string; kind?: string; originalName?: string | null; anim?: boolean } | null {
   if (key.startsWith(ORIGINALS_PREFIX)) return null;
   const hash16 = hashOfVariantKey(key);
   const db = getDb();
   if (hash16) {
     const row = db
-      .select({ status: schema.media.status, variants: schema.media.variants, kind: schema.media.kind })
+      .select({ id: schema.media.id, status: schema.media.status, variants: schema.media.variants, kind: schema.media.kind })
       .from(schema.media)
       .where(and(like(schema.media.sha256, `${hash16}%`), eq(schema.media.status, "ready"), isNull(schema.media.deletedAt)))
       .get();
     const file = row ? parseVariants(row.variants)?.files.find((f) => f.key === key) : undefined;
     if (!row || !file) return null;
-    return { mime: variantMime(key), status: row.status, kind: row.kind, anim: Boolean(parseVariants(row.variants)?.anim) };
+    return { id: row.id, mime: variantMime(key), status: row.status, kind: row.kind, anim: Boolean(parseVariants(row.variants)?.anim) };
   }
   if (key.startsWith(VARIANTS_PREFIX) || key.startsWith(VIDEO_PREFIX) || key.startsWith(DOC_PREFIX)) return null;
   const row = db
-    .select({ mime: schema.media.mime, status: schema.media.status, kind: schema.media.kind, originalName: schema.media.originalName })
+    .select({ id: schema.media.id, mime: schema.media.mime, status: schema.media.status, kind: schema.media.kind, originalName: schema.media.originalName })
     .from(schema.media)
     .where(and(eq(schema.media.key, key), eq(schema.media.status, "ready"), isNull(schema.media.deletedAt)))
     .get();
   return row ? { ...row, kind: row.kind, originalName: row.originalName } : null;
+}
+
+/**
+ * Adresse de téléchargement d'une image : la plus grande variante WebP, SANS le filtre de taille maximale (lot 140). Les liens de partage
+ * qui autorisent le téléchargement donnent le fichier pleine taille ; la route /media l'accepte pour un média qui a un tel lien actif.
+ */
+export function fullImageUrl(id: number): string | null {
+  const row = getDb().select().from(schema.media).where(eq(schema.media.id, id)).get();
+  if (!row || row.deletedAt || row.status !== "ready" || row.kind !== "image") return null;
+  const variants = parseVariants(row.variants);
+  const sources = variants ? pictureSources(variants, mediaUrl, row.dominantColor) : null;
+  return sources ? sources.largest.webp : mediaUrl(row.key);
 }

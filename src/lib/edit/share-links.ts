@@ -178,3 +178,12 @@ export function readPublicShareLink(slug: string): ShareLinkRow | null {
     .get();
   return m && ["image", "video", "pdf", "file", "audio"].includes(m.kind) ? link : null;
 }
+/** Ce média a-t-il un lien de partage actif qui autorise le téléchargement ? (lot 140 : la route /media sert alors tous ses fichiers, pleine taille comprise.) */
+export function mediaHasDownloadLink(mediaId: number): boolean {
+  const row = getDb()
+    .select({ id: schema.shareLinks.id })
+    .from(schema.shareLinks)
+    .where(and(eq(schema.shareLinks.mediaId, mediaId), eq(schema.shareLinks.enabled, true), eq(schema.shareLinks.allowDownload, true)))
+    .get();
+  return Boolean(row);
+}
