@@ -9,8 +9,6 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import "@/app/admin/tl-shell.css";
-
 /* ---- Toasts ------------------------------------------------------------- */
 
 type ToastAction = { label: string; run: () => void; /** Libellé traduit au rendu (undoToast). */ undo?: boolean };

@@ -8,6 +8,8 @@ import { FONT_VARIABLE_CLASSES } from "@/themes/fonts";
 
 import "./tl.css";
 import "./admin.css";
+// Coquille, toasts, barre d'enregistrement et dialogues (aussi utilisés par l'éditeur, qui n'a pas AdminShell).
+import "./tl-shell.css";
 
 /**
  * Racine de l'admin : sa propre page HTML, langue de l'interface FR / EN (lot 130, catalogues messages/admin.*.json), hors thème
