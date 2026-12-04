@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type KeyboardEvent } from "react";
 
 import { saveProtectionAction } from "@/app/admin/(espace)/reglages/actions";
 import { LEVELS, MAX_WIDTHS, PRESETS, levelOf, type Level, type Protection } from "@/lib/protection/settings";
@@ -26,6 +26,17 @@ export default function ProtectionForm({ initial }: { initial: Protection }) {
   const dirty = !same(value, saved);
   useUnsavedGuard(dirty);
   const level = levelOf(value);
+  /** Flèches : on passe au niveau suivant ou précédent (un seul arrêt de tabulation sur le groupe, comme un groupe de boutons radio). */
+  const onLevelKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const dir = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (!dir) return;
+    e.preventDefault();
+    const presets = LEVELS as readonly Exclude<Level, "custom">[];
+    const at = presets.indexOf(level as Exclude<Level, "custom">);
+    const next = presets[at < 0 ? (dir > 0 ? 0 : presets.length - 1) : (at + dir + presets.length) % presets.length];
+    setValue({ ...PRESETS[next] });
+    e.currentTarget.querySelector<HTMLElement>(`[data-testid="protection-level-${next}"]`)?.focus();
+  };
   const rates = RATES.includes(value.rateLimit) ? RATES : [...RATES, value.rateLimit].sort((a, b) => a - b);
 
   const save = () =>
@@ -58,13 +69,14 @@ export default function ProtectionForm({ initial }: { initial: Protection }) {
         <p className="a-notice" role="note" data-testid="protection-honest">
           {t("honest")}
         </p>
-        <div className="a-levels" role="radiogroup" aria-label={t("levelLabel")}>
+        <div className="a-levels" role="radiogroup" aria-label={t("levelLabel")} onKeyDown={onLevelKey}>
           {cards.map((l) => (
             <button
               key={l}
               type="button"
               role="radio"
               className="a-level"
+              tabIndex={level === l ? 0 : -1}
               aria-checked={level === l}
               aria-disabled={l === "custom" && level !== "custom" ? true : undefined}
               data-testid={`protection-level-${l}`}

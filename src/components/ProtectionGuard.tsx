@@ -22,27 +22,50 @@ const hasCookie = (name: string) => document.cookie.split("; ").some((c) => c.st
 function mediaAt(event: MouseEvent): boolean {
   const target = event.target;
   if (!(target instanceof Element)) return false;
+  // Un lien (image cliquable comprise) garde son menu : « ouvrir dans un nouvel onglet », « copier le lien ».
+  if (target.closest("a[href]")) return false;
   if (target.closest(MEDIA_SELECTOR)) return true;
-  // Une image recouverte par un cadre ou une couche : on regarde tout ce qui se trouve sous le pointeur, sauf un lien ou un champ.
-  if (target.closest("a[href], input, textarea, select, [contenteditable]")) return false;
+  // Une image recouverte par un cadre ou une couche : on regarde tout ce qui se trouve sous le pointeur, sauf un champ.
+  if (target.closest("input, textarea, select, [contenteditable]")) return false;
   return document.elementsFromPoint(event.clientX, event.clientY).some((el) => el.matches(MEDIA_SELECTOR));
 }
 
-/** Recharge une image refusée : les sources d'un <picture> et l'image elle-même sont reposées (le navigateur refait la requête). */
-function reload(img: HTMLImageElement) {
-  const sources = img.parentElement?.tagName === "PICTURE" ? [...img.parentElement.querySelectorAll("source")] : [];
-  for (const el of [...sources, img]) {
-    const srcset = el.getAttribute("srcset");
+/** Recharge un média refusé : les sources d'un <picture> ou d'une vidéo et l'élément lui-même sont reposés (le navigateur refait la requête). */
+function reload(el: HTMLImageElement | HTMLVideoElement | HTMLSourceElement) {
+  const parent = el.parentElement;
+  const sources = parent && (parent.tagName === "PICTURE" || parent.tagName === "VIDEO") ? [...parent.querySelectorAll("source")] : [];
+  for (const node of [...sources, el]) {
+    const srcset = node.getAttribute("srcset");
     if (srcset !== null) {
-      el.removeAttribute("srcset");
-      setTimeout(() => el.setAttribute("srcset", srcset), 0);
+      node.removeAttribute("srcset");
+      setTimeout(() => node.setAttribute("srcset", srcset), 0);
     }
+    const src = node.getAttribute("src");
+    if (src) setTimeout(() => node.setAttribute("src", src), 0);
   }
-  const src = img.getAttribute("src");
-  if (src) setTimeout(() => img.setAttribute("src", src), 0);
+  if (el instanceof HTMLVideoElement || el instanceof HTMLSourceElement) {
+    const video = el instanceof HTMLVideoElement ? el : el.closest("video");
+    if (video) setTimeout(() => video.load(), 0);
+  }
 }
 
-export default function ProtectionGuard({ noRightClick, visitorPass }: { noRightClick: boolean; visitorPass: boolean }) {
+/** Média du site refusé : l'élément concerné (image, vidéo, ou la vidéo d'une source en erreur). */
+function failedMedia(target: EventTarget | null): HTMLImageElement | HTMLVideoElement | null {
+  if (target instanceof HTMLImageElement) return target;
+  if (target instanceof HTMLVideoElement) return target;
+  if (target instanceof HTMLSourceElement) return target.closest("video") ?? (target.closest("picture")?.querySelector("img") ?? null);
+  return null;
+}
+
+const urlOf = (el: HTMLImageElement | HTMLVideoElement): string => {
+  if (el instanceof HTMLImageElement) return el.currentSrc || el.src;
+  return el.currentSrc || el.querySelector("source")?.src || el.src;
+};
+
+/** Délai demandé par le serveur (en-tête Retry-After, en secondes), borné à 10 s. */
+const retryDelay = (res: Response): number => Math.min(10, Math.max(1, Number(res.headers.get("retry-after")) || 1)) * 1000;
+
+export default function ProtectionGuard({ noRightClick, visitorPass, rateLimited }: { noRightClick: boolean; visitorPass: boolean; rateLimited: boolean }) {
   useEffect(() => {
     if (!noRightClick || window.parent !== window || hasCookie(ADMIN_HINT_COOKIE)) return;
     const root = document.documentElement;
@@ -64,7 +87,7 @@ export default function ProtectionGuard({ noRightClick, visitorPass }: { noRight
   }, [noRightClick]);
 
   useEffect(() => {
-    if (!visitorPass || window.parent !== window) return;
+    if ((!visitorPass && !rateLimited) || window.parent !== window) return;
     let last = Date.now();
     let renewing: Promise<void> | null = null;
     const renew = () => {
@@ -78,22 +101,39 @@ export default function ProtectionGuard({ noRightClick, visitorPass }: { noRight
       return renewing;
     };
     const onError = (e: Event) => {
-      const img = e.target;
-      if (!(img instanceof HTMLImageElement) || img.dataset.passRetry) return;
-      if (!(img.currentSrc || img.src).includes("/media/")) return;
-      img.dataset.passRetry = "1";
-      void renew().then(() => reload(img));
+      const el = failedMedia(e.target);
+      if (!el || el.dataset.passRetry) return;
+      const url = urlOf(el);
+      if (!url.includes("/media/")) return;
+      el.dataset.passRetry = "1";
+      // Quelle est la réponse ? 429 : on réessaie une fois après le délai demandé ; sinon le pass est renouvelé, puis le média rechargé.
+      void fetch(url, { method: "HEAD", credentials: "same-origin", cache: "no-store" })
+        .then(async (res) => {
+          if (res.status === 429) await new Promise((done) => setTimeout(done, retryDelay(res)));
+          else if (visitorPass) await renew();
+          reload(el);
+        })
+        .catch(() => undefined);
+    };
+    // Un chargement réussi rend son droit à un nouvel essai : un pass qui expire une seconde fois est rattrapé aussi.
+    const onLoad = (e: Event) => {
+      const el = e.target;
+      if (el instanceof HTMLElement && el.dataset.passRetry) delete el.dataset.passRetry;
     };
     const onVisible = () => {
-      if (document.visibilityState === "visible" && Date.now() - last > RENEW_AFTER_MS) void renew();
+      if (visitorPass && document.visibilityState === "visible" && Date.now() - last > RENEW_AFTER_MS) void renew();
     };
     document.addEventListener("error", onError, true);
+    document.addEventListener("load", onLoad, true);
+    document.addEventListener("loadeddata", onLoad, true);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       document.removeEventListener("error", onError, true);
+      document.removeEventListener("load", onLoad, true);
+      document.removeEventListener("loadeddata", onLoad, true);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [visitorPass]);
+  }, [visitorPass, rateLimited]);
 
   return null;
 }

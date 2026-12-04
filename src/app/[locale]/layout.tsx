@@ -89,7 +89,7 @@ export default async function LocaleLayout({
           {/* Client seulement : rien dans le HTML en cache (voir le composant). */}
           <EditThisPage />
           {/* Client seulement : clic droit et pass visiteur (lot 140). */}
-          <ProtectionGuard noRightClick={protection.noRightClick} visitorPass={protection.visitorPass} />
+          <ProtectionGuard noRightClick={protection.noRightClick} visitorPass={protection.visitorPass} rateLimited={protection.rateLimit > 0} />
         </NextIntlClientProvider>
       </body>
     </html>
