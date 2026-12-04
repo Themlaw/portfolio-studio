@@ -58,12 +58,13 @@ body.admin {
   -webkit-font-smoothing: antialiased;
 }
 
-.admin a {
+/* Liens de l'ancien balisage seulement : un lien qui porte une classe tl-… suit tl.css (marque, menu, onglets…) ; :where() garde la spécificité d'origine. */
+.admin a:where(:not([class^="tl-"], [class*=" tl-"])) {
   color: var(--admin-accent);
   text-decoration: none;
 }
 
-.admin a:hover {
+.admin a:where(:not([class^="tl-"], [class*=" tl-"])):hover {
   color: var(--admin-accent-hover);
   text-decoration: underline;
   text-underline-offset: 0.2em;
