@@ -11,6 +11,7 @@ import { readThemeFrameAll, SiteStylesSchema, type SiteStyles } from "./look";
 import { readCardWallpaper, type CardWallpaper } from "@/themes/wallpaper";
 import { readFrameLibrary, type FrameEntry } from "@/themes/frame-library";
 import { isReadyImage } from "./media-alive";
+import { parseProtection, type Protection } from "./protection/settings";
 import { readSeo, withLiveFavicon, type SeoStored } from "./seo-schema";
 import { asSiteName, NavSchema, NETWORKS, safeSocialHref, siteNameFor, type NavItem } from "./site-schema";
 
@@ -81,6 +82,11 @@ export async function getNavSetting(): Promise<NavItem[] | null> {
   const parsed = NavSchema.safeParse(raw);
   if (!parsed.success) console.error("[settings] « nav » invalide, menu des pages utilisé");
   return parsed.success ? parsed.data : null;
+}
+
+/** Protection des images (lot 140, réglage `protection`) : lecture étiquetée « settings », pour le rendu des pages ; absent = niveau Renforcé. */
+export async function getProtection(): Promise<Protection> {
+  return parseProtection((await getRawSettings()).protection);
 }
 
 /** Papier peint par défaut des cartes du site (lot 35, réglage `cardWallpaper`), ou undefined. */
