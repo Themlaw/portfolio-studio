@@ -386,52 +386,6 @@ body.admin {
   border-bottom: 0;
 }
 
-/* ---- Connexion ------------------------------------------------------------ */
-
-.a-login {
-  display: grid;
-  place-items: center;
-  min-height: 100vh;
-  padding: 24px 16px;
-}
-
-.a-login-card {
-  width: 100%;
-  max-width: 380px;
-  padding: 28px 28px 24px;
-  border: 1px solid var(--admin-line);
-  border-radius: var(--admin-radius);
-  background: var(--admin-surface);
-}
-
-.a-login-card .a-brand {
-  padding: 0;
-  border: 0;
-  font-size: 22px;
-}
-
-.a-login-card h1 {
-  margin: 18px 0 4px;
-  font-size: 17px;
-}
-
-.a-login-sep {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 18px 0;
-  color: var(--admin-ink-soft);
-  font-size: 13px;
-}
-
-.a-login-sep::before,
-.a-login-sep::after {
-  flex: 1;
-  height: 1px;
-  background: var(--admin-line);
-  content: "";
-}
-
 .a-field {
   display: grid;
   /* Dans une grille à deux colonnes, la cellule la plus courte ne s'étire pas :
@@ -461,13 +415,7 @@ body.admin {
   outline-offset: 0;
 }
 
-/* Zone d'état de la connexion : sous le titre, au-dessus des champs. */
-
-.a-login-status {
-  margin-top: 20px;
-}
-
-.a-login-status .a-alert {
+.a-alert {
   margin: 0 0 12px;
 }
 
@@ -478,14 +426,6 @@ body.admin {
   border-radius: var(--admin-radius);
   background: var(--admin-danger-soft);
   color: var(--admin-danger);
-}
-
-.a-login-foot {
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid var(--admin-line);
-  color: var(--admin-ink-soft);
-  font-size: 13px;
 }
 
 /* ==========================================================================

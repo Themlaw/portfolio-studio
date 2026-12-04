@@ -25,8 +25,8 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await p.fill("#email", EMAIL);
   await p.fill("#password", "pas-le-bon");
   await p.click("button[type=submit]");
-  await p.waitForSelector(".a-alert");
-  console.log(w, "erreur :", await p.textContent(".a-alert"));
+  await p.waitForSelector(".tl-banner");
+  console.log(w, "erreur :", await p.textContent(".tl-banner"));
   await p.screenshot({ path: `${OUT}/connexion-erreur-${w}.png`, fullPage: true });
   await p.fill("#password", PASSWORD);
   await p.click("button[type=submit]");

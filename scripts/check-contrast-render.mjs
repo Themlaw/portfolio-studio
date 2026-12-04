@@ -61,10 +61,10 @@ const ADMIN_MODE = process.argv.includes("--admin");
 const ADMIN_GROUPS = [
   ["marque", ".a-brand", 4.5, "scroll"],
   ["navigation", ".tl-nav a", 4.5, "scroll"],
-  ["titres", ".tl-pagehead h1, .a-card h2, .a-empty h2, .a-login-card h1", 4.5, "scroll"],
+  ["titres", ".tl-pagehead h1, .a-card h2, .a-empty h2, .tl-access__title", 4.5, "scroll"],
   ["texte-second", ".tl-pagehead p, .a-card-label, .a-empty p, .muted:not(.mono)", 4.5, "scroll"],
   ["mono", ".mono", 4.5, "scroll"],
-  ["liens", ".a-main a:not(.a-btn), .a-login-foot a", 4.5, "scroll"],
+  ["liens", ".a-main a:not(.a-btn), .tl-access__foot a", 4.5, "scroll"],
   ["boutons", ".a-btn", 4.5, "scroll"],
   ["badge", ".a-badge", 4.5, "scroll"],
   ["tableaux", ".a-table th, .a-table td, .a-dl dt, .a-dl dd", 4.5, "scroll"],

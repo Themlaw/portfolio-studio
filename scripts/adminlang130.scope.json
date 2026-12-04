@@ -37,6 +37,13 @@
       "Lisibilité :": "module pur testé par node (test-chrome24) : repli français de readabilityText ; l'affichage passe par useReadability (editMenusReadability)",
       "il faut au moins": "module pur testé par node (test-chrome24) : repli français de ratioTip ; l'affichage passe par useReadability (editMenusReadability)"
     },
+    "src/app/admin/error.tsx": {
+      "Administration du portfolio": "dernier filet de l'admin (error.tsx à la racine) : autonome par conception, textes FR / EN en dur selon <html lang>, sans catalogue",
+      "L'administration ne répond pas": "dernier filet de l'admin (error.tsx à la racine) : autonome par conception, textes FR / EN en dur selon <html lang>, sans catalogue",
+      "Même la coquille": "dernier filet de l'admin (error.tsx à la racine) : autonome par conception, textes FR / EN en dur selon <html lang>, sans catalogue",
+      "Copié": "dernier filet de l'admin (error.tsx à la racine) : autonome par conception, textes FR / EN en dur selon <html lang>, sans catalogue",
+      "Réessayer": "dernier filet de l'admin (error.tsx à la racine) : autonome par conception, textes FR / EN en dur selon <html lang>, sans catalogue"
+    },
     "src/components/admin/UploadQueue.tsx": {
       "hors de UploadQueueProvider": "erreur de développeur levée par throw, jamais affichée à l'utilisateur"
     },

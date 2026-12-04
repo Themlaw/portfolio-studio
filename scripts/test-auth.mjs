@@ -666,7 +666,7 @@ r = await http("/admin/connexion?error=%3Cscript%3Ealert(1)%3C%2Fscript%3E&error
 const rendered = (await r.text()).replace(/<script\b[\s\S]*?<\/script>/g, "");
 ok(
   "A2g code d'erreur inconnu → message générique, aucun reflet dans le rendu",
-  /<p class="a-alert">La connexion a échoué\. Réessaie, ou utilise l(&#x27;|')autre méthode\.<\/p>/.test(rendered) &&
+  /<b>La connexion a échoué\. Réessaie, ou utilise l(&#x27;|')autre méthode\.<\/b>/.test(rendered) &&
     !rendered.includes("PIRATE") &&
     !rendered.includes("alert(1)"),
 );

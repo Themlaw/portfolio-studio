@@ -1,0 +1,48 @@
+/*
+ * Accès et système (lot R2) : plateau et carte de la connexion, page 403, erreur totale hors coquille.
+ * Mise en page des planches 10-Connexion, 11-Erreurs-403 et 11-Erreurs-etats (« Erreur totale »). Jetons TL seulement.
+ */
+
+.tl-access { display: grid; place-items: center; min-height: 100vh; min-height: 100dvh; padding: var(--space-8) var(--space-4); background: var(--surface-2); }
+.tl-access .tl-panel { width: 100%; max-width: 26rem; margin-inline: auto; box-shadow: var(--shadow-2); }
+.tl-access__punch { padding: var(--space-4) 0 0; }
+.tl-access__body { display: grid; gap: var(--space-4); padding: var(--space-5); }
+.tl-access__body .tl-brand { padding: 0; }
+.tl-access__title { font-size: var(--step-2); line-height: var(--leading-tight); }
+.tl-access__intro { margin-top: var(--space-1); }
+.tl-access__body p { margin: 0; }
+.tl-access__body p.tl-access__intro { margin-top: var(--space-1); }
+.tl-access__form { display: grid; gap: var(--space-4); }
+.tl-access__form .tl-field { margin: 0; }
+.tl-access__sep { display: flex; align-items: center; gap: var(--space-3); color: var(--text-2); }
+.tl-access__sep::before, .tl-access__sep::after { content: ""; flex: 1; height: 1px; background: var(--border-strong); }
+
+/* Zone d'alerte : toujours présente (annoncée aux lecteurs d'écran), sans hauteur quand elle est vide. */
+.tl-access__alert:empty { display: none; }
+
+/* Mot de passe : champ + bouton œil dans le champ. */
+.tl-access__pw { position: relative; display: flex; align-items: center; }
+.tl-access__pw .tl-input { padding-right: calc(var(--control-h) + var(--space-1)); }
+.tl-access__eye { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
+
+/* Erreur totale (global) : page nue centrée, sans dépendre des catalogues. */
+.tl-access__code { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.tl-access__foot a { text-decoration: underline; text-underline-offset: 0.2em; }
+
+/* Titres qui reçoivent le focus à l'ouverture d'une page d'erreur (lecteurs d'écran) : pas d'anneau pour un focus donné par le script. */
+.tl-empty__title[tabindex="-1"]:focus, .tl-panel__title[tabindex="-1"]:focus, .tl-access__title[tabindex="-1"]:focus { outline: none; }
+
+/* Bandeau de réseau (OfflineBanner) : posé en tête de la zone de contenu, dans `tl-page`, il garde un cadre et un espace sous lui. */
+.tl-page > .tl-banner--bar { border-width: 1px; border-radius: var(--radius-sm); margin-bottom: var(--space-4); }
+
+/* Squelette générique (loading.tsx) : dimensions de la planche 11-Erreurs-chargement, qui les donnait en ligne. */
+.tl-skel--hero { height: 2rem; width: 14rem; max-width: 100%; }
+.tl-skel--intro { margin-top: var(--space-3); width: 28rem; max-width: 100%; }
+.tl-skel--toolbar { height: var(--control-h); width: 20rem; max-width: 100%; }
+.tl-pageskel > .tl-loading { margin-bottom: var(--space-4); }
+.tl-pageskel > .tl-row { margin-bottom: var(--space-5); }
+.tl-pageskel .tl-grid > .tl-stack { gap: var(--space-2); }
+@media (max-width: 56rem) {
+  .tl-skel--intro { width: 100%; }
+  .tl-pageskel .tl-pagehead__actions { display: none; }
+}

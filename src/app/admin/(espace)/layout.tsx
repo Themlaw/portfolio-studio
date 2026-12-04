@@ -1,4 +1,5 @@
 import AdminShell from "@/components/admin/AdminShell";
+import OfflineBanner from "@/components/admin/OfflineBanner";
 import { requireAdmin } from "@/lib/auth/guard";
 import { countUnreadMessages, getSettingsForAdmin } from "@/lib/admin";
 import { siteNameFor } from "@/lib/site-schema";
@@ -9,6 +10,7 @@ export default async function AdminSpaceLayout({ children }: { children: React.R
   const settings = getSettingsForAdmin();
   return (
     <AdminShell siteName={siteNameFor(settings.site.name, "fr") || "Portfolio"} userEmail={session.user.email} unreadMessages={countUnreadMessages()}>
+      <OfflineBanner />
       {children}
     </AdminShell>
   );

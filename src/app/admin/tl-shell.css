@@ -24,8 +24,9 @@
   .tl-topbar { position: sticky; top: 0; z-index: var(--z-sticky); }
   .tl-topbar__title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tl-tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-menu); padding-bottom: env(safe-area-inset-bottom); }
-  .tl-pagehead { flex-direction: column; align-items: stretch; margin-bottom: var(--space-5); }
-  .tl-pagehead__actions .tl-btn { flex: 1; }
+  /* Préfixé par .tl-main : sans cela, `.tl-pagehead { align-items: flex-end }` de tl.css (chargé après) l'emporte et colle un titre court à droite (lot R2). */
+  .tl-main .tl-pagehead { flex-direction: column; align-items: stretch; margin-bottom: var(--space-5); }
+  .tl-main .tl-pagehead__actions .tl-btn { flex: 1; }
   .tl-btn, .tl-btn--sm, .tl-iconbtn { min-height: var(--touch); }
   .tl-iconbtn { width: var(--touch); }
   .tl-input, .tl-select, .tl-textarea { font-size: 1rem; min-height: var(--touch); }

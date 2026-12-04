@@ -34,6 +34,7 @@ import { PASS_COOKIE, makePass, passFromCookieHeader, passIsFresh, passCookieOpt
 import { readProtection } from "./lib/protection/store";
 import { routing } from "./i18n/routing";
 import { adminGateAllows, isAdminRequest } from "./lib/auth/guard";
+import { loginUrl, retourFromRequest } from "./lib/auth/retour";
 import { isDevMode } from "./lib/dev-mode";
 import { readRedirectConfig, redirectionFor } from "./lib/domain";
 import { NOT_FOUND_SLUG, publishedSlugExists, redirectedSlug } from "./lib/pages-index";
@@ -222,7 +223,11 @@ async function adminGate(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
   // Cookie absent : redirection sans requête en base ; cookie présent : session vérifiée en base (un cookie inventé ne suffit pas).
   if (pathname !== ADMIN_LOGIN && (!getSessionCookie(request) || !(await adminGateAllows(request.headers)))) {
-    return NextResponse.redirect(new URL(ADMIN_LOGIN, request.url));
+    // Retour à la page demandée (B19) : seulement pour une navigation (GET/HEAD), chemin validé par retourFromRequest. Un cookie
+    // présent mais refusé = session expirée (ou révoquée) : la connexion l'annonce (`expiree`).
+    const navigation = request.method === "GET" || request.method === "HEAD";
+    const retour = navigation ? retourFromRequest(pathname, request.nextUrl.search) : null;
+    return NextResponse.redirect(new URL(loginUrl(retour, Boolean(getSessionCookie(request))), request.url));
   }
   if (foreignDeepLink(request)) {
     const away = NextResponse.redirect(new URL("/admin", request.url));
@@ -234,6 +239,8 @@ async function adminGate(request: NextRequest): Promise<NextResponse> {
   const csp = adminCsp(nonce);
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
+  // Page demandée, pour requireAdmin (retour après connexion) ; `set` écrase tout `x-admin-path` envoyé par le client.
+  requestHeaders.set("x-admin-path", request.nextUrl.pathname + request.nextUrl.search);
   requestHeaders.set("Content-Security-Policy", csp);
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", csp);
