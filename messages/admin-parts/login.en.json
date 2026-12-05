@@ -24,5 +24,13 @@
   "password": "Password",
   "signingIn": "Signing in…",
   "signIn": "Sign in",
-  "noMethod": "No sign-in method is set up."
+  "noMethod": "No sign-in method is set up.",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "sessionExpired": "Your session has expired.",
+  "sessionExpiredBack": "Sign in again: you'll go back to “{page}”.",
+  "sessionExpiredPlain": "Sign in again to continue.",
+  "sessionExpiredAnyPage": "Sign in again: you'll go back to the page you asked for.",
+  "tagline": "Portfolio administration",
+  "skip": "Skip to content"
 }

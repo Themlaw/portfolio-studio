@@ -22,8 +22,24 @@ import path from "node:path";
 
 import { chromium } from "playwright";
 
+import Database from "better-sqlite3";
+
+import { publishBlocks } from "./lib/page-draft.mjs";
 import { pageIdOf, placeBoard, projectSlugOf, removeBoard } from "./lib/page-board.mjs";
-import { createProjectUi } from "./lib/projet111.mjs";
+import { leavePreview } from "./lib/apercu.mjs";
+import { openFirstMediaDetail, purgeTrashedMedia } from "./lib/mediatheque.mjs";
+import { createProjectUi, deleteProjectsByTitle, purgeTrashedProjects } from "./lib/projet111.mjs";
+
+/** Lecture directe de la base de dev (comme les aides page-board et page-draft). */
+const dbRows = (sql, ...args) => {
+  const db = new Database(path.join(process.env.DATA_DIR ?? "data", "portfolio.db"), { readonly: true });
+  try {
+    return db.prepare(sql).all(...args);
+  } finally {
+    db.close();
+  }
+};
+const mediaIdOf = (name) => dbRows("select id from media where original_name = ? and deleted_at is null order by id desc", name)[0]?.id;
 
 const BASE = process.env.BASE ?? "http://localhost:3001";
 const EMAIL = process.env.ADMIN_EMAIL;
@@ -50,10 +66,11 @@ const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("dialog", (d) => d.accept());
-const toast = (text) => page.locator(".a-toast", { hasText: text }).first().waitFor({ timeout: 30000 });
+page.addLocatorHandler(page.getByRole("button", { name: "Quitter sans enregistrer", exact: true }), (b) => b.click()); // fenêtre « Quitter sans enregistrer ? » de l'admin
+const toast = (text) => page.locator(".tl-toast", { hasText: text }).first().waitFor({ timeout: 30000 });
 
 let videoProjectId = null;
-let animationPageId = null;
+let reelPageId = null;
 
 try {
   await page.goto(`${BASE}/admin/connexion`, { waitUntil: "networkidle" });
@@ -63,7 +80,7 @@ try {
   await page.waitForURL(`${BASE}/admin`);
 
   // ---- Planche : une boucle et une vidéo longue --------------------------------------
-  await page.goto(`${BASE}/admin/pages#projets`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/admin/projets`, { waitUntil: "networkidle" });
   await createProjectUi(page, "Vidéos e2e");
   ok("E0 projet créé", /\/admin\/projets\/\d+$/.test(page.url()));
   videoProjectId = Number(page.url().split("/").pop());
@@ -88,16 +105,24 @@ try {
   ok("E2 vignettes : durée et « boucle » pour l'animation courte", badges.some((t) => /0:04.*boucle/.test(t)) && badges.some((t) => /0:30/.test(t)), badges.join(" | "));
 
   // ---- Côté public -----------------------------------------------------------------------
+  await leavePreview(page, BASE); // l'éditeur a mis ce navigateur en vue brouillon : on regarde le site comme un visiteur
   await page.goto(`${BASE}/fr/personnages`, { waitUntil: "networkidle" });
   const strip = page.locator("section", { has: page.getByRole("heading", { name: "Vidéos e2e" }) }).first();
   await strip.scrollIntoViewIfNeeded();
   const loop = strip.locator(".strip-rail video").first();
   await page.waitForTimeout(1500);
   const loopState = await loop.evaluate((v) => ({ muted: v.muted, loop: v.loop, paused: v.paused, t: v.currentTime }));
-  ok("E3 boucle : muette, en boucle, jouée quand elle est visible", loopState.muted && loopState.loop && !loopState.paused && loopState.t > 0, JSON.stringify(loopState));
+  // Lot 62 / 116 : une boucle ne démarre jamais toute seule (image d'attente) ; un clic sur le cadre la lance.
+  ok("E3 boucle : muette, en boucle, à l'arrêt sur son image d'attente tant qu'on n'a pas cliqué", loopState.muted && loopState.loop && loopState.paused && loopState.t === 0, JSON.stringify(loopState));
+  const waitingLabel = await strip.locator(".strip-rail [data-loop] > button").first().getAttribute("aria-label");
+  await strip.locator(".strip-rail [data-loop] > button").first().click();
+  await page.waitForFunction(() => {
+    const v = document.querySelector(".strip-rail [data-loop] video");
+    return v && !v.paused && v.currentTime > 0;
+  }, null, { timeout: 20000 });
   // Lot 36 : le cadre entier est le bouton pause / lecture (nommé), la vidéo elle-même est décorative.
   const loopLabel = await strip.locator(".strip-rail [data-loop] > button").first().getAttribute("aria-label");
-  ok("E3a le cadre de la boucle est un bouton nommé (pause / lecture)", /en pause/.test(loopLabel ?? "") && (await loop.getAttribute("aria-hidden")) === "true", String(loopLabel));
+  ok("E3a le cadre de la boucle est un bouton nommé (lecture avant le clic, pause après)", /Lire l'animation/.test(waitingLabel ?? "") && /en pause/.test(loopLabel ?? "") && (await loop.getAttribute("aria-hidden")) === "true", `${waitingLabel} → ${loopLabel}`);
   ok("E3c en-tête de planche sans séparateur orphelin (contexte vide)", /^\s*2026\s*$/.test(await strip.locator("header p").first().innerText()), await strip.locator("header p").first().innerText());
   await page.screenshot({ path: `${SHOTS}/planche-contexte-vide-1440.png` });
   // Pause au clavier (WCAG 2.2.2) : le bouton apparaît au focus.
@@ -112,7 +137,7 @@ try {
   await strip.getByRole("button", { name: "Lire l'animation" }).click();
   const badge = await strip.locator(".strip-duration").first().innerText();
   ok("E4 vidéo longue : poster et badge de durée dans la planche", /0:30/.test(badge), badge);
-  await strip.locator(".strip-rail > button.strip-frame").first().click();
+  await strip.locator(".strip-rail button.strip-frame[data-video-mode=player]").first().click();
   const lbVideo = page.locator('[data-testid="video-viewer"] video');
   await lbVideo.waitFor();
   const sources = await lbVideo.locator("source").evaluateAll((els) => els.map((e) => ({ src: e.getAttribute("src"), media: e.getAttribute("media") })));
@@ -137,91 +162,87 @@ try {
   // ---- Demoreel hébergée dans le bloc vidéo de la page Animation ---------------------------
   await page.goto(`${BASE}/admin/medias`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Vidéos", exact: true }).click();
-  const shown = await page.locator(".a-media-tile .a-media-name").allInnerTexts();
-  const images = await page.locator(".a-media-tile", { hasText: /\.(svg|png|jpg|webp)$/ }).count();
+  const shown = await page.locator(".ml-thumb .tl-thumb__name").allInnerTexts();
+  const images = await page.locator("figure.ml-thumb", { hasText: /\.(svg|png|jpg|webp)$/ }).locator("[data-testid=media-tile]").count();
   ok("E7 médiathèque : filtre Vidéos (les deux vidéos, aucune image)", shown.filter((n) => n.startsWith("e2e-")).length === 2 && images === 0, shown.join(", "));
-  await page.locator(".a-media-tile", { hasText: "e2e-longue.mp4" }).click();
-  await page.locator(".a-sidepanel").getByLabel("Description de l'image (pour les personnes malvoyantes et Google)", { exact: true }).fill("Demoreel e2e");
-  await page.locator(".a-sidepanel").getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await page.locator("figure.ml-thumb", { hasText: "e2e-longue.mp4" }).locator("[data-testid=media-tile]").click();
+  await page.locator("[data-testid=media-detail]").getByLabel("Description de l'image (pour les personnes malvoyantes et Google)", { exact: true }).fill("Demoreel e2e");
+  await page.locator("[data-testid=media-detail]").getByRole("button", { name: "Enregistrer", exact: true }).click();
   await toast("Description enregistrée");
-  ok("E8 détail : lecteur vidéo dans le panneau", await page.locator(".a-sidepanel video[controls]").isVisible());
+  ok("E8 détail : lecteur vidéo dans le panneau", await page.locator("[data-testid=media-detail] video[controls]").isVisible());
 
-  await page.goto(`${BASE}/admin/pages`, { waitUntil: "networkidle" });
-  // « Modifier » ouvre l'éditeur visuel (v0.12) : le formulaire de la page est « Formulaire ».
-  await page.locator("tr", { hasText: "Animation" }).getByRole("link", { name: "Formulaire" }).click();
-  await page.waitForURL(/\/admin\/pages\/\d+$/);
-  animationPageId = Number(page.url().split("/").pop());
-  // v0.13 : une « Vidéo » (présentation « Grande ») ajoutée à la page, avec la vidéo hébergée.
-  await page.getByRole("button", { name: "+ Ajouter un bloc" }).click();
-  await page.locator("dialog[open] label.a-block-type", { hasText: /^Vidéo/ }).first().click();
-  await page.locator("dialog[open]").getByRole("button", { name: "Ajouter ce bloc" }).click();
-  const videoBlock = page.locator("article.a-block").last();
-  await videoBlock.getByRole("button", { name: "Choisir une vidéo" }).click();
-  await page.locator("dialog[open] .a-media-tile", { hasText: "e2e-longue.mp4" }).click();
-  await videoBlock.locator("select").filter({ has: page.locator('option[value="feature"]') }).selectOption("feature");
-  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
-  await toast("Enregistré");
+  // Demoreel hébergée : une Grille d'une case « Vidéo » (Lecteur, présentation « Grande ») posée par l'éditeur, comme l'artiste. L'ancien
+  // bloc « Vidéos » (reelMediaId) n'est plus publiable (« Vidéos (ancien) » n'existe plus) ; le formulaire de la page n'a plus de
+  // « + Ajouter un bloc » depuis le lot 23 : on écrit le brouillon puis on publie par l'éditeur (aide page-draft). Page « À propos » :
+  // celle de la collection Animation porte des planches de projets disparus qui empêchent toute publication dans les données de dev.
+  reelPageId = pageIdOf("a-propos");
+  const longId = mediaIdOf("e2e-longue.mp4");
+  const reelBlocks = () => dbRows("select props from blocks where page_id = ? and type = 'grid'", reelPageId).filter((r) => JSON.stringify(JSON.parse(r.props).children ?? []).includes(`"mediaId":${longId}`)).length;
+  ok(
+    "E8b bloc Vidéo (Lecteur, demoreel hébergée) posé sur la page « À propos » par l'éditeur",
+    await publishBlocks(
+      page,
+      BASE,
+      reelPageId,
+      (blocks) => [...blocks, { uid: `vd${Date.now().toString(36)}`.slice(0, 32), type: "grid", props: { layout: "1", gap: "normal", align: "stretch", ratio: "auto", top: "none", children: [{ uid: "vd-reel", type: "video-single", props: { mediaId: longId, variant: "feature", mode: "player" } }] } }],
+      () => reelBlocks() === 1,
+    ),
+  );
 
+  await leavePreview(page, BASE); // l'éditeur vient de remettre ce navigateur en vue brouillon
   const ranges = [];
   page.on("response", (r) => {
     if (/\/media\/vid\/.*\.mp4$/.test(r.url())) ranges.push(r.status());
   });
-  await page.goto(`${BASE}/fr/animation`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/fr/a-propos`, { waitUntil: "networkidle" });
   const reelSection = page.locator('section[aria-labelledby^="video-"]', { hasText: "Demoreel e2e" });
-  ok("E9 demoreel : titre et durée viennent du média", (await reelSection.locator("h2").innerText()) === "Demoreel e2e" && (await page.getByText("0:30").count()) > 0);
-  await page.getByRole("button", { name: /Lire Demoreel e2e/ }).click();
-  const reel = reelSection.locator("video");
+  const reelTitle = await reelSection.locator("h2").innerText({ timeout: 20000 }).catch(() => "");
+  ok("E9 demoreel : titre et durée viennent du média", reelTitle === "Demoreel e2e" && (await reelSection.getByText("0:30").count()) > 0, reelTitle || (await page.locator("[data-video-mode=player]").first().evaluate((e) => e.closest("section,figure,div")?.outerHTML.slice(0, 300) ?? "")));
+  await reelSection.locator("[data-video-mode=player]").first().click();
+  const reel = page.locator('[data-testid="video-viewer"] video');
   await reel.waitFor();
   await page.waitForFunction(() => {
-    const v = [...document.querySelectorAll('section[aria-labelledby^="video-"]')].find((x) => x.textContent.includes("Demoreel e2e"))?.querySelector("video");
+    const v = document.querySelector('[data-testid="video-viewer"] video');
     return v && v.readyState >= 2 && !v.paused;
   }, null, { timeout: 20000 });
   await reel.evaluate((v) => {
     v.currentTime = 25;
   });
   await page.waitForFunction(() => {
-    const v = [...document.querySelectorAll('section[aria-labelledby^="video-"]')].find((x) => x.textContent.includes("Demoreel e2e"))?.querySelector("video");
+    const v = document.querySelector('[data-testid="video-viewer"] video');
     return v && v.currentTime >= 25 && v.readyState >= 2;
   }, null, { timeout: 20000 });
   ok(`E10 lecture et avance rapide : réponses partielles 206 (${ranges.join(",")})`, ranges.includes(206), ranges.join(","));
 } catch (e) {
   failures++;
-  console.log("FAIL exception :", e.message.split("\n")[0]);
+  console.log("FAIL exception :", e.message.split("\n").slice(0, 3).join(" | "), "@", /e2e-video\.mjs:\d+/.exec(e.stack ?? "")?.[0] ?? "");
   await page.screenshot({ path: "e2e-echec.png", fullPage: true }).catch(() => {});
 }
 
 // ---- Restauration ---------------------------------------------------------------------------
 try {
-  if (animationPageId) {
-    await page.goto(`${BASE}/admin/pages/${animationPageId}`, { waitUntil: "networkidle" });
-    // La « Vidéo » ajoutée (dernier bloc) est retirée.
-    const last = page.locator("article.a-block").last();
-    if (/Vidéo/.test(await last.getAttribute("aria-label")) && !/Grille/.test(await last.getAttribute("aria-label"))) {
-      await last.getByRole("button", { name: /Supprimer le bloc/ }).click();
-      await page.locator("dialog[open]").getByRole("button", { name: /Supprimer/ }).click();
-      await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
-      await toast("Enregistré");
-    }
+  if (reelPageId) {
+    // La grille « demoreel » de cette suite est retirée par l'éditeur.
+    const mine = (b) => b.type === "grid" && JSON.stringify(b.props?.children ?? []).includes('"uid":"vd-reel"');
+    const left = () => dbRows("select props from blocks where page_id = ? and type = 'grid'", reelPageId).filter((r) => r.props.includes('"uid":"vd-reel"')).length;
+    if (left() > 0) await publishBlocks(page, BASE, reelPageId, (blocks) => blocks.filter((b) => !mine(b)), () => left() === 0);
   }
   if (videoProjectId) await removeBoard(page, BASE, pageIdOf("personnages"), projectSlugOf(videoProjectId));
-  await page.goto(`${BASE}/admin/pages#projets`, { waitUntil: "networkidle" });
-  while (await page.locator(".a-project-card", { hasText: "Vidéos e2e" }).count()) {
-    await page.locator(".a-project-card", { hasText: "Vidéos e2e" }).first().getByRole("button", { name: "Supprimer" }).click();
-    await page.locator("dialog[open]").getByRole("button", { name: "Supprimer le projet" }).click();
-    await toast("supprimé");
-    await page.reload({ waitUntil: "networkidle" });
-  }
+  await deleteProjectsByTitle(page, "Vidéos e2e", toast);
+  await purgeTrashedProjects(page, "Vidéos e2e");
   await page.goto(`${BASE}/admin/medias`, { waitUntil: "networkidle" });
-  await page.getByPlaceholder("Rechercher par nom ou tag…").fill("e2e-");
-  while (await page.locator(".a-media-tile").count()) {
-    await page.locator(".a-media-tile").first().click();
-    await page.locator(".a-sidepanel .a-refs, .a-sidepanel p.muted:text('Nulle part pour l\\'instant.')").first().waitFor();
-    await page.locator(".a-sidepanel").getByRole("button", { name: /^Supprimer (l'image|la vidéo)$/ }).click();
+  await page.getByPlaceholder("Rechercher par nom ou étiquette…").fill("e2e-");
+  while (await page.locator("[data-testid=media-tile]").count()) {
+    // Le rafraîchissement qui suit une suppression peut refermer le volet : on rouvre jusqu'à ce que le détail reste affiché.
+    await openFirstMediaDetail(page);
+    await page.locator("[data-testid=media-detail]").getByRole("button", { name: /^Supprimer (l'image|la vidéo)$/ }).click();
     await page.locator("dialog[open]").getByRole("button", { name: "Supprimer" }).click();
-    await toast("supprimée");
+    await toast("Supprimé ·");
     await page.waitForTimeout(600);
   }
-  ok("E11 médiathèque : vidéos supprimées, état initial restauré", (await page.locator(".a-media-tile").count()) === 0);
+  ok("E11 médiathèque : vidéos supprimées, état initial restauré", (await page.locator("[data-testid=media-tile]").count()) === 0);
+  // Les médias supprimés restent à la corbeille (un renvoi du même fichier les retrouverait, sans conversion) : on les efface pour de bon.
+  await purgeTrashedMedia(page, "e2e-");
 } catch (e) {
   failures++;
   console.log("FAIL restauration :", e.message.split("\n")[0]);

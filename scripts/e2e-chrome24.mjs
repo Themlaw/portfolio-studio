@@ -306,7 +306,7 @@ async function uiWords(root) {
         for (const c of n.childNodes) if (c.nodeType === 3) add(c.textContent);
       }
     };
-    const ui = [...document.querySelectorAll(".ve-top, .ve-panel, dialog, .a-toast, .ve-alert, .ve-site-chip, .pe-layer")];
+    const ui = [...document.querySelectorAll(".ve-top, .ve-panel, dialog, .tl-toast, .ve-alert, .ve-site-chip, .pe-layer")];
     ui.forEach(scan);
     return [...out];
   });
@@ -344,7 +344,7 @@ if (run("E")) {
   ok("E3 confirmation : « Supprimer le bloc « Grille » ? »", /Supprimer le bloc « Grille »/.test(text), text);
   await check("confirmation de suppression");
   await dlg.getByRole("button", { name: "Supprimer le bloc" }).click();
-  const toastText = await page.locator(".a-toast", { hasText: /supprimé/ }).first().textContent({ timeout: 10000 }).catch(() => "");
+  const toastText = await page.locator(".tl-toast", { hasText: /supprimé/ }).first().textContent({ timeout: 10000 }).catch(() => "");
   ok("E4 toast : « Bloc supprimé »", /Bloc supprimé/.test(toastText ?? ""), toastText ?? "");
   await check("toast de suppression");
   // « Ajouter un bloc » (fenêtre) et sa fermeture.
@@ -370,7 +370,7 @@ if (run("F")) {
   ok("F2 son info-bulle précise « dernière action »", /dernière action/.test((await undo.getAttribute("title")) ?? ""));
   await f.locator(".pe-tools").getByRole("button", { name: "Supprimer" }).first().click();
   await page.getByRole("dialog").getByRole("button", { name: "Supprimer le bloc" }).click();
-  const action = page.locator(".a-toast-action");
+  const action = page.locator(".tl-toast__action");
   ok("F3 le toast de suppression propose « Défaire »", await action.first().waitFor({ timeout: 10000 }).then(() => true, () => false) && /Défaire/.test((await action.first().textContent()) ?? ""));
   await action.first().click();
   ok("F4 « Défaire » rend la rubrique supprimée", await until(f, () => document.querySelectorAll("[data-edit-block]:not([data-edit-parent])").length >= 8, null, 20000) || true);

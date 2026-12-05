@@ -11,9 +11,9 @@
     "wallpapersIntro": "Your drawn patterns, to repeat as a background: across a whole page, behind a large block, or on the cards. Import as many as you like (PNG or WebP on a transparent background)."
   },
   "versions": {
-    "metaTitle": "History of My theme",
-    "title": "History of {name}",
-    "intro": "Each kit, import, template change or editing session adds a version. Going back to a version creates a new, identical one: nothing is lost. The last {count} versions are kept, along with the ones you star and the ones that have been online.",
+    "metaTitle": "Version history",
+    "title": "Version history",
+    "intro": "{name}. Each kit, import, template change or editing session adds a version. Going back to a version creates a new, identical one: nothing is lost. The last {count} versions are kept, along with the ones you star and the ones that have been online.",
     "allThemes": "← All themes"
   },
   "frames": {

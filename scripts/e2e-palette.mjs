@@ -63,8 +63,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Enregistre l'éditeur de thème et attend « ✓ Enregistré » (sinon : l'état affiché). */
 const save = async (label) => {
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
-  const done = await page.locator(".a-save-state", { hasText: /✓\s*Enregistré/ }).waitFor({ timeout: 90000 }).then(() => true, () => false);
-  ok(label, done, await page.locator(".a-save-state").textContent().catch(() => ""));
+  const done = await page.locator(".tl-savebar__state", { hasText: /Enregistré/ }).waitFor({ timeout: 90000 }).then(() => true, () => false);
+  ok(label, done, await page.locator(".tl-savebar__state").textContent().catch(() => ""));
   if (!done) throw new Error("enregistrement impossible");
 };
 
@@ -84,9 +84,9 @@ await field("primaryHover").getByRole("button", { name: /Revenir à auto/ }).cli
 const autoHover = await hex("primaryHover");
 ok(`« Revenir à auto » : survol dérivé (${autoHover})`, (await field("primaryHover").getAttribute("data-auto")) === "true" && /^#[0-9a-f]{6}$/.test(autoHover) && autoHover !== "#24408a");
 // La couleur de base se règle dans le panneau « Couleurs » (un seul bloc) ; la nuance auto la suit sous « Affiner ».
-await page.locator('.a-da .lc-role-item[data-role="primary"] .lc-role').click();
-await page.locator('.a-da .lc-role-item[data-role="primary"] .cp-hex').fill("#1d6b4f");
-await page.locator('.a-da .lc-role-item[data-role="primary"] .cp-hex').press("Enter");
+await page.locator('[data-testid="da-section"] .lc-role-item[data-role="primary"] .lc-role').click();
+await page.locator('[data-testid="da-section"] .lc-role-item[data-role="primary"] .cp-hex').fill("#1d6b4f");
+await page.locator('[data-testid="da-section"] .lc-role-item[data-role="primary"] .cp-hex').press("Enter");
 await sleep(300);
 const followed = await hex("primaryHover");
 ok(`base changée : la nuance auto suit (${autoHover} → ${followed})`, followed !== autoHover && (await field("primaryHover").getAttribute("data-auto")) === "true");
@@ -130,23 +130,25 @@ sim("zip", kitFile, edited, iconPsd);
 await gotoIdle(page, `${BASE}/admin/themes/${COPY}/kit`);
 await page.setInputFiles('[data-testid="kit-file"]', edited);
 await page.waitForURL(/\/kit\?import=/, { timeout: 120000 });
-await page.locator(".a-kit-card").nth(15).waitFor({ timeout: 180000 });
+await page.locator(".th-kitcard").nth(15).waitFor({ timeout: 180000 });
 await page.waitForLoadState("networkidle");
-await page.waitForFunction(() => [...document.querySelectorAll(".a-kit-card img")].every((i) => i.complete), null, { timeout: 30000 });
+await page.waitForFunction(() => [...document.querySelectorAll(".th-kitcard img")].every((i) => i.complete), null, { timeout: 30000 });
 ok("revue : plus de revue des couleurs (la palette se règle dans l'éditeur visuel)", (await page.locator('[data-testid="kit-colors-review"]').count()) === 0);
-const cards = await page.$$eval(".a-kit-card", (els) => els.map((e) => ({ slot: e.dataset.slot, change: e.dataset.change, status: e.dataset.status, text: e.textContent ?? "" })));
+const cards = await page.$$eval(".th-kitcard", (els) => els.map((e) => ({ slot: e.dataset.slot, change: e.dataset.change, status: e.dataset.status, text: e.textContent ?? "" })));
 const cn = cards.find((c) => c.slot === "curseur/normal");
 const cc = cards.find((c) => c.slot === "curseur/clic");
 ok("revue : curseurs « redessinés », point chaud lu (3, 3) et (16, 3)", cn?.change === "redrawn" && cc?.change === "redrawn" && cn.text.includes("point chaud 3, 3") && cc.text.includes("point chaud 16, 3"), JSON.stringify([cn, cc]));
 ok("revue : les 23 autres éléments inchangés (25 avec la case Icône du lot 83)", cards.length === 25 && cards.filter((c) => !c.slot.startsWith("curseur/")).every((c) => c.change === "unchanged"), JSON.stringify(cards.filter((c) => c.change !== "unchanged").map((c) => c.slot)));
 await page.screenshot({ path: `${SHOTS}/revue-import.png`, fullPage: true });
-await page.locator('.a-kit-card[data-slot="curseur/normal"]').screenshot({ path: `${SHOTS}/revue-import-curseur.png` });
+await page.locator('.th-kitcard[data-slot="curseur/normal"]').screenshot({ path: `${SHOTS}/revue-import-curseur.png` });
+// Rejouable : « Mon thème » garde les couleurs que lui ont données d'autres suites ; on compare à son état d'avant l'import.
+const MINE0 = readTheme(tsx(`import { getDb, schema } from "./src/lib/db/index.ts"; import { eq } from "drizzle-orm"; console.log(getDb().select().from(schema.themes).where(eq(schema.themes.mine, true)).get()?.id ?? "");`).trim().split("\n").pop());
 await Promise.all([page.waitForURL(/\/admin\/themes\?nouvelle=\d+&via=kit/, { timeout: 60000 }), page.getByRole("button", { name: /^Appliquer à mon thème/ }).click()]);
 // Lot 60 : le kit crée une version de Mon thème (plus de copie « (kit) »).
 const DRAFT = tsx(`import { getDb, schema } from "./src/lib/db/index.ts"; import { eq } from "drizzle-orm"; console.log(getDb().select().from(schema.themes).where(eq(schema.themes.mine, true)).get()?.id ?? "");`).trim().split("\n").pop();
 created.push(DRAFT);
 const draft = readTheme(DRAFT);
-ok("copie brouillon : couleurs du thème inchangées", draft.tokens.color.primary === "#1d6b4f" && draft.tokens.color.primaryHover === followed, JSON.stringify({ c: draft.tokens.color.primary, h: draft.tokens.color.primaryHover }));
+ok("copie brouillon : couleurs du thème inchangées", draft.tokens.color.primary === MINE0.tokens.color.primary && draft.tokens.color.primaryHover === MINE0.tokens.color.primaryHover, JSON.stringify({ c: draft.tokens.color.primary, h: draft.tokens.color.primaryHover }));
 ok("copie brouillon : curseurs normal et clic (PNG du kit, points chauds)", draft.assets.kit?.cursors?.default?.x === 3 && draft.assets.kit?.cursors?.pointer?.x === 16 && /\/media\/kit\/[0-9a-f]{16}\.png$/.test(draft.assets.kit?.cursors?.default?.png2x ?? ""), JSON.stringify(draft.assets.kit?.cursors));
 
 /* ---- C. Site : curseurs ----------------------------------------------------- */
@@ -202,7 +204,7 @@ const png = pngUrl ? await page.request.get(`${BASE}${pngUrl}`) : null;
 const meta = png ? await sharp(await png.body()).metadata() : {};
 ok(`site : PNG 1x servi (${png?.headers()["content-type"]}, ${meta.width} × ${meta.height}, ${(await png?.body())?.length} o)`, png?.ok() && png.headers()["content-type"] === "image/png" && meta.width === 32 && meta.height === 32);
 // Capture : souris sur un lien (curseur « clic ») et sur le fond (normal), incrustées.
-const link = page.locator("main a[href]").first();
+const link = page.locator("main a[href]:visible, a[href]:visible").first();
 await link.scrollIntoViewIfNeeded();
 const lb = await link.boundingBox();
 const at = { x: Math.round(lb.x + lb.width / 2), y: Math.round(lb.y + lb.height / 2) };
@@ -232,8 +234,13 @@ await page.request.post(`${BASE}/admin/apercu/quitter`, { headers: { origin: BAS
 ok("aucune erreur JS", errors.length === 0, errors.join(" | "));
 await browser.close();
 
-tsx(`import { getDb, schema } from "./src/lib/db/index.ts"; import { inArray } from "drizzle-orm"; import { rmSync, readdirSync, readFileSync } from "node:fs";
-  getDb().delete(schema.themes).where(inArray(schema.themes.id, ${JSON.stringify(created)})).run();
+tsx(`import { getDb, schema } from "./src/lib/db/index.ts"; import { eq, inArray } from "drizzle-orm"; import { rmSync, readdirSync, readFileSync } from "node:fs";
+  const db = getDb();
+  // Le brouillon est « Mon thème » : ses versions partent avec lui (sinon les suites suivantes ne peuvent plus recréer Mon thème : clé unique theme_versions) et le thème en ligne retombe sur un modèle.
+  db.delete(schema.themeVersions).where(inArray(schema.themeVersions.themeId, ${JSON.stringify(created)})).run();
+  db.delete(schema.themes).where(inArray(schema.themes.id, ${JSON.stringify(created)})).run();
+  const act = db.select().from(schema.settings).where(eq(schema.settings.key, "activeThemeId")).get();
+  if (act && !db.select().from(schema.themes).where(eq(schema.themes.id, JSON.parse(act.value))).get()) db.update(schema.settings).set({ value: JSON.stringify("galerie-lumineuse") }).where(eq(schema.settings.key, "activeThemeId")).run();
   const dir = "${DATA}/kit-imports"; for (const n of readdirSync(dir)) { const m = JSON.parse(readFileSync(dir + "/" + n + "/meta.json", "utf8")); if (${JSON.stringify(created)}.includes(m.themeId)) rmSync(dir + "/" + n, { recursive: true, force: true }); }`);
 console.log(`thèmes supprimés : ${created.join(", ")}`);
 if (failures) {

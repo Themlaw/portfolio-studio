@@ -7,7 +7,7 @@
  *  AL  Description des images : champ visible dans la médiathèque et au choix ; avertissement NON bloquant à la publication
  *      (liste, lien) ; bouton « Agrandir l'image » annoncé avec la description ou le titre, jamais la date.
  *  TR  Page non traduite : pastille dans la liste des pages et avertissement à la publication.
- *  MS  Messages : pastille du menu, carte du tableau de bord, ligne « Les messages arrivent ici », retour à zéro après la visite.
+ *  MS  Messages : pastille du menu, carte du tableau de bord, ligne « Les messages arrivent ici », lu par message, « Tout marquer comme lu », retour à zéro.
  * Usage : ADMIN_EMAIL=… ADMIN_PASSWORD=… DATA_DIR=… BASE=… [ONLY=PT,SM] [SHOTS=dossier] node scripts/e2e-partage52.mjs
  */
 import { mkdirSync } from "node:fs";
@@ -19,6 +19,7 @@ import { chromium } from "playwright";
 import sharp from "sharp";
 
 import { publishBlocks } from "./lib/page-draft.mjs";
+import { resetSeedPages } from "./lib/seed-pages.mjs";
 import { login, pageIdOf } from "./lib/medias-setup.mjs";
 
 const BASE = process.env.BASE ?? "http://localhost:3650";
@@ -56,6 +57,23 @@ const section = async (name, fn) => {
   }
 };
 
+// Rejouable : pages du jeu de départ (les autres suites réécrivent leurs textes et composants) et nom du site d'origine
+// (le titre de l'accueil, « Camille Roussel — … », doit commencer par le nom du site).
+resetSeedPages(DATA);
+{
+  const d = new Database(DB);
+  d.pragma("busy_timeout = 5000");
+  // Mises en page des projets du jeu de départ : d'autres suites y posent des images légendées sans description (AL7 les lirait).
+  d.prepare("update projects set layout = ?, draft_layout = null, draft_layout_page_id = null where id <= 5").run('[{"uid":"strip","type":"strip","props":{}}]');
+  const row = d.prepare("select value from settings where key = 'site'").get();
+  if (row) {
+    const v = JSON.parse(row.value);
+    v.name = { fr: "Camille Roussel", en: "Camille Studio" };
+    d.prepare("update settings set value = ? where key = 'site'").run(JSON.stringify(v));
+  }
+  d.close();
+}
+
 const browser = await chromium.launch({ args: ["--disable-gpu", "--renderer-process-limit=2", "--disable-extensions", "--js-flags=--max-old-space-size=256"] });
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const page = await ctx.newPage();
@@ -64,6 +82,8 @@ page.setDefaultNavigationTimeout(180000);
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 await login(page, BASE);
+// Une publication vide le cache public : il relit ainsi le nom du site et les pages remis en état.
+for (const id of [1, 2, 5]) await publishBlocks(page, BASE, id, (b) => b, () => sql((db) => db.prepare("select draft from pages where id = ?").get(id))?.draft === null);
 
 /** Corps HTML d'une page publique (sans cookie : comme un robot de réseau social). */
 async function html(url) {
@@ -87,7 +107,9 @@ async function upload(name, buffer) {
   if (!body.ok) throw new Error(`envoi refusé : ${JSON.stringify(body)}`);
   return body.media.id;
 }
-const png = (w, h, rgb) => sharp({ create: { width: w, height: h, channels: 3, background: rgb } }).png().toBuffer();
+// Une teinte propre à chaque exécution : le même fichier renvoyé est dédoublonné vers la ligne d'un passage précédent (autre nom).
+const TEINTE = Date.now() % 40;
+const png = (w, h, rgb) => sharp({ create: { width: w, height: h, channels: 3, background: { ...rgb, g: Math.min(255, rgb.g + TEINTE) } } }).png().toBuffer();
 const mediaReady = async (id) => {
   for (const end = Date.now() + 120000; Date.now() < end; await sleep(500)) {
     if (sql((db) => db.prepare("select status from media where id = ?").get(id))?.status === "ready") return true;
@@ -132,18 +154,21 @@ if (run("PT") || run("SM")) await section("PT", async () => {
   iconId = await upload(ICON_NAME, await png(600, 600, { r: 30, g: 120, b: 220 }));
   ok("PT2 images de test prêtes", (await mediaReady(shareId)) && (await mediaReady(iconId)));
 
-  await page.goto(`${BASE}/admin/reglages`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/admin/reglages?section=partage`, { waitUntil: "networkidle" });
   const form = page.getByTestId("seo-form");
   await form.waitFor();
-  ok("PT2 section « Partage et moteurs de recherche » dans les réglages", await form.getByRole("heading", { name: "Partage et moteurs de recherche" }).isVisible());
+  ok("PT2 section « Partage et référencement » dans les réglages", await page.getByRole("heading", { name: "Partage et référencement", level: 2 }).isVisible());
   await form.getByRole("textbox", { name: "Description du site" }).fill("Illustratrice et character designer : projets, décors et animation.");
   await pickImage(form, 0, SHARE_NAME);
   ok("PT2 l'aperçu du lien partagé montre l'image choisie", (await form.getByTestId("share-preview").locator("img").count()) === 1);
   await form.getByRole("button", { name: "Enregistrer" }).click();
   await saved(form);
   await sleep(800);
-  // Icône de l'onglet (lot 83) : section à part, son propre enregistrement ; « Une de mes images ».
-  const favSetting = page.locator("[data-testid=favicon-setting][data-scope=reglages]");
+  // Icône de l'onglet (lot 83) : dans Réglages, un résumé et le lien « Modifier l'icône » ; le réglage est dans l'étape « Logo » du thème.
+  ok("PT2 résumé de l'icône et lien vers l'étape Logo", /etape=logo/.test((await page.getByTestId("seo-icon-edit").getAttribute("href")) ?? ""));
+  await page.getByTestId("seo-icon-edit").click();
+  await page.waitForURL(/etape=logo/);
+  const favSetting = page.locator("[data-testid=favicon-setting][data-scope=guide]");
   await favSetting.getByTestId("fav-mode-image").check();
   await pickImage(favSetting, 0, ICON_NAME);
   await favSetting.getByTestId("fav-save").click();
@@ -210,14 +235,18 @@ if (run("SM")) await section("SM", async () => {
   // Une page dépubliée disparaît du plan.
   const id = sql((db) => db.prepare("select id from pages where json_extract(slug,'$.fr') = 'animation'").get())?.id;
   await page.goto(`${BASE}/admin/pages`, { waitUntil: "networkidle" });
-  const row = page.locator("tr", { hasText: "/animation" }).first();
-  await row.getByRole("button", { name: /Retirer du site|Dépublier/ }).click();
-  const confirm = page.getByRole("dialog");
-  if (await confirm.count()) await confirm.getByRole("button", { name: /Retirer du site|Dépublier|Confirmer/ }).click();
+  const row = page.locator("[data-testid=page-row]", { hasText: "/animation" }).first();
+  // Table lumineuse : la mise en ligne est une entrée du menu « … » de la ligne.
+  const rowAction = async (name) => {
+    await row.getByRole("button", { name: /^Plus d'actions pour / }).click();
+    await page.getByRole("menuitem", { name }).click();
+  };
+  await rowAction(/Retirer du site|Dépublier/);
   await sleep(1500);
   const sm2 = await html("/sitemap.xml");
   ok("SM2 une page dépubliée n'est plus dans le plan du site", !/\/fr\/animation</.test(sm2.text), `id ${id}`);
-  await row.getByRole("button", { name: /Mettre en ligne|Publier/ }).click();
+  await row.getByText("En ligne", { exact: true }).waitFor({ state: "detached" }); // la liste se rafraîchit après l'action
+  await rowAction(/Mettre en ligne|Publier/);
   await sleep(1200);
   const sm3 = await html("/sitemap.xml");
   ok("SM2 republiée, elle y revient", /\/fr\/animation</.test(sm3.text));
@@ -227,8 +256,10 @@ if (run("SM")) await section("SM", async () => {
 
 /* ---------------------------------------------------------------- AL */
 if (run("AL") || run("TR")) await section("AL", async () => {
-  const a = await upload(`sans-desc-a-${Date.now()}.png`, await png(900, 600, { r: 120, g: 60, b: 160 }));
-  const b = await upload(`sans-desc-b-${Date.now()}.png`, await png(900, 600, { r: 60, g: 160, b: 160 }));
+  const aName = `sans-desc-a-${Date.now()}.png`;
+  const a = await upload(aName, await png(900, 600, { r: 120, g: 60, b: 160 }));
+  const bName = `sans-desc-b-${Date.now()}.png`;
+  const b = await upload(bName, await png(900, 600, { r: 60, g: 160, b: 160 }));
   ok("AL0 images de test prêtes", (await mediaReady(a)) && (await mediaReady(b)));
   const pid = pageIdOf("a-propos");
   // Page : 2 images sans description, un texte français sans traduction.
@@ -263,7 +294,7 @@ if (run("AL") || run("TR")) await section("AL", async () => {
   await page.getByTestId("alt-field").waitFor();
   const field = page.getByTestId("alt-field");
   ok("AL4 la médiathèque s'ouvre sur l'image à décrire, champ « Description de l'image » visible", await field.getByText("Description de l'image (pour les personnes malvoyantes et Google)").isVisible());
-  ok("AL4 filtre « Sans description » actif, les deux images y sont", (await page.locator('.a-seg button[aria-pressed="true"]', { hasText: "Sans description" }).count()) === 1 && (await page.locator(".a-media-tile").filter({ hasText: "sans-desc-a" }).count()) === 1 && (await page.locator(".a-media-tile").filter({ hasText: "sans-desc-b" }).count()) === 1);
+  ok("AL4 filtre « Sans description » actif, les deux images y sont", (await page.locator('.tl-seg button[aria-pressed="true"]', { hasText: "Sans description" }).count()) === 1 && (await page.locator(`figure.ml-thumb button[title="${aName}"]`).count()) === 1 && (await page.locator(`figure.ml-thumb button[title="${bName}"]`).count()) === 1);
   await page.screenshot({ path: path.join(SHOTS, "al-mediatheque.png") });
   await field.getByRole("textbox").first().fill("Une forme violette sur fond uni");
   await page.getByRole("button", { name: "Enregistrer", exact: true }).first().click();
@@ -273,11 +304,11 @@ if (run("AL") || run("TR")) await section("AL", async () => {
 
   // Intégration v0.28 : un clic choisit l'image et ferme le sélecteur (lot 57) ; la description se fait dans la médiathèque (AL4)
   // ou est rappelée à la publication (AL3). La seconde image est décrite ici directement en base.
-  await page.goto(`${BASE}/admin/reglages`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/admin/reglages?section=partage`, { waitUntil: "networkidle" });
   const form = page.getByTestId("seo-form");
   await form.getByRole("button", { name: /Choisir une image|Changer d'image/ }).first().click();
   const dlg = page.getByRole("dialog");
-  await dlg.locator(".a-media-tile", { hasText: "sans-desc-b" }).click();
+  await dlg.locator(`.a-media-tile[title="${bName}"]`).click();
   ok("AL5 un clic choisit l'image et ferme le sélecteur", await dlg.waitFor({ state: "hidden", timeout: 15000 }).then(() => true, () => false));
   sql((db) => db.prepare("update media set alt = ? where id = ?").run(JSON.stringify({ fr: "Un aplat turquoise", en: "" }), b));
 
@@ -330,7 +361,7 @@ if (run("TR")) await section("TR", async () => {
 if (run("MS")) await section("MS", async () => {
   sql((db) => db.prepare("delete from messages").run());
   await page.goto(`${BASE}/admin`, { waitUntil: "networkidle" });
-  ok("MS1 sans message : pas de pastille, carte « Aucun nouveau message »", (await page.getByTestId("messages-badge").count()) === 0 && /Aucun nouveau message/.test(await page.getByTestId("dash-messages").innerText()));
+  ok("MS1 sans message : pas de pastille, carte « Aucun message pour l'instant »", (await page.getByTestId("messages-badge").count()) === 0 && /Aucun message pour l'instant/.test(await page.getByTestId("dash-messages").innerText()));
   const ins = sql((db) => {
     const s = db.prepare("insert into messages (subject, fields, reply_to, ip_hash) values (?, ?, ?, ?)");
     s.run("Question sur une commande", JSON.stringify([{ label: "Ton nom", value: "Alice" }, { label: "Ton message", value: "Bonjour !" }]), "alice@example.org", "h1");
@@ -345,14 +376,21 @@ if (run("MS")) await section("MS", async () => {
   const card = page.getByTestId("dash-messages");
   ok("MS3 carte « 2 nouveaux messages » sur le tableau de bord", /2 nouveaux messages/.test(await card.innerText()) && (await card.getAttribute("data-unread")) === "2", await card.innerText());
   await page.screenshot({ path: path.join(SHOTS, "ms-tableau.png") });
-  await card.getByRole("link").click();
+  await card.getByRole("link", { name: /Tout voir/ }).click();
   await page.waitForURL(/\/admin\/messages/);
-  ok("MS4 « Les messages arrivent ici. Pense à passer voir. » quand aucun e-mail n'est configuré", (await page.getByTestId("messages-no-email").innerText()).trim() === "Les messages arrivent ici. Pense à passer voir.");
-  ok("MS4 les 2 messages sont marqués « Nouveau »", (await page.locator(".a-message[data-new]").count()) === 2 && /2 nouveaux messages/.test(await page.getByTestId("messages-new-count").innerText()));
+  ok("MS4 « Les messages arrivent ici. Pense à passer voir. » quand aucun e-mail n'est configuré", /^Les messages arrivent ici\. Pense à passer voir\./.test((await page.getByTestId("messages-no-email").innerText()).trim()));
+  ok("MS4 les 2 messages sont non lus (pastille dans la liste, « 2 » dans l'en-tête)", (await page.locator('[data-testid="message-item"][data-unread]').count()) === 2 && (await page.getByTestId("messages-unread-count").innerText()).trim() === "2");
   await page.screenshot({ path: path.join(SHOTS, "ms-messages.png") });
   await sleep(1500);
-  const seen = JSON.parse(sql((db) => db.prepare("select value from settings where key = 'messagesSeen'").get())?.value ?? "0");
-  ok("MS5 la visite marque les messages comme vus", seen >= 2, String(seen));
+  const readCount = () => sql((db) => db.prepare("select count(*) n from messages where read_at is not null").get().n);
+  ok("MS5 arriver sur la page ne marque plus rien comme lu (état « lu » par message)", readCount() === 0);
+  await page.locator('[data-testid="message-item"]', { hasText: "Collaboration" }).click();
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid="message-item"][data-unread]').length === 1, null, { timeout: 15000 });
+  ok("MS5 ouvrir un message le marque lu (lui seul)", readCount() === 1 && (await page.getByTestId("messages-unread-count").innerText()).trim() === "1");
+  await page.getByTestId("messages-menu").click();
+  await page.getByTestId("messages-mark-all").click();
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid="message-item"][data-unread]').length === 0, null, { timeout: 15000 });
+  ok("MS5 « Tout marquer comme lu » : plus aucun non lu", readCount() === 2);
   await page.goto(`${BASE}/admin`, { waitUntil: "networkidle" });
   ok("MS5 de retour : plus de pastille, carte à zéro", (await page.getByTestId("messages-badge").count()) === 0 && (await page.getByTestId("dash-messages").getAttribute("data-unread")) === "0");
   sql((db) => db.prepare("insert into messages (subject, fields, ip_hash) values (?, ?, ?)").run("Encore un", JSON.stringify([{ label: "Ton message", value: "Salut" }]), "h3"));

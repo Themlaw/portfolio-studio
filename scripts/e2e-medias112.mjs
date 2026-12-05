@@ -275,7 +275,7 @@ await section("C", async () => {
   }, mangue));
   const { mime, buffer } = BYTES.get("tri-mangue.jpg");
   await page.locator(".ve-pane input[type=file]").setInputFiles({ name: "tri-mangue.jpg", mimeType: mime, buffer });
-  ok("C : message « Déjà dans la médiathèque »", await page.locator(".a-toast", { hasText: "Déjà dans la médiathèque" }).first().waitFor({ timeout: 60000 }).then(() => true, () => false));
+  ok("C : message « Déjà dans la médiathèque »", await page.locator(".tl-toast", { hasText: "Déjà dans la médiathèque" }).first().waitFor({ timeout: 60000 }).then(() => true, () => false));
   ok("C : il remonte en tête de « Ajouté récemment » (éditeur)", await waitFor(async () => (await names())[0] === "tri-mangue.jpg", 60000), (await names()).slice(0, 3).join());
   ok("C : il est mis en évidence", await waitFor(() => page.locator(`.ve-pane .ve-media li[data-media="${mangue}"][data-flash]`).count().then((n) => n === 1), 10000));
   ok("C : la liste a défilé jusqu'à lui (visible dans le panneau)", await pane.evaluate((el, id) => {
@@ -320,7 +320,7 @@ await section("C", async () => {
   }, citron));
   const ci = BYTES.get("tri-citron.png");
   await page.locator('input[type=file]').first().setInputFiles({ name: "tri-citron.png", mimeType: ci.mime, buffer: ci.buffer });
-  ok("C : bandeau, message « Déjà dans la médiathèque »", await page.locator(".a-toast", { hasText: "Déjà dans la médiathèque" }).first().waitFor({ timeout: 60000 }).then(() => true, () => false));
+  ok("C : bandeau, message « Déjà dans la médiathèque »", await page.locator(".tl-toast", { hasText: "Déjà dans la médiathèque" }).first().waitFor({ timeout: 60000 }).then(() => true, () => false));
   ok("C : bandeau, il remonte en tête, mis en évidence et visible", await waitFor(() => row.evaluate((el, id) => {
     const first = el.querySelector(".a-libthumb-drag")?.getAttribute("data-media");
     const t = el.querySelector(`.a-libthumb[data-flash] [data-media="${id}"]`);

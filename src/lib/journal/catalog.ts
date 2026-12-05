@@ -107,7 +107,8 @@ export const SPECS: Record<string, Spec> = {
   saveSeoAction: { label: "Partage et référencement modifiés", type: "reglage", state: "publié" },
   saveProtectionAction: { label: "Protection des images modifiée", type: "reglage", state: "publié" },
   saveFaviconAction: { label: "Icône du site modifiée", type: "reglage", state: "publié" },
-  deleteFontAction: { label: "Police supprimée", type: "suppression" },
+  trashFontAction: { label: "Police mise à la corbeille", type: "suppression", target: 0 },
+  restoreFontAction: { label: "Police restaurée", type: "restauration", target: 0 },
   // Corbeille
   purgeTrashItemAction: { label: "Élément supprimé définitivement", type: "suppression" },
   emptyTrashAction: { label: "Corbeille vidée", type: "suppression" },
@@ -124,7 +125,9 @@ export const SPECS: Record<string, Spec> = {
   deleteTagAction: { label: "Étiquette supprimée", type: "suppression", target: 0 },
   deleteUnusedTagsAction: { label: "Étiquettes inutilisées supprimées", type: "suppression" },
   // Messages (jamais le texte des messages)
-  markMessagesSeenAction: { label: "Messages marqués comme lus", type: "modification", values: [] },
+  markMessageReadAction: { label: "Message marqué comme lu", type: "modification", target: 0, values: [] },
+  markAllMessagesReadAction: { label: "Messages marqués comme lus", type: "modification", values: [] },
+  restoreMessageAction: { label: "Message rétabli", type: "restauration", values: [] },
   deleteMessageAction: { label: "Message supprimé", type: "suppression", target: 0 },
   deleteAllMessagesAction: { label: "Tous les messages supprimés", type: "suppression", values: [] },
   // Papiers peints, cadres
@@ -136,7 +139,8 @@ export const SPECS: Record<string, Spec> = {
   saveCardWallpaperAction: { label: "Papier peint des cartes modifié", type: "modification" },
   renameFrameAction: { label: "Cadre renommé", type: "modification", target: 0, values: [1] },
   setFrameThicknessAction: { label: "Épaisseur d'un cadre modifiée", type: "modification", target: 0, values: [1] },
-  deleteFrameAction: { label: "Cadre supprimé", type: "suppression", target: 0 },
+  trashFrameAction: { label: "Cadre mis à la corbeille", type: "suppression", target: 0 },
+  restoreFrameAction: { label: "Cadre restauré", type: "restauration", target: 0 },
   // Thèmes
   duplicateThemeAction: { label: "Thème dupliqué", type: "theme", target: 0 },
   applyModelAction: { label: "Modèle de thème appliqué", type: "theme" },

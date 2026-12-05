@@ -65,6 +65,7 @@ export default function FaviconSetting({
 }) {
   const router = useRouter();
   const t = useTranslations("favicon");
+  const iconTitle = useTranslations("seo")("iconTitle");
   const [saved, setSaved] = useState(initial);
   const [value, setValue] = useState(() => clone(initial));
   const [error, setError] = useState<string | null>(null);
@@ -73,7 +74,6 @@ export default function FaviconSetting({
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [cropping, setCropping] = useState(false);
   const dirty = !same(value, saved);
-  useUnsavedGuard(dirty);
   const context = { media: media.filter((m) => m.status === "ready") } as unknown as EditorContext;
   const chosen = media.find((m) => m.id === value.mediaId);
   const seq = useRef(0);
@@ -112,18 +112,24 @@ export default function FaviconSetting({
   const setMono = (patch: Partial<FaviconInput["mono"]>) => setValue((v) => ({ ...v, mono: { ...v.mono, ...patch } }));
   const lettersOk = value.mono.letters === null || LETTERS_RE.test(value.mono.letters);
 
+  /** Enregistre et dit si c'est fait (aussi appelé par « Enregistrer et quitter »). */
+  const persist = async (): Promise<boolean> => {
+    const res = await saveFaviconAction(value);
+    if (!res.ok) {
+      setError(res.fieldErrors?.mediaId ?? res.message);
+      return false;
+    }
+    setError(null);
+    setSaved(clone(value));
+    toast(t("saved"));
+    setTimeout(() => router.refresh(), 0);
+    return true;
+  };
   const save = () =>
     start(async () => {
-      const res = await saveFaviconAction(value);
-      if (!res.ok) {
-        setError(res.fieldErrors?.mediaId ?? res.message);
-        return;
-      }
-      setError(null);
-      setSaved(clone(value));
-      toast(t("saved"));
-      setTimeout(() => router.refresh(), 0);
+      await persist();
     });
+  useUnsavedGuard(dirty, undefined, { object: iconTitle, save: persist });
 
   const showMono = value.mode !== "image";
   const swatches = (field: "bg" | "ink", label: string) => (
@@ -147,9 +153,9 @@ export default function FaviconSetting({
 
   return (
     <div className="a-fav" data-testid="favicon-setting" data-scope={scope}>
-      <fieldset className="a-fieldset a-fav-modes" data-testid="fav-modes">
+      <fieldset className="th-fieldset a-fav-modes" data-testid="fav-modes">
         <legend>{t("howTitle")}</legend>
-        <p className="a-help">{t("howHelp")}</p>
+        <p className="tl-help">{t("howHelp")}</p>
         {FAVICON_MODES.map((m) => (
           <label key={m} className="a-logo-choice">
             <input type="radio" name={id("mode")} checked={value.mode === m} onChange={() => set({ mode: m })} data-testid={`fav-mode-${m}`} />
@@ -172,16 +178,16 @@ export default function FaviconSetting({
             context={context}
           />
           {chosen?.preview && chosen.width && chosen.height && (
-            <button type="button" className="a-btn a-btn-small" onClick={() => setCropping(true)} data-testid="fav-crop">
+            <button type="button" className="tl-btn tl-btn--sm" onClick={() => setCropping(true)} data-testid="fav-crop">
               {value.crop ? t("cropChange") : t("cropSquare")}
             </button>
           )}
-          {value.crop && <span className="a-help">{t("cropChosen")}</span>}
+          {value.crop && <span className="tl-help">{t("cropChosen")}</span>}
         </div>
       )}
       {value.mode === "kit" && kitHref && (
-        <p className="a-help">
-          <Link href={kitHref} className="a-btn a-btn-quiet" data-testid="fav-kit-link">
+        <p className="tl-help">
+          <Link href={kitHref} className="tl-btn tl-btn--quiet" data-testid="fav-kit-link">
             {t("openKit")}
           </Link>
         </p>
@@ -193,7 +199,7 @@ export default function FaviconSetting({
           <label className="a-fav-letters">
             <span>{t("letters")}</span>
             <input
-              className="a-input"
+              className="tl-input"
               value={value.mono.letters ?? ""}
               placeholder={initials}
               maxLength={3}
@@ -201,7 +207,7 @@ export default function FaviconSetting({
               onChange={(e) => setMono({ letters: e.target.value.trim() === "" ? null : e.target.value.trim().toLocaleUpperCase("fr") })}
               data-testid="fav-letters"
             />
-            <small className="a-help">{lettersOk ? t("lettersEmpty") : t("lettersInvalid")}</small>
+            <small className="tl-help">{lettersOk ? t("lettersEmpty") : t("lettersInvalid")}</small>
           </label>
           <div role="radiogroup" aria-label={t("shape")} className="a-fav-shapes" data-testid="fav-shape">
             {MONO_SHAPES.map((s: MonoShape) => (
@@ -236,7 +242,7 @@ export default function FaviconSetting({
                 <figcaption>{siteName.slice(0, 14)}</figcaption>
               </figure>
             </div>
-            {preview.fallback === "logo-large" && <p className="a-help">{t("logoTooWide")}</p>}
+            {preview.fallback === "logo-large" && <p className="tl-help">{t("logoTooWide")}</p>}
             {preview.warnings.map((w) => (
               <p key={w} className="ve-alert ve-warnings" role="status" data-testid="fav-warning">
                 {w}
@@ -244,7 +250,7 @@ export default function FaviconSetting({
             ))}
           </>
         ) : (
-          <p className="a-help">{previewError ?? t("previewPending")}</p>
+          <p className="tl-help">{previewError ?? t("previewPending")}</p>
         )}
       </div>
 
@@ -252,7 +258,7 @@ export default function FaviconSetting({
         <p className="a-fav-state" aria-live="polite">
           {saving ? t("saving") : error ? <span className="a-danger-text">{error}</span> : dirty ? t("unsaved") : t("savedState")}
         </p>
-        <button type="button" className="a-btn a-btn-primary" onClick={save} disabled={saving || !dirty || !lettersOk} data-testid="fav-save">
+        <button type="button" className="tl-btn tl-btn--primary" onClick={save} disabled={saving || !dirty || !lettersOk} data-testid="fav-save">
           {saving ? t("saving") : t("saveIcon")}
         </button>
       </div>

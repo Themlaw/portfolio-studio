@@ -24,5 +24,13 @@
   "password": "Mot de passe",
   "signingIn": "Connexion…",
   "signIn": "Se connecter",
-  "noMethod": "Aucune méthode de connexion n'est configurée."
+  "noMethod": "Aucune méthode de connexion n'est configurée.",
+  "showPassword": "Afficher le mot de passe",
+  "hidePassword": "Masquer le mot de passe",
+  "sessionExpired": "Ta session a expiré.",
+  "sessionExpiredBack": "Reconnecte-toi : tu reviendras sur « {page} ».",
+  "sessionExpiredPlain": "Reconnecte-toi pour continuer.",
+  "sessionExpiredAnyPage": "Reconnecte-toi : tu reviendras sur la page demandée.",
+  "tagline": "Administration du portfolio",
+  "skip": "Aller au contenu"
 }

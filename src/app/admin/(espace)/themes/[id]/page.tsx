@@ -1,3 +1,8 @@
+import "@/app/admin/tl-contenu.css";
+import "@/app/admin/tl-themes.css";
+import "@/app/admin/tl-apparence.css";
+import "@/app/admin/theme-guide.css";
+
 import { notFound } from "next/navigation";
 
 import FaviconSetting from "@/components/admin/FaviconSetting";
@@ -62,10 +67,10 @@ export default async function ThemeEditPage({ params, searchParams }: { params: 
         // L'ancienne page « Papiers peints » : un onglet de l'étape « Papier et motifs » (ne dépend pas du thème édité).
         wallpapers={
           <>
-            <p className="a-help a-step-intro">
+            <p className="tl-help">
               {t("edit.wallpapersIntro")}
             </p>
-            <WallpaperLibrary initial={listWallpapersForAdmin()} trashed={listWallpapersForAdmin(true)} counts={wallpaperUseCounts()} cards={getCardWallpaperSetting()} />
+            <WallpaperLibrary initial={listWallpapersForAdmin()} counts={wallpaperUseCounts()} cards={getCardWallpaperSetting()} />
           </>
         }
       />

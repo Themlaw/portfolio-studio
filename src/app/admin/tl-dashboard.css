@@ -1,0 +1,51 @@
+/*
+ * Tableau de bord (lot R3) : ajustements aux planches 03-Tableau-de-bord (+ 390, états, premier usage).
+ * Les composants viennent de tl.css ; ici seulement ce que la coquille réelle ne donne pas (mobile par media query, vignette réelle,
+ * liens en bouton, titres en lien). Jetons TL seulement.
+ */
+
+
+/* Les liens de ligne gardent la couleur du texte (la règle `.tl a` de tl.css les passerait en lien). */
+.tl .tl-item__title a { color: var(--text); text-decoration: none; }
+.tl .tl-item__title a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.tl-item__title--wrap { white-space: normal; }
+
+/* Nom d'expéditeur et objet : coupure propre des noms longs (une ligne, points de suspension, le temps reste visible). */
+.tl-item--link .tl-item__meta { max-width: 100%; }
+
+/* « Premiers pas » masqués : un filet discret. */
+.tl-dash-show { padding: var(--space-3) var(--space-4); }
+.tl-linkbtn { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+
+/* Vignette réelle dans le cadre « Site en ligne » (4:3, sans le cadre de la médiathèque de thèmes). */
+.tl-live__shot { position: relative; background: var(--surface-2); }
+.tl-live__shot .a-live-thumb { position: absolute; inset: 0; margin: 0; border: 0; border-radius: 0; aspect-ratio: auto; height: 100%; }
+.tl-live__shot .a-theme-thumb { margin: 0; }
+.tl-strip { align-items: start; }
+.tl-live__text { min-width: 0; }
+.tl-live__text .tl-meta { display: block; }
+
+/* Bloc en échec : la bannière tient dans le bloc, les autres blocs restent entiers. */
+.tl-panel[aria-busy="true"] { opacity: 0.7; }
+.tl-panel > .tl-banner { margin: var(--space-4); }
+.tl-banner__actions { display: flex; align-items: center; flex: none; }
+
+/* Pas d'état de survol décoratif sur un lien de chiffre : le fond de tl.css suffit. */
+.tl-facts a:focus-visible { outline-offset: -2px; }
+
+/* Mobile : la coquille réelle n'a pas la classe de planche `tl-shell--mobile`, on suit le point de rupture. */
+@media (max-width: 56rem) {
+  /* Une colonne, dans l'ordre de la planche 390 : premiers pas, à faire, messages, site en ligne, derniers médias. */
+  .tl-dash > .tl-stack { display: contents; }
+  .tl-dash [data-slot="steps"] { order: 0; }
+  .tl-dash [data-slot="todo"] { order: 1; }
+  .tl-dash [data-slot="messages"] { order: 2; }
+  .tl-dash [data-slot="live"] { order: 3; }
+  .tl-dash [data-slot="media"] { order: 4; }
+  .tl-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tl-facts a:nth-child(3) { border-left: 0; }
+  .tl-facts a:nth-child(n+3) { border-top: 1px solid var(--border); }
+  .tl-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tl-live__foot { flex-wrap: wrap; }
+  .tl-item { padding-inline: var(--space-3); }
+}

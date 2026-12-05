@@ -12,7 +12,7 @@
  *     supprimer une page référencée → bloqué avec la liste ; ordre du menu.
  *  C. Réglages : URL javascript: refusée, mention de pied modifiée → le pied
  *     de page public change.
- *  D. Polices téléchargées (Réglages) : bibliothèque semée en base + fichiers
+ *  D. Polices téléchargées (page Polices, plus dans Réglages) : bibliothèque semée en base + fichiers
  *     factices (aucun accès à Google) ; liste, styles, quota, police utilisée
  *     sans bouton « Supprimer », suppression d'une police inutilisée.
  * L'état initial est restauré à la fin (page supprimée, mention et ordre du
@@ -25,6 +25,7 @@ import path from "node:path";
 import { chromium } from "playwright";
 
 import { publishBlocks } from "./lib/page-draft.mjs";
+import { resetThemes } from "./lib/theme-reset.mjs";
 import { gotoThemesPage } from "./lib/theme-live.mjs";
 import { gotoIdle } from "./lib/idle.mjs";
 
@@ -66,6 +67,7 @@ const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => m.type() === "error" && !/favicon/.test(m.text()) && errors.push(m.text().slice(0, 200)));
 page.on("dialog", (d) => d.accept()); // garde « modifications non enregistrées »
+page.addLocatorHandler(page.getByRole("button", { name: "Quitter sans enregistrer", exact: true }), (b) => b.click()); // fenêtre « Quitter sans enregistrer ? » de l'admin
 
 /** Déplacement au clavier (dnd-kit) : Espace, flèches, Espace. */
 async function moveWithKeyboard(handleName, key, times) {
@@ -98,7 +100,7 @@ async function cleanup() {
 }
 
 const toast = async (text) => {
-  const t = page.locator(".a-toast", { hasText: text });
+  const t = page.locator(".tl-toast", { hasText: text });
   await t.first().waitFor({ timeout: 15000 });
   return true;
 };
@@ -112,8 +114,10 @@ try {
   await page.waitForURL(`${BASE}/admin`);
 
   // ---- A. Thème (lot 60 : Mon thème et ses versions) ----------------------------------------------------
+  // La section suppose une base sans « Mon thème » (un passage précédent ou une autre suite peut l'avoir créé) : remise à zéro.
+  resetThemes();
   await gotoThemesPage(page, BASE);
-  const source = page.locator("section[data-model]", { has: page.locator("h2#theme-galerie-lumineuse") });
+  const source = page.locator("section[data-model]", { has: page.locator("h3#theme-galerie-lumineuse") });
   // Le modèle déjà en ligne : « Utiliser ce modèle » crée Mon thème (version 1) et le publie aussitôt (même rendu).
   await source.getByTestId("use-model").click();
   await page.getByTestId("mine-card").waitFor({ timeout: 30000 });
@@ -122,7 +126,7 @@ try {
   const themeId = page.url().split("/").pop();
   ok("A1 « Utiliser ce modèle » → Mon thème, éditeur ouvert", themeId === "mon-theme" && dbq("select version from themes where id = ?", themeId)[0]?.version === 1, themeId);
 
-  const frame = page.frameLocator("iframe.a-preview-frame");
+  const frame = page.frameLocator("iframe.th-previewframe");
   await frame.locator("html[data-theme]").waitFor({ timeout: 30000 });
   ok("A2 aperçu en direct chargé (accueil en draft mode)", (await frame.locator("html").getAttribute("data-theme")) === themeId);
 
@@ -135,8 +139,8 @@ try {
   await toast("Enregistré");
   ok(
     "A4 contraste insuffisant : thème enregistré quand même (aucun refus pour contraste)",
-    (await page.locator(".a-save-state", { hasText: /✓\s*Enregistré/ }).waitFor({ timeout: 10000 }).then(() => true, () => false)) &&
-      (await page.locator(".a-save-state", { hasText: "Contraste insuffisant" }).count()) === 0,
+    (await page.locator(".tl-savebar__state", { hasText: /Enregistré/ }).waitFor({ timeout: 10000 }).then(() => true, () => false)) &&
+      (await page.locator(".tl-savebar__state", { hasText: "Contraste insuffisant" }).count()) === 0,
   );
   ok("A4b l'avertissement de lisibilité reste affiché après l'enregistrement", await inkSoft.locator(".a-ratio-bad").isVisible());
   await inkSoft.getByRole("button", { name: /Ajuster à la teinte la plus proche/ }).click();
@@ -145,8 +149,8 @@ try {
 
   const NEW_PRIMARY = "#7a2e8e";
   // Couleur de base « Boutons et liens » : le sélecteur du panneau « Couleurs » (étape 1).
-  await page.locator('.a-da .lc-role-item[data-role="primary"] .lc-role').click();
-  const primaryHex = page.locator('.a-da .lc-role-item[data-role="primary"] .cp-hex');
+  await page.locator('[data-testid="da-section"] .lc-role-item[data-role="primary"] .lc-role').click();
+  const primaryHex = page.locator('[data-testid="da-section"] .lc-role-item[data-role="primary"] .cp-hex');
   await primaryHex.fill(NEW_PRIMARY);
   await primaryHex.press("Enter");
   await page.waitForTimeout(400);
@@ -161,14 +165,15 @@ try {
 
   await page.getByRole("button", { name: "Enregistrer", exact: true }).first().click();
   await toast("Enregistré");
-  ok("A7 thème enregistré, état « Enregistré »", await page.locator(".a-save-state", { hasText: /✓\s*Enregistré/ }).waitFor({ timeout: 10000 }).then(() => true, () => false));
+  await page.locator('.tl-savebar[data-dirty="false"]').first().waitFor({ timeout: 15000 }); // un toast « Enregistré » précédent (6 s) peut encore être affiché
+  ok("A7 thème enregistré, état « Enregistré »", await page.locator(".tl-savebar__state", { hasText: /Enregistré/ }).waitFor({ timeout: 10000 }).then(() => true, () => false));
   // Enregistrer = une version brouillon : le site en ligne ne change pas.
   let r = await anon("/fr");
   ok("A7b l'enregistrement ne publie rien : le visiteur anonyme ne voit pas la nouvelle couleur", !r.html.includes(NEW_PRIMARY) && dbq("select version, published_version from themes where id = ?", themeId)[0]?.version === 2 && dbq("select published_version from themes where id = ?", themeId)[0]?.published_version === 1);
 
   // Prévisualiser (nouvel onglet), depuis la liste.
   await gotoThemesPage(page, BASE);
-  const card = page.locator(`.a-theme-card:has(#theme-${themeId})`);
+  const card = page.locator(`.th-card:has(#theme-${themeId})`);
   const [preview] = await Promise.all([ctx.waitForEvent("page"), card.getByRole("button", { name: /Prévisualiser/ }).click()]);
   await preview.waitForLoadState("domcontentloaded");
   ok("A8 « Prévisualiser ↗ » ouvre le site avec la version en cours (brouillon)", (await preview.locator("html").getAttribute("data-theme")) === themeId && (await preview.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--t-color-primary").trim())) === NEW_PRIMARY);
@@ -178,7 +183,7 @@ try {
   await page.reload({ waitUntil: "networkidle" });
   await page.getByTestId("mine-publish").click();
   const dlg = page.locator("dialog[open]");
-  ok("A9 confirmation « En ligne : v1 → Mon thème : v2 »", /En ligne : v1\s*→\s*Mon thème : v2/.test(await dlg.locator(".a-swap").innerText()));
+  ok("A9 confirmation « En ligne : v1 → Mon thème : v2 »", /En ligne : v1\s*→\s*Mon thème : v2/.test(await dlg.getByTestId("activate-swap").innerText()));
   ok("A9b la confirmation propose « Prévisualiser d'abord »", await dlg.getByRole("button", { name: /Prévisualiser d'abord/ }).isVisible());
   await dlg.getByRole("button", { name: "Publier", exact: true }).click();
   await toast("mis en ligne");
@@ -197,10 +202,15 @@ try {
   ok("A11 retour à la version 1 publié : l'ancienne couleur est de retour (rien n'a été perdu : 3 versions)", !r.html.includes(NEW_PRIMARY) && dbq("select count(*) c from theme_versions where theme_id = ?", themeId)[0]?.c === 3);
   ok("A12 Mon thème ne se supprime pas (aucun bouton « Supprimer » sur sa carte)", await (async () => {
     await gotoThemesPage(page, BASE);
-    return (await page.locator(`.a-theme-card:has(#theme-${themeId})`).getByRole("button", { name: "Supprimer" }).count()) === 0;
+    return (await page.locator(`.th-card:has(#theme-${themeId})`).getByRole("button", { name: "Supprimer" }).count()) === 0;
   })());
 
   // ---- B. Pages ------------------------------------------------------------
+  // Lot R4 : les actions de ligne sont dans le menu « … » de la ligne.
+  const rowMenuItem = async (rowLoc, name) => {
+    await rowLoc.getByRole("button", { name: /Plus d'actions/ }).click();
+    return page.getByRole("menuitem", { name });
+  };
   await page.goto(`${BASE}/admin/pages`, { waitUntil: "networkidle" });
   if (await page.locator("tr", { hasText: "Carnets d'été" }).count()) {
     throw new Error("une page « Carnets d'été » existe déjà (essai précédent interrompu) : supprime-la d'abord");
@@ -212,7 +222,7 @@ try {
   ok("B1 adresses proposées depuis les titres", (await d.getByLabel("Adresse en français").inputValue()) === "carnets-d-ete" && (await d.getByLabel("Adresse en anglais").inputValue()) === "summer-sketchbooks");
   await d.getByLabel("Adresse en français").fill("admin");
   await d.getByRole("button", { name: "Créer la page" }).click();
-  await d.locator(".a-field-error", { hasText: "réservé" }).waitFor();
+  await d.locator(".tl-field__error", { hasText: "réservé" }).waitFor();
   ok("B2 slug réservé refusé, erreur sous le champ", true);
   await d.getByLabel("Adresse en français").fill("carnets");
   await d.getByRole("button", { name: "Créer la page" }).click();
@@ -241,16 +251,17 @@ try {
   await page.goto(`${BASE}/admin/pages/${pageId}`, { waitUntil: "networkidle" });
   ok("B4a le formulaire n'a plus de liste de rubriques ni de « + Ajouter un bloc »", (await page.getByRole("button", { name: "+ Ajouter un bloc" }).count()) === 0 && (await page.locator(".a-block").count()) === 0);
   const toEditor = page.getByRole("link", { name: "Modifier le contenu dans l'éditeur" });
-  ok("B4b lien « Modifier le contenu dans l'éditeur » vers l'éditeur de la page", (await toEditor.getAttribute("href")) === `/admin/pages/${pageId}/editer` && /2 (rubriques|blocs)/.test(await page.locator("#pe-contenu").locator("..").innerText()));
+  ok("B4b lien « Modifier le contenu dans l'éditeur » vers l'éditeur de la page", (await toEditor.getAttribute("href")) === `/admin/pages/${pageId}/editer` && /2 (rubriques|blocs)/.test(await page.locator('[aria-labelledby="pe-contenu"]').innerText()));
   // Lot 51 : « Publier » dans l'éditeur a déjà mis la page en ligne (un seul geste) ; le formulaire le dit.
   ok("B4c0 le formulaire dit « En ligne » (mise en ligne faite par l'éditeur)", await page.getByRole("switch", { name: "En ligne" }).isChecked());
-  await page.locator("label.a-toggle", { hasText: "Dans le menu" }).click();
+  await page.locator("label.tl-switch", { hasText: "Dans le menu" }).click();
   ok("B4c interrupteurs activés", (await page.getByRole("switch", { name: "En ligne" }).isChecked()) && (await page.getByRole("switch", { name: "Dans le menu" }).isChecked()));
-  ok("B5 état « non enregistré » visible", await page.locator(".a-save-state", { hasText: "non enregistrées" }).isVisible());
+  ok("B5 état « non enregistré » visible", await page.locator(".tl-savebar__state", { hasText: "non enregistrées" }).isVisible());
   // Prévisualiser avant d'enregistrer : le formulaire prévient que l'aperçu montre la version enregistrée.
   ok("B5b l'aperçu signale qu'il montre la version enregistrée", await page.getByText("L'aperçu montre la version enregistrée").isVisible());
   await page.getByRole("button", { name: "Enregistrer", exact: true }).first().click();
   await toast("Enregistré");
+  await page.locator('.tl-savebar[data-dirty="false"]').first().waitFor({ timeout: 15000 }); // un toast « Enregistré » précédent (6 s) peut encore être affiché
   ok("B5c enregistrer par le formulaire ne change pas les blocs", sdbBlocks(pageId).join(",") === "contact,rich-text");
 
   r = await anon("/fr/carnets");
@@ -271,24 +282,24 @@ try {
   // Dépublier depuis la liste → 404, mais l'aperçu admin la montre encore.
   await page.goto(`${BASE}/admin/pages`, { waitUntil: "networkidle" });
   const row = page.locator("tr", { hasText: "Carnets d'été" });
-  await row.getByRole("button", { name: "Retirer du site" }).click();
+  await (await rowMenuItem(row, "Retirer du site")).click();
   await toast("retirée du site");
   r = await anon("/fr/carnets");
   ok("B10 page dépubliée → 404 pour les visiteurs", r.status === 404, String(r.status));
   r = await anon("/fr");
   ok("B10b retirée du menu public", !r.html.includes('href="/fr/carnets"'));
-  const [pv2] = await Promise.all([ctx.waitForEvent("page"), row.getByRole("button", { name: /Prévisualiser/ }).click()]);
+  const [pv2] = await Promise.all([ctx.waitForEvent("page"), (await rowMenuItem(row, /Prévisualiser/)).click()]);
   await pv2.waitForLoadState("domcontentloaded");
   ok("B10c l'aperçu admin montre la page non publiée", (await pv2.content()).includes("Écris-moi") && (await pv2.content()).includes("pages non publiées visibles"));
   await pv2.close();
 
   // Supprimer une page référencée → bloqué avec la liste.
-  await page.locator("tr", { hasText: "Personnages" }).getByRole("button", { name: "Supprimer" }).click();
+  await (await rowMenuItem(page.locator("tr", { hasText: "Personnages" }), /Supprimer/)).click();
   d = page.locator("dialog[open]");
   ok("B11 confirmation nomme la page", /Supprimer la page « Personnages » \?/.test(await d.locator("h2").innerText()));
   // Lot 23 : le refus est annoncé AVANT, le bouton « Supprimer » n'est jamais proposé pour une suppression refusée.
-  await d.locator(".a-refs li").first().waitFor();
-  const refs = await d.locator(".a-refs").innerText();
+  await d.locator(".pc-refs li").first().waitFor();
+  const refs = await d.locator(".pc-refs").innerText();
   ok("B12 suppression bloquée d'avance : rubriques référentes listés, bouton « Supprimer » inactif", /Entrées des collections|Projet mis en avant|Lien vers une page/.test(refs) && /Accueil/.test(refs) && (await d.getByRole("button", { name: "Supprimer", exact: true }).isDisabled()), refs);
   await d.getByRole("button", { name: "Annuler" }).click();
   r = await anon("/fr/personnages");
@@ -297,8 +308,8 @@ try {
   // Ordre du menu : « Décors » monte en tête, enregistré, puis ordre d'origine.
   const menuBefore = await page.locator(".a-sortable-title").allInnerTexts();
   await moveWithKeyboard("Déplacer Décors", "ArrowUp", 1);
-  ok("B13 nouvel ordre signalé non enregistré", await page.locator(".a-save-state", { hasText: "Nouvel ordre non enregistré" }).isVisible());
-  await page.getByRole("button", { name: "Enregistrer l'ordre" }).first().click();
+  ok("B13 nouvel ordre signalé non enregistré", await page.locator(".tl-savebar__state", { hasText: "Nouvel ordre non enregistré" }).isVisible());
+  await page.getByRole("button", { name: "Enregistrer l'ordre", exact: true }).click();
   await toast("Ordre du menu enregistré");
   r = await anon("/fr");
   ok("B14 menu public réordonné", r.html.indexOf('href="/fr/decors"') < r.html.indexOf('href="/fr/personnages"'));
@@ -306,12 +317,12 @@ try {
   await page.reload({ waitUntil: "networkidle" });
   const idx = menuBefore.indexOf("Décors");
   await moveWithKeyboard("Déplacer Décors", "ArrowDown", idx);
-  await page.getByRole("button", { name: "Enregistrer l'ordre" }).first().click();
+  await page.getByRole("button", { name: "Enregistrer l'ordre", exact: true }).click();
   await toast("Ordre du menu enregistré");
   ok("B15 ordre d'origine restauré", (await page.locator(".a-sortable-title").allInnerTexts()).join(",") === menuBefore.join(","));
 
   // Suppression de la page créée.
-  await page.locator("tr", { hasText: "Carnets d'été" }).getByRole("button", { name: "Supprimer" }).click();
+  await (await rowMenuItem(page.locator("tr", { hasText: "Carnets d'été" }), /Supprimer/)).click();
   await page.locator("dialog[open]").getByRole("button", { name: "Supprimer" }).click();
   await toast("Supprimé");
   r = await anon("/fr/carnets");
@@ -319,11 +330,15 @@ try {
 
   // ---- C. Réglages ---------------------------------------------------------
   await page.goto(`${BASE}/admin/reglages`, { waitUntil: "networkidle" });
-  const credit = page.locator(".a-field", { hasText: "Mention en pied de page" });
-  const originalCredit = await credit.locator("input").inputValue();
-  await credit.locator("input").fill("Mention modifiée par le test");
-  // Réseaux (v0.13.1) : même choix de réseau que la toile (SocialPicker), adresse contrôlée à la saisie.
-  const rows = page.locator(".a-socials-row");
+  const credit = page.getByRole("textbox", { name: "Mention en pied de page" }).first();
+  const originalCredit = await credit.inputValue();
+  await credit.fill("Mention modifiée par le test");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).first().click();
+  await toast("Enregistré");
+  await page.locator('.tl-savebar[data-dirty="false"]').first().waitFor({ timeout: 15000 });
+  // Réseaux (v0.13.1) : même choix de réseau que la toile (SocialPicker), adresse contrôlée à la saisie. Section « Réseaux », enregistrée à part.
+  await page.goto(`${BASE}/admin/reglages?section=reseaux`, { waitUntil: "networkidle" });
+  const rows = page.locator("[data-social-row]");
   await rows.first().getByRole("button", { name: /^Modifier/ }).click();
   await page.getByLabel("Adresse du profil").fill("javascript:alert(1)");
   ok("C1 URL javascript: refusée à la saisie (message, bouton désactivé)", (await page.getByText(/Adresse invalide/).isVisible()) && (await page.getByRole("button", { name: "Enregistrer le lien" }).isDisabled()));
@@ -334,6 +349,7 @@ try {
   }
   await page.getByRole("button", { name: "Enregistrer", exact: true }).first().click();
   await toast("Enregistré");
+  await page.locator('.tl-savebar[data-dirty="false"]').first().waitFor({ timeout: 15000 });
   const expectedC2 = ["Mention modifiée par le test", "https://example.com/reseau-1"];
   const startC2 = Date.now();
   do {
@@ -342,9 +358,12 @@ try {
     await new Promise((res) => setTimeout(res, 250));
   } while (Date.now() - startC2 < 15000);
   ok("C2 le pied de page public change", r.html.includes("Mention modifiée par le test") && r.html.includes("https://example.com/reseau-1"));
-  await credit.locator("input").fill(originalCredit);
+  await page.goto(`${BASE}/admin/reglages`, { waitUntil: "networkidle" });
+  await credit.fill(originalCredit);
+  await page.locator('.tl-savebar[data-dirty="true"]').first().waitFor({ timeout: 15000 }); // la transition de l'enregistrement précédent peut encore tourner
   await page.getByRole("button", { name: "Enregistrer", exact: true }).first().click();
   await toast("Enregistré");
+  await page.locator('.tl-savebar[data-dirty="false"]').first().waitFor({ timeout: 15000 }); // un toast « Enregistré » précédent (6 s) peut encore être affiché
   const startC3 = Date.now();
   do {
     r = await anon("/fr/decors");
@@ -365,39 +384,42 @@ try {
   const sdb = new Database(path.join(DATA, "portfolio.db"));
   const getSet = (k) => sdb.prepare("select value from settings where key = ?").get(k)?.value ?? null;
   const putSet = (k, v) => (v === null ? sdb.prepare("delete from settings where key = ?").run(k) : sdb.prepare("insert into settings (key, value) values (?, ?) on conflict(key) do update set value = excluded.value").run(k, v));
-  const saved = { fontLibrary: getSet("fontLibrary"), styles: getSet("styles"), fontLeases: getSet("fontLeases") };
+  const saved = { fontLibrary: getSet("fontLibrary"), styles: getSet("styles"), fontLeases: getSet("fontLeases"), fontTrash: getSet("fontTrash") };
   mkdirSync(fontDir, { recursive: true });
   for (const f of Object.values(lib).flat()) writeFileSync(path.join(fontDir, f.file), Buffer.concat([Buffer.from("wOF2"), Buffer.alloc(60)]));
   putSet("fontLibrary", JSON.stringify(lib));
   putSet("fontLeases", null);
+  putSet("fontTrash", null);
   putSet("styles", JSON.stringify({ roles: { h1: { font: "g:Lora" } } }));
   try {
-    await page.goto(`${BASE}/admin/reglages`, { waitUntil: "networkidle" });
+    await page.goto(`${BASE}/admin/polices`, { waitUntil: "networkidle" });
     const panel = page.getByTestId("font-library");
     const lora = panel.locator('li[data-font="Lora"]');
     const merri = panel.locator('li[data-font="Merriweather"]');
     ok("D1 liste : les deux polices semées", (await lora.count()) === 1 && (await merri.count()) === 1);
     ok("D2 poids : Lora 2 styles (400 et 700), Merriweather 1 style", /2 styles/.test(await lora.innerText()) && /1 style(?!s)/.test(await merri.innerText()));
-    ok("D3 quota affiché (2 / 12 polices)", /2 \/ 12 polices/.test(await panel.locator(".a-help").first().innerText()));
+    ok("D3 quota affiché (2 / 12 polices)", /2 \/ 12 polices/.test(await panel.locator(".ap-fontsum").first().innerText()));
     ok("D4 police utilisée : usage affiché, aucun bouton Supprimer", /Utilisée : styles du site/.test(await lora.innerText()) && (await lora.getByRole("button", { name: "Supprimer" }).count()) === 0);
     ok("D5 police inutilisée : « Inutilisée » et bouton Supprimer", /Inutilisée/.test(await merri.innerText()) && (await merri.getByRole("button", { name: "Supprimer" }).count()) === 1);
     await merri.getByRole("button", { name: "Supprimer" }).click();
-    await page.locator("dialog[open]").getByRole("button", { name: "Supprimer" }).click();
-    await toast("supprimée");
+    await page.locator("dialog[open]").getByRole("button", { name: "Mettre à la corbeille" }).click();
+    await toast("Supprimé");
     await panel.locator('li[data-font="Merriweather"]').waitFor({ state: "detached", timeout: 15000 });
-    ok("D6 suppression : ligne retirée, fichier effacé du volume, bibliothèque à jour", !existsSync(path.join(fontDir, "bbbbbbbbbbbbbbb1.woff2")) && existsSync(path.join(fontDir, "aaaaaaaaaaaaaaa1.woff2")) && Object.keys(JSON.parse(getSet("fontLibrary"))).join() === "Lora");
-    ok("D7 quota mis à jour (1 / 12 polices)", /1 \/ 12 polices/.test(await panel.locator(".a-help").first().innerText()));
+    // Refonte (A4) : « Supprimer » envoie la police à la Corbeille ; fichier et bibliothèque ne changent qu'à la suppression définitive.
+    ok("D6 suppression : ligne retirée, police à la corbeille (réglage fontTrash), fichiers gardés jusqu'à la suppression définitive", (await panel.locator('li[data-font="Merriweather"]').count()) === 0 && existsSync(path.join(fontDir, "bbbbbbbbbbbbbbb1.woff2")) && existsSync(path.join(fontDir, "aaaaaaaaaaaaaaa1.woff2")) && Object.keys(JSON.parse(getSet("fontLibrary"))).sort().join() === "Lora,Merriweather" && Object.keys(JSON.parse(getSet("fontTrash") ?? "{}")).join() === "Merriweather");
+    ok("D7 quota mis à jour (1 / 12 polices)", /1 \/ 12 polices/.test(await panel.locator(".ap-fontsum").first().innerText()));
     // Côté serveur, la police utilisée est aussi protégée (action appelée sans passer par l'interface : voir test-integ-units).
   } finally {
     putSet("fontLibrary", saved.fontLibrary);
     putSet("styles", saved.styles);
     putSet("fontLeases", saved.fontLeases);
+    putSet("fontTrash", saved.fontTrash);
     sdb.close();
     for (const f of Object.values(lib).flat()) rmSync(path.join(fontDir, f.file), { force: true });
   }
 } catch (e) {
   failures++;
-  console.log("FAIL exception :", e.message.split("\n")[0]);
+  console.log("FAIL exception :", e.message.split("\n").slice(0, 20).join(" | "));
   await page.screenshot({ path: "e2e-echec.png", fullPage: true }).catch(() => {});
   await cleanup();
 }

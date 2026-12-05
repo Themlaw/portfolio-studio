@@ -313,7 +313,13 @@ if (run("E")) {
     return found;
   };
   const withWork = async (props, label) => {
-    await publishBlocks(page, BASE, specialId, (blocks) => [blocks[0], { uid: "w1", type: "random-work", props }], () => blockTypes().join() === "exit,random-work");
+    // Publié = le bloc stocké porte les réglages demandés (le seul type « exit,random-work » est déjà vrai à partir du 2e passage : l'attente reviendrait avant la publication).
+    const stored = () => {
+      const row = q("select props from blocks where page_id = ? and type = 'random-work'", specialId)[0];
+      const p = row ? JSON.parse(row.props) : null;
+      return Boolean(p) && p.source === props.source && (p.collection ?? null) === (props.collection ?? null) && JSON.stringify(p.works ?? []) === JSON.stringify(props.works ?? []) && p.width === props.width;
+    };
+    await publishBlocks(page, BASE, specialId, (blocks) => [blocks[0], { uid: "w1", type: "random-work", props }], () => blockTypes().join() === "exit,random-work" && stored());
     await sleep(500);
     ok(`E ${label} : bloc enregistré`, blockTypes().join() === "exit,random-work");
   };
@@ -323,7 +329,8 @@ if (run("E")) {
   const [slug0, w0] = [...found][0];
   const target = await get(w0.href.startsWith("/fr") ? w0.href : `/fr${w0.href === "/" ? "" : w0.href}`);
   ok("E le lien mène à une page publiée qui répond 200", target.status === 200, `${w0.href} → ${target.status}`);
-  const imgRes = await fetch(`${BASE}${w0.img}`);
+  // Comme un visiteur : par son contexte de navigateur (le pass visiteur de la protection « Renforcé », réglage par défaut, refuse une requête nue).
+  const imgRes = await visitor.request.get(`${BASE}${w0.img}`);
   ok("E l'image de l'œuvre se charge", imgRes.ok, String(imgRes.status));
   const enHtml = await get("/en/introuvable-xyz");
   ok("E version anglaise : lien /en", /data-random-work[\s\S]{0,600}href="\/en/.test(enHtml.text));
@@ -349,7 +356,9 @@ if (run("E")) {
   r = await get("/fr/introuvable-xyz");
   ok("E source vide (emplacement en brouillon) : le bloc est absent", !r.text.includes("data-random-work"));
   exec("update slots set draft_state = null where slug = ?", anim[0].slug);
-  await withWork({ source: "manual", works: [], width: "text" }, "sélection vide");
+  // L'éditeur refuse déjà de publier une sélection vide (« Choisis au moins une œuvre dans la sélection », comme sur main) : on l'écrit en base, pour vérifier que l'affichage, lui, n'a rien à montrer.
+  exec("update blocks set props = ? where page_id = ? and type = 'random-work'", JSON.stringify({ source: "manual", works: [], width: "text" }), specialId);
+  await flush();
   r = await get("/fr/introuvable-xyz");
   ok("E sélection vide : le bloc est absent", !r.text.includes("data-random-work") && !r.text.includes("data-random-work-block"));
   await visitor.close();
@@ -378,9 +387,10 @@ if (run("F")) {
   const ySpecial = await yOf(page.locator('[data-testid="pages-speciales"]'));
   ok("F elle est rangée à part, après la liste des pages", yTable >= 0 && ySpecial > yTable, `${yTable} / ${ySpecial}`);
   ok("F ni Supprimer, ni Menu, ni Infos, ni renommage sur sa ligne", (await special.getByRole("button", { name: /Supprimer|Menu/ }).count()) === 0 && (await special.getByRole("link", { name: /Infos/ }).count()) === 0);
-  ok("F la liste ordinaire ne la contient pas", (await rows.filter({ hasText: "Page introuvable" }).count()) === 1);
+  ok("F la liste ordinaire ne la contient pas", (await rows.filter({ hasText: "Page introuvable" }).count()) === 0);
   await page.screenshot({ path: `${SHOTS}/admin-pages-1440.png`, fullPage: true });
   await page.goto(`${BASE}/admin/pages/${specialId}`, { waitUntil: "domcontentloaded" });
+  await page.waitForURL(/\/editer/, { timeout: 60000 }).catch(() => {});
   ok("F /admin/pages/<id> mène à l'éditeur (pas de formulaire de titre ni d'adresse)", page.url().includes(`/admin/pages/${specialId}/editer`), page.url());
   // Pages à lier : jamais la page spéciale.
   await page.goto(`${BASE}/admin/pages/${pageIdOf("a-propos")}/editer`, { waitUntil: "domcontentloaded" });

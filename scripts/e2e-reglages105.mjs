@@ -21,6 +21,8 @@ import sharp from "sharp";
 import { paint } from "./lib/crop-fixtures.mjs";
 import { login, q1, waitFor } from "./lib/medias-setup.mjs";
 import { publishBlocks } from "./lib/page-draft.mjs";
+import { resetSeedPages } from "./lib/seed-pages.mjs";
+import { resetThemes } from "./lib/theme-reset.mjs";
 import { activateThemeUi } from "./lib/theme-live.mjs";
 
 const BASE = process.env.BASE ?? "http://localhost:4400";
@@ -51,12 +53,19 @@ const browser = await chromium.launch({ args: ["--disable-gpu", "--renderer-proc
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const page = await ctx.newPage();
 page.on("pageerror", (e) => console.log(`# pageerror ${e.message.slice(0, 200)}`));
+// Rejouable : l'empreinte de parité (P2) a été relevée sur une base neuve. Thème de départ, papier des cartes et pages du jeu de départ sont remis
+// avant de commencer ; l'activation par l'interface vide le cache public (une écriture directe en base n'y est pas vue).
+resetThemes();
+resetSeedPages(DATA);
+sql((db) => db.prepare("delete from settings where key = 'cardWallpaper'").run());
 await login(page, BASE);
+await activateThemeUi(page, BASE, "Galerie lumineuse");
 
 const FIX = mkdtempSync(path.join(tmpdir(), "pf-reglages105-"));
-await page.request.post(`${BASE}/admin/api/upload`, { headers: { origin: BASE }, multipart: { file: { name: "105-image.png", mimeType: "image/png", buffer: await paint(1200, 800, 3) } }, timeout: 180000 });
-await waitFor(() => q1("select status from media where original_name = '105-image.png'")?.status === "ready", 180000);
-const IMG = q1("select id from media where original_name = '105-image.png'")?.id;
+const up105 = await page.request.post(`${BASE}/admin/api/upload`, { headers: { origin: BASE }, multipart: { file: { name: "105-image.png", mimeType: "image/png", buffer: await paint(1200, 800, 3) } }, timeout: 180000 });
+// Le même contenu envoyé par une autre suite est dédoublonné (sha256) : le média rendu garde son ancien nom, on prend donc l'identifiant de la réponse.
+const IMG = (await up105.json()).media.id;
+await waitFor(() => q1("select status from media where id = ?", IMG)?.status === "ready", 180000);
 
 const PAGES = { accueil: q1("select id from pages where json_extract(slug, '$.fr') = ''")?.id, personnages: q1("select id from pages where json_extract(slug, '$.fr') = 'personnages'")?.id, decors: q1("select id from pages where json_extract(slug, '$.fr') = 'decors'")?.id, animation: q1("select id from pages where json_extract(slug, '$.fr') = 'animation'")?.id, apropos: q1("select id from pages where json_extract(slug, '$.fr') = 'a-propos'")?.id };
 const L = (t) => ({ fr: t, en: t });

@@ -118,10 +118,10 @@ async function section(name, fn) {
   }
 }
 
-const role = (key) => page.locator(`.a-da .lc-role-item[data-role="${key}"]`);
+const role = (key) => page.locator(`[data-testid="da-section"] .lc-role-item[data-role="${key}"]`);
 /** Cadre d'aperçu de l'éditeur de thème, une fois le pont chargé. */
 async function previewFrame() {
-  const handle = await page.waitForSelector("iframe.a-preview-frame", { timeout: 120000 });
+  const handle = await page.waitForSelector("iframe.th-previewframe", { timeout: 120000 });
   const fr = await handle.contentFrame();
   await fr.waitForSelector("html[data-preview-framed]", { timeout: 180000 });
   await sleep(800);
@@ -140,9 +140,9 @@ const frameVar = (fr, name) =>
 async function openRole(key) {
   const item = role(key);
   // Un autre sélecteur ouvert : le fermer d'abord (sa fermeture raccourcit la page et ferait manquer le clic).
-  if ((await page.locator(".a-da .lc-role-item[data-open]").count()) > 0 && (await item.getAttribute("data-open")) === null) {
+  if ((await page.locator(".tl-step[data-open] .lc-role-item[data-open]").count()) > 0 && (await item.getAttribute("data-open")) === null) {
     await page.keyboard.press("Escape");
-    await page.locator(".a-da .lc-role-item[data-open]").waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+    await page.locator(".tl-step[data-open] .lc-role-item[data-open]").waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
     await sleep(200);
   }
   if ((await item.getAttribute("data-open")) === null) await item.locator(".lc-role").click();
@@ -169,7 +169,7 @@ async function latencyOf(key, hex, variable) {
   const ms = await item.locator(".cp-hex").evaluate(
     (input, { hex, variable }) =>
       new Promise((resolve) => {
-        const doc = document.querySelector("iframe.a-preview-frame").contentDocument;
+        const doc = document.querySelector("iframe.th-previewframe").contentDocument;
         const probe = doc.createElement("span");
         doc.body.appendChild(probe);
         const read = () => {
@@ -220,7 +220,7 @@ if (run("A"))
   await section("A", async () => {
     // Le lien depuis la liste des thèmes.
     await gotoThemesPage(page, BASE);
-    const card = page.locator(".a-theme-card", { hasText: "Galerie lumineuse" }).first();
+    const card = page.locator(".th-card", { hasText: "Galerie lumineuse" }).first();
     // Lot 23 : le lien est dans le menu « … » de la carte.
     await card.getByRole("button", { name: /Plus d'actions/ }).click();
     ok("A0 le menu de la carte du thème a un lien « Voir les couleurs » (thème livré compris)", (await page.locator('[data-testid="theme-da-link"]').count()) === 1);
@@ -228,7 +228,7 @@ if (run("A"))
     await page.waitForURL(/\/admin\/themes\/galerie-lumineuse/);
     const da = page.locator('[data-testid="da-section"]');
     await da.waitFor();
-    ok("A1 étape « Couleurs » sur la page du thème livré", /^Couleurs$/.test(((await da.locator(".a-step-title").textContent()) ?? "").trim()));
+    ok("A1 étape « Couleurs » sur la page du thème livré", /^Couleurs$/.test(((await da.locator(".tl-step__title").textContent()) ?? "").trim()));
     for (const n of ["Fond de page", "Texte", "Boutons et liens", "Accent"]) ok(`A1 couleur de base « ${n} »`, (await da.locator(".lc-role strong", { hasText: n }).count()) === 1);
     ok("A1b quatre couleurs de base seulement (les autres sous « Affiner »), chacune avec une phrase", (await da.locator(".lc-role small").allTextContents()).length === 4 && (await da.locator(".lc-role small").allTextContents()).every((t) => t.trim().length > 12));
     ok("A1c thème livré : lecture seule annoncée, ni nom ni enregistrement", (await page.locator('[data-testid="da-preset-note"]').count()) === 1 && (await page.locator("#theme-name").count()) === 0 && (await page.locator('[data-testid="da-save"]').count()) === 0);
@@ -390,7 +390,7 @@ if (run("E"))
     if (setting("activeThemeId") !== MINE()) await activateTheme("Galerie lumineuse (copie)");
     await gotoIdle(page, `${BASE}/admin/themes/${MINE()}`);
     await page.locator('[data-testid="step-tab-cartes"]').click();
-    const cartes = page.locator("section.a-panel", { has: page.locator("#t-cartes") });
+    const cartes = page.locator("section.tl-panel", { has: page.locator("#t-cartes") });
     await cartes.waitFor();
     await cartes.scrollIntoViewIfNeeded();
     const names = await cartes.locator('[data-testid="card-da-color"] .cc-name').allTextContents();
@@ -417,7 +417,7 @@ if (run("E"))
     // Choisir une teinte : stockée en jeton.
     await cartes.locator('[data-token="tertiary25"]').click();
     ok("E5 teinte choisie : aria-checked et nom affiché", (await cartes.locator('[data-token="tertiary25"]').getAttribute("aria-checked")) === "true" && /Ornements, teinte 25 %/.test((await cartes.locator('[data-testid="card-color-name"]').textContent()) ?? ""));
-    await page.locator(".a-savebar").getByRole("button", { name: "Enregistrer" }).click();
+    await page.locator(".tl-savebar").getByRole("button", { name: "Enregistrer" }).click();
     ok("E6 enregistrée comme JETON (`tertiary25`), jamais un hex figé", await waitFor(() => themeData(MINE())?.tokens.layout?.card?.color === "tertiary25"), JSON.stringify(themeData(MINE())?.tokens.layout));
   });
 

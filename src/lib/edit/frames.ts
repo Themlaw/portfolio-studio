@@ -1,40 +1,41 @@
 /**
  * Écritures de la bibliothèque de cadres (lot 74, admin et menu « Cadre perso » de la toile) : importer (PNG / WebP transparent ou SVG),
- * renommer, régler l'épaisseur, supprimer. Module de données : src/themes/frame-library.ts (réglage `frameLibrary`, aucune table).
+ * renommer, régler l'épaisseur, mettre à la corbeille (A4 : restaurable, supprimé pour de bon par la Corbeille). Module de données : src/themes/frame-library.ts (réglages `frameLibrary` et `frameTrash`, aucune table).
  *
  * Importer : le fichier est converti au plus léger comme les papiers peints et le kit (AVIF + WebP, ou SVG optimisé SANS script ni
  * ressource externe), rangé sous `kit/<hash>.<ext>` ; le bord est déduit de la transparence quand c'est possible.
- * Supprimer un cadre UTILISÉ : les images qui le portent repassent à « Aucun » (écriture sur les blocs publiés, les brouillons de page
- * et les planches, version de brouillon augmentée : un onglet resté ouvert reçoit un conflit au lieu de ré-enregistrer l'ancien contenu).
+ * Mettre un cadre à la corbeille : réglage à part `frameTrash` (la bibliothèque garde sa forme) ; il n'est plus proposé au choix, mais ce qui le porte déjà continue de
+ * s'afficher (sa règle CSS reste). Suppression DÉFINITIVE (`purgeFrame`) d'un cadre UTILISÉ : les images qui le portent repassent à
+ * « Aucun » (écriture sur les blocs publiés, les brouillons de page et les planches, version de brouillon augmentée : un onglet resté
+ * ouvert reçoit un conflit au lieu de ré-enregistrer l'ancien contenu), puis ses fichiers partent si aucun thème ne les cite.
  */
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { Readable } from "node:stream";
 
-import { eq, sql } from "drizzle-orm";
 import sharp from "sharp";
 import { optimize } from "svgo/browser";
 
-import { getDb, schema } from "@/lib/db";
-import { parseJson } from "@/lib/json";
 import { getStorage } from "@/lib/storage";
 import { decodeProblem } from "@/lib/images/budget";
 import { svgProblem } from "@/lib/themes/svg-check";
 import { sniffImage } from "@/lib/upload/sniff";
 import {
   defaultThickness,
-  FRAME_LIBRARY_KEY,
   FRAME_LIBRARY_MAX,
   FRAME_NAME_MAX,
   FRAME_THICKNESS_MAX,
   FRAME_THICKNESS_MIN,
   frameIdFor,
-  readFrameLibrary,
-  visitCustomFrames,
   type FrameEntry,
 } from "@/themes/frame-library";
 
 import { done, fail, type ActionResult } from "./result";
+import { getSqlite } from "@/lib/db";
+
+import { readLibraryRow, readTrashRow, withFrameLock, writeLibrary, writeState } from "./frame-store";
+
+export { frameUseCounts, purgeFrame, purgeTrashedFrames, readLibraryRow, readTrashRow, restoreFrame, trashFrame, type FrameTouched } from "./frame-store";
 
 export const FRAME_FORMAT_HELP = "PNG ou WebP sur fond transparent, ou SVG.";
 export const FRAME_MAX_BYTES = 12 * 1024 * 1024;
@@ -47,22 +48,6 @@ const RASTER_MAX_PIXELS = (RASTER_SIDE + 8) * (RASTER_SIDE + 8);
 const BITMAP_MAX_PIXELS = 40_000_000;
 /** Délai dur d'un traitement sharp dans la requête (filtres SVG lourds, image pathologique). */
 const SHARP_TIMEOUT_S = 20;
-
-/* ---- Lecture directe (admin, sans cache) ---------------------------------------------------------------------------------------- */
-
-export function readLibraryRow(): FrameEntry[] {
-  return readFrameLibrary(parseJson(getDb().select().from(schema.settings).where(eq(schema.settings.key, FRAME_LIBRARY_KEY)).get()?.value));
-}
-
-function writeLibrary(frames: FrameEntry[]): void {
-  const db = getDb();
-  if (!frames.length) {
-    db.delete(schema.settings).where(eq(schema.settings.key, FRAME_LIBRARY_KEY)).run();
-    return;
-  }
-  const value = JSON.stringify({ frames });
-  db.insert(schema.settings).values({ key: FRAME_LIBRARY_KEY, value }).onConflictDoUpdate({ target: schema.settings.key, set: { value } }).run();
-}
 
 /* ---- Analyse du bord ------------------------------------------------------------------------------------------------------------ */
 
@@ -254,33 +239,50 @@ export async function importFrame(file: { tmpPath: string; size: number; head: U
   if (!svg && (!type || !["image/png", "image/webp", "image/avif"].includes(type.mime))) {
     return fail(`Un cadre doit être un fichier ${FRAME_FORMAT_HELP} Ce fichier n'est pas utilisable (le JPEG n'a pas de transparence).`);
   }
-  const library = readLibraryRow();
-  if (library.length >= FRAME_LIBRARY_MAX) return fail(`La bibliothèque est pleine (${FRAME_LIBRARY_MAX} cadres) : supprime-en avant d'en ajouter.`);
+  if (readLibraryRow().length >= FRAME_LIBRARY_MAX) return fail(`La bibliothèque est pleine (${FRAME_LIBRARY_MAX} cadres) : supprime-en (ou vide la Corbeille) avant d'en ajouter.`);
   const processed = svg ? await processSvg(buf) : await processBitmap(buf);
   if (typeof processed === "string") return fail(processed);
 
-  const storage = getStorage();
-  const image: FrameEntry["image"] = { ...processed.image };
-  for (const f of processed.files) {
-    const key = `kit/${createHash("sha256").update(f.data).digest("hex").slice(0, 16)}.${f.ext}`;
-    if (!(await storage.stat(key))) await storage.put(key, Readable.from(f.data));
-    (image as Record<string, unknown>)[f.ext] = `/media/${key}`;
-  }
-  const same = library.find((e) => (e.image.svg ?? e.image.webp) === (image.svg ?? image.webp));
-  if (same) return done({ entry: same, reused: true });
-
-  const name = nameOf(file.filename, `Cadre ${new Date().toLocaleDateString("fr-FR")}`);
-  const entry: FrameEntry = {
-    id: frameIdFor(name, library.map((e) => e.id)),
-    name,
-    image,
-    slice: processed.slice,
-    thickness: defaultThickness(processed.slice[0]),
-    detected: processed.detected,
-    createdAt: Math.floor(Date.now() / 1000),
-  };
-  writeLibrary([...library, entry]);
-  return done({ entry, reused: false });
+  // Le traitement lourd est fait ; fichiers et écriture passent sous le verrou des cadres : une suppression définitive n'efface pas ce
+  // qu'on vient de poser, et la bibliothèque est relue et revérifiée dans la transaction qui l'écrit (jamais une copie lue avant l'attente).
+  return withFrameLock(async () => {
+    const storage = getStorage();
+    const image: FrameEntry["image"] = { ...processed.image };
+    for (const f of processed.files) {
+      // Toujours réécrit (même contenu, même nom) : un fichier encore là au contrôle peut être effacé juste après.
+      const key = `kit/${createHash("sha256").update(f.data).digest("hex").slice(0, 16)}.${f.ext}`;
+      await storage.put(key, Readable.from(f.data));
+      (image as Record<string, unknown>)[f.ext] = `/media/${key}`;
+    }
+    const name = nameOf(file.filename, `Cadre ${new Date().toLocaleDateString("fr-FR")}`);
+    return getSqlite()
+      .transaction((): ActionResult<{ entry: FrameEntry; reused: boolean }> => {
+        const library = readLibraryRow();
+        const trash = readTrashRow();
+        const same = library.find((e) => (e.image.svg ?? e.image.webp) === (image.svg ?? image.webp));
+        if (same) {
+          // Même dessin déjà à la corbeille : il revient (rien n'est dupliqué).
+          if (Object.hasOwn(trash, same.id)) {
+            const { [same.id]: _out, ...rest } = trash;
+            writeState(library, rest);
+          }
+          return done({ entry: same, reused: true });
+        }
+        if (library.length >= FRAME_LIBRARY_MAX) return fail(`La bibliothèque est pleine (${FRAME_LIBRARY_MAX} cadres) : supprime-en (ou vide la Corbeille) avant d'en ajouter.`);
+        const entry: FrameEntry = {
+          id: frameIdFor(name, library.map((e) => e.id)),
+          name,
+          image,
+          slice: processed.slice,
+          thickness: defaultThickness(processed.slice[0]),
+          detected: processed.detected,
+          createdAt: Math.floor(Date.now() / 1000),
+        };
+        writeState([...library, entry], trash);
+        return done({ entry, reused: false });
+      })
+      .immediate();
+  });
 }
 
 export function renameFrame(id: string, name: unknown): ActionResult<null> {
@@ -301,99 +303,3 @@ export function setFrameThickness(id: string, value: unknown): ActionResult<null
   return done(null);
 }
 
-/* ---- Où un cadre sert ------------------------------------------------------------------------------------------------------------ */
-
-export type FrameUse = { pageId: number | null; pageTitle: string; count: number };
-
-type Holder = { read: () => unknown; write: (v: unknown) => void; page: number | null; project?: number };
-
-/** Tous les JSON qui peuvent porter un cadre : blocs publiés, brouillons de page, planches publiées et brouillons de planche. */
-function holders(): { published: Holder[]; drafts: Holder[] } {
-  const db = getDb();
-  const published: Holder[] = [];
-  const drafts: Holder[] = [];
-  for (const b of db.select({ id: schema.blocks.id, pageId: schema.blocks.pageId, props: schema.blocks.props }).from(schema.blocks).all()) {
-    if (!b.props.includes('"custom"')) continue;
-    const tree = parseJson(b.props);
-    published.push({ read: () => tree, write: (v) => db.update(schema.blocks).set({ props: JSON.stringify(v) }).where(eq(schema.blocks.id, b.id)).run(), page: b.pageId });
-  }
-  for (const p of db.select({ id: schema.pages.id, draft: schema.pages.draft }).from(schema.pages).all()) {
-    if (!p.draft || !JSON.stringify(p.draft).includes('"custom"')) continue;
-    const tree = p.draft;
-    drafts.push({ read: () => tree, write: (v) => db.update(schema.pages).set({ draft: v as never, draftRev: sqlPlus1() }).where(eq(schema.pages.id, p.id)).run(), page: p.id });
-  }
-  for (const pr of db.select({ id: schema.projects.id, layout: schema.projects.layout, draftLayout: schema.projects.draftLayout, draftPage: schema.projects.draftLayoutPageId }).from(schema.projects).all()) {
-    if (pr.layout && JSON.stringify(pr.layout).includes('"custom"')) {
-      const tree = pr.layout;
-      published.push({ read: () => tree, write: (v) => db.update(schema.projects).set({ layout: v as never }).where(eq(schema.projects.id, pr.id)).run(), page: null, project: pr.id });
-    }
-    if (pr.draftLayout && JSON.stringify(pr.draftLayout).includes('"custom"')) {
-      const tree = pr.draftLayout;
-      drafts.push({
-        read: () => tree,
-        write: (v) => {
-          db.update(schema.projects).set({ draftLayout: v as never }).where(eq(schema.projects.id, pr.id)).run();
-          if (pr.draftPage !== null) db.update(schema.pages).set({ draftRev: sqlPlus1() }).where(eq(schema.pages.id, pr.draftPage)).run();
-        },
-        page: pr.draftPage,
-        project: pr.id,
-      });
-    }
-  }
-  return { published, drafts };
-}
-
-const sqlPlus1 = () => sql`${schema.pages.draftRev} + 1` as unknown as number;
-
-/**
- * Images qui portent chaque cadre perso. Une page (ou une planche) compte pour sa version la plus fournie, publiée ou brouillon :
- * le même contenu n'est jamais compté deux fois.
- */
-export function frameUseCounts(): Map<string, number> {
-  const { published, drafts } = holders();
-  const tally = (hs: Holder[]) => {
-    const out = new Map<string, Map<string, number>>(); // lieu → cadre → images
-    for (const h of hs) {
-      const place = h.project !== undefined ? `p${h.project}` : `g${h.page}`;
-      const here = out.get(place) ?? new Map<string, number>();
-      visitCustomFrames(structuredClone(h.read()), (id) => (here.set(id, (here.get(id) ?? 0) + 1), false));
-      out.set(place, here);
-    }
-    return out;
-  };
-  const a = tally(published);
-  const b = tally(drafts);
-  const total = new Map<string, number>();
-  for (const place of new Set([...a.keys(), ...b.keys()])) {
-    const ids = new Set([...(a.get(place)?.keys() ?? []), ...(b.get(place)?.keys() ?? [])]);
-    for (const id of ids) total.set(id, (total.get(id) ?? 0) + Math.max(a.get(place)?.get(id) ?? 0, b.get(place)?.get(id) ?? 0));
-  }
-  return total;
-}
-
-/** Pages et planches touchées par un cadre (pour revalider le cache). */
-export type FrameTouched = { pages: number[]; projects: number[] };
-
-/** Supprime un cadre : les images qui le portent repassent à « Aucun » (publié, brouillons, planches), puis il quitte la bibliothèque. */
-export function deleteFrame(id: string): ActionResult<{ name: string; images: number; touched: FrameTouched }> {
-  const library = readLibraryRow();
-  const entry = library.find((e) => e.id === id);
-  if (!entry) return fail("Ce cadre n'existe plus.");
-  const images = frameUseCounts().get(id) ?? 0;
-  const touched: FrameTouched = { pages: [], projects: [] };
-  const db = getDb();
-  db.transaction(() => {
-    const { published, drafts } = holders();
-    for (const h of [...published, ...drafts]) {
-      const tree = h.read();
-      const r = visitCustomFrames(tree, (x) => x === id);
-      if (!r.changed) continue;
-      h.write(tree);
-      if (h.page !== null) touched.pages.push(h.page);
-      if (h.project !== undefined) touched.projects.push(h.project);
-    }
-    writeLibrary(library.filter((e) => e.id !== id));
-  });
-  // Les fichiers restent sur le disque (quelques Ko, partagés par hash avec le kit) : rien ne risque de manquer ailleurs.
-  return done({ name: entry.name, images, touched });
-}

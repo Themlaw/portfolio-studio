@@ -8,5 +8,7 @@
   "dropped": "{label} posé en position {position} sur {total}.",
   "putBack": "{label} reposé.",
   "cancelled": "Déplacement annulé : {label} reste à sa place.",
-  "instructions": "Pour déplacer : Espace pour saisir, flèches haut et bas pour choisir la place, Espace pour poser, Échap pour annuler."
+  "instructions": "Pour déplacer : Espace pour saisir, flèches haut et bas pour choisir la place, Espace pour poser, Échap pour annuler.",
+  "hintTitle": "Déplacer au clavier",
+  "hint": "Pour déplacer : <key>Espace</key> pour saisir, flèches haut et bas pour choisir la place, <key>Espace</key> pour poser, <key>Échap</key> pour annuler."
 }

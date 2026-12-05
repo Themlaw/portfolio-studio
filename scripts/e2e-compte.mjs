@@ -14,6 +14,7 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 
+import Database from "better-sqlite3";
 import { chromium } from "playwright";
 
 const BASE = process.env.BASE ?? "http://localhost:3001";
@@ -32,6 +33,15 @@ const ok = (label, cond, detail = "") => {
   if (!cond) failures++;
   console.log(`${cond ? "PASS" : "FAIL"} ${label}${!cond && detail ? ` — ${detail}` : ""}`);
 };
+
+// Rejouable : S1 attend exactement deux sessions. Les connexions des autres suites s'accumulent dans la base de dev (centaines de sessions) :
+// on purge celles de plus de trois minutes (les connexions en cours d'une autre suite, plus récentes, restent).
+{
+  const db = new Database(path.join(process.env.DATA_DIR ?? "data", "portfolio.db"));
+  db.pragma("busy_timeout = 5000");
+  db.prepare("delete from session where created_at < ?").run(Date.now() - 3 * 60 * 1000);
+  db.close();
+}
 
 const browser = await chromium.launch({ args: ["--disable-gpu", "--renderer-process-limit=2", "--disable-extensions"] });
 let ip = 10;
@@ -60,7 +70,7 @@ const changePassword = async (page, current, next) => {
 };
 const toastText = (page, re) =>
   page
-    .locator(".a-toast", { hasText: re })
+    .locator(".tl-toast", { hasText: re })
     .first()
     .waitFor({ timeout: 15000 })
     .then(
@@ -75,10 +85,11 @@ try {
   ok("S0 deux appareils connectés", (await login(A, PASSWORD)) && (await login(B, PASSWORD)));
 
   await A.goto(`${BASE}/admin`, { waitUntil: "domcontentloaded" });
-  ok("S1 lien « Sécurité du compte » dans le menu de l'admin", (await A.locator('.a-sidebar a[href="/admin/compte"]').count()) === 1);
+  ok("S1 lien « Sécurité du compte » dans le menu de l'admin", (await A.locator('.tl-side a[href="/admin/compte"]').count()) === 1);
   await A.goto(`${BASE}/admin/compte`, { waitUntil: "networkidle" });
-  const rows = A.locator('[data-testid="ligne-session"]');
-  ok("S1 les deux sessions sont listées, une seule marquée « Cette session »", (await rows.count()) === 2 && (await A.locator('[data-testid="ligne-session"][data-current="true"]').count()) === 1, String(await rows.count()));
+  // Les deux appareils de la suite (198.51.100.x) : d'autres suites se connectent en parallèle au même compte de la base de dev.
+  const rows = A.locator('[data-testid="ligne-session"]').filter({ hasText: /198\.51\.100\./ });
+  ok("S1 les deux sessions sont listées, une seule marquée « Cette session »", (await rows.count()) === 2 && (await rows.and(A.locator('[data-current="true"]')).count()) === 1, String(await rows.count()));
   ok("S1 IP et navigateur affichés", /198\.51\.100\.\d+/.test(await rows.first().innerText()) && /Chrome/.test(await rows.first().innerText()), await rows.first().innerText());
   await shot(A, "s1-compte");
 
@@ -97,9 +108,12 @@ try {
   ok("S4 le nouveau mot de passe marche", await login(C, NEW_PASSWORD));
 
   await A.goto(`${BASE}/admin/compte`, { waitUntil: "networkidle" });
-  ok("S5 la nouvelle session apparaît (2 sessions)", (await rows.count()) === 2, String(await rows.count()));
+  // Le changement de mot de passe a déconnecté tous les autres appareils (S3), y compris ceux d'autres suites : il ne reste que A et C.
+  // (La session en cours est recréée par le changement de mot de passe : son IP n'est plus celle de l'appareil, d'où le comptage sans filtre.)
+  const allRows = A.locator('[data-testid="ligne-session"]');
+  ok("S5 la nouvelle session apparaît (2 sessions)", (await allRows.count()) === 2, `${await allRows.count()} : ${(await allRows.allInnerTexts()).join(" | ").replace(/\s+/g, " ")}`);
   await A.click('[data-testid="deconnecter-autres"]');
-  const dialog = A.locator("dialog.a-dialog[open]");
+  const dialog = A.locator("dialog.tl-native[open]");
   ok("S5 confirmation qui nomme le nombre de sessions", /Déconnecter 1 autre session/.test(await dialog.innerText()), await dialog.innerText());
   await dialog.getByRole("button", { name: "Déconnecter" }).click();
   ok("S5 message « 1 autre session déconnectée »", await toastText(A, /1 autre session déconnectée/));

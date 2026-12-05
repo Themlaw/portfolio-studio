@@ -1,3 +1,6 @@
+import "@/app/admin/tl-contenu.css";
+import "@/app/admin/tl-liens.css";
+
 import { getAdminT } from "@/i18n/admin-server";
 import { requireAdmin } from "@/lib/auth/guard";
 import { listMediaForAdmin } from "@/lib/admin";

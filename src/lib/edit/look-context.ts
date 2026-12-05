@@ -11,7 +11,7 @@ import type { PaletteColors, PaletteState } from "@/themes/palette";
 import { ThemeSchema, type Theme } from "@/themes/schema";
 
 import { getDb, schema } from "../db";
-import { readFontLibrary } from "../fonts/library";
+import { activeFontLibrary } from "../fonts/library";
 import type { FontLibrary } from "../fonts/faces";
 import { parseJson } from "../json";
 import type { PaletteColor } from "../look";
@@ -74,6 +74,6 @@ export function lookContextForEditor(preparing?: Theme | null): LookContext {
       bg: c.bg,
       surface: c.surface,
     },
-    fonts: readFontLibrary(),
+    fonts: activeFontLibrary(),
   };
 }

@@ -5,7 +5,6 @@ import { assertAdmin } from "@/lib/auth/guard";
 import { readStoredSeo, saveFavicon, saveSeo } from "@/lib/edit/seo";
 import { saveProtection } from "@/lib/edit/protection";
 import { saveSettings } from "@/lib/edit/settings";
-import { deleteFont } from "@/lib/fonts/library";
 import { done, fail, type ActionResult } from "@/lib/edit/result";
 import { buildFavicons, previewIcon, type FaviconPreview } from "@/lib/favicon";
 import { planIcon } from "@/lib/favicon-plan";
@@ -83,13 +82,3 @@ export async function previewFaviconAction(input: unknown): Promise<ActionResult
   const preview = await previewIcon(plan);
   return "message" in preview ? fail(preview.message) : done(preview);
 }
-
-/** Supprime une police téléchargée inutilisée (Réglages → Polices téléchargées). */
-export const deleteFontAction = audited("deleteFontAction", async function deleteFontAction(family: unknown): Promise<ActionResult<null>> {
-  await assertAdmin();
-  const t = adminT("actions");
-  const result = await deleteFont(family);
-  if (!result.ok) return result;
-  revalidateSettings();
-  return { ok: true, data: null };
-});

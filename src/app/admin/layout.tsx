@@ -6,11 +6,14 @@ import { intlLocale } from "@/i18n/admin-lang";
 import { getAdminLang, getClientMessages } from "@/i18n/admin-server";
 import { FONT_VARIABLE_CLASSES } from "@/themes/fonts";
 
+import "./tl.css";
 import "./admin.css";
+// Coquille, toasts, barre d'enregistrement et dialogues (aussi utilisés par l'éditeur, qui n'a pas AdminShell).
+import "./tl-shell.css";
 
 /**
  * Racine de l'admin : sa propre page HTML, langue de l'interface FR / EN (lot 130, catalogues messages/admin.*.json), hors thème
- * public (tokens --admin-* de admin.css). Toujours rendue à la demande, jamais
+ * public (jetons de tl.css, « Table lumineuse », relayés par les --admin-* de admin.css). Toujours rendue à la demande, jamais
  * indexée.
  */
 export const dynamic = "force-dynamic";
@@ -31,7 +34,7 @@ export default async function AdminRootLayout({ children }: { children: React.Re
   const messages = await getClientMessages();
   return (
     <html lang={lang} className={FONTS}>
-      <body className="admin">
+      <body className="admin tl">
         <NextIntlClientProvider locale={intlLocale(lang)} messages={messages as never} timeZone="Europe/Paris">
           <JournalReporter />
           {children}

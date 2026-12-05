@@ -33,20 +33,26 @@ export default async function Diagnostic() {
   const backup = backupSummary();
   if (backup) rows.push([t("lastBackup"), backup]);
   return (
-    <section className="a-section" aria-labelledby="diagnostic">
-      <h2 id="diagnostic">{t("title")}</h2>
-      <p className="muted" style={{ marginBottom: 10, maxWidth: "70ch" }}>
-        {t("intro")}
-      </p>
-      <div className="a-table-wrap">
-        <dl className="a-dl">
-          {rows.map(([label, value]) => (
-            <div key={label} style={{ display: "contents" }}>
-              <dt>{label}</dt>
-              <dd className="mono">{value ?? <span className="muted">{t("absent")}</span>}</dd>
-            </div>
-          ))}
-        </dl>
+    <section className="tl-section" aria-labelledby="diagnostic" data-testid="diagnostic">
+      <div className="tl-section__head tl-site-head">
+        <h3 className="tl-section__title" id="diagnostic">
+          {t("title")}
+        </h3>
+        <p className="tl-section__help">{t("intro")}</p>
+      </div>
+      <div className="tl-tablewrap">
+        <table className="tl-table" style={{ fontSize: "var(--step--1)" }}>
+          <tbody>
+            {rows.map(([label, value]) => (
+              <tr key={label}>
+                <th scope="row" style={{ width: "40%", fontWeight: 500 }}>
+                  {label}
+                </th>
+                <td className="tl-mono">{value ?? <span className="tl-muted">{t("absent")}</span>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </section>
   );

@@ -121,6 +121,20 @@ export function MediaSortMenu({ value, onChange, className }: { value: MediaSort
   );
 }
 
+/** Menu « Trier par » de la médiathèque (Table lumineuse) : même liste et mêmes libellés, habillage `tl-select`. */
+export function MediaSortMenuTl({ value, onChange }: { value: MediaSort; onChange: (s: MediaSort) => void }) {
+  const t = useTranslations("media");
+  return (
+    <select className="tl-select tl-select--auto" aria-label={t("sortBy")} value={value} onChange={(e) => onChange(e.target.value as MediaSort)} data-testid="media-sort">
+      {SORTS.map((s) => (
+        <option key={s.id} value={s.id}>
+          {t(s.labelKey)}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 /** Date de création inconnue, à signaler quand on trie par date de création. */
 export const noDate = (m: AdminMediaRow, sort: MediaSort): boolean => sort.startsWith("taken") && m.takenChecked && m.takenAt === null;
 

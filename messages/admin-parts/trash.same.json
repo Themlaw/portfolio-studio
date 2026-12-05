@@ -1,0 +1,13 @@
+{
+  "keys": [
+    "tab.page",
+    "type.page",
+    "colType",
+    "colActions",
+    "images",
+    "mediaKind.image",
+    "mediaKind.pdf",
+    "mediaKind.audio",
+    "styles"
+  ]
+}

@@ -19,5 +19,7 @@
   "publish_cta": "Publish a page",
   "about_title": "Fill in “About” and contact",
   "about_text": "Your name, your introduction and your email address, so people can get in touch.",
-  "about_cta": "Fill in my details"
+  "about_cta": "Fill in my details",
+  "done": "Done",
+  "progressLabel": "Getting started"
 }

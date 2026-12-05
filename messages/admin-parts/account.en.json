@@ -1,5 +1,5 @@
 {
-  "title": "Account security",
+  "title": "Account",
   "intro": "Your password and the devices signed in to the administration. If in doubt (lost computer, sign-in you do not recognise), change your password: all other devices are signed out.",
   "interfaceLang": "Interface language",
   "interfaceLangHelp": "The language of the menus, buttons and messages in the administration and the editor. It does not change the content of the site: you keep writing in French and English as before.",
@@ -33,5 +33,11 @@
   "revokeBody": "The other devices will have to sign in again. This session stays open. If you do not recognise a sign-in, change your password too.",
   "revokeFailed": "The other sessions could not be signed out. Try again.",
   "revoked": "{count, plural, one {# other session signed out.} other {# other sessions signed out.}}",
-  "revokedNone": "No other session to sign out."
+  "revokedNone": "No other session to sign out.",
+  "interfaceLangTitle": "Language of menus and messages",
+  "appliesNow": "Applies right away, no “Save” button.",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "dangerTitle": "Danger zone",
+  "revokeHelp": "All other devices will have to sign in again. This session stays open."
 }

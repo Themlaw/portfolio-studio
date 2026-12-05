@@ -1,6 +1,7 @@
 /**
  * POST /api/internal/revalidate — réservé au processus lui-même (worker de
- * traitements) : invalide les étiquettes « media » et « projects ». Jeton
+ * traitements) : invalide les étiquettes « media » et « projects » ; avec `settings: true` (purge de cadres), aussi « settings » et les
+ * pages / planches nommées. Jeton
  * aléatoire propre au processus, comparé en temps constant ; sinon 404.
  */
 import { timingSafeEqual } from "node:crypto";
@@ -20,5 +21,12 @@ export async function POST(request: Request) {
   }
   revalidateTag(TAGS.media, { expire: 0 });
   revalidateTag(TAGS.projects, { expire: 0 });
+  const body = (await request.json().catch(() => null)) as { settings?: unknown; pages?: unknown; projects?: unknown } | null;
+  if (body?.settings === true) {
+    const ids = (v: unknown) => (Array.isArray(v) ? v.filter((n): n is number => Number.isInteger(n) && n > 0).slice(0, 500) : []);
+    revalidateTag(TAGS.settings, { expire: 0 });
+    for (const id of ids(body.pages)) revalidateTag(TAGS.page(id), { expire: 0 });
+    for (const id of ids(body.projects)) revalidateTag(TAGS.project(id), { expire: 0 });
+  }
   return new Response(null, { status: 204 });
 }

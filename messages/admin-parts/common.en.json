@@ -33,5 +33,11 @@
   "error": "Error",
   "none": "None",
   "all": "All",
-  "deleted": "Deleted · “{name}”"
+  "deleted": "Deleted · “{name}”",
+  "leaveTitle": "Leave without saving?",
+  "leaveBody": "Your changes will be lost.",
+  "leaveBodyOf": "Your changes to “{object}” will be lost.",
+  "leaveStay": "Stay on this page",
+  "leaveDiscard": "Leave without saving",
+  "leaveSave": "Save and leave"
 }

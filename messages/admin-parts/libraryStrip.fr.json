@@ -1,0 +1,7 @@
+{
+  "library": "Médiathèque",
+  "filterByTags": "Filtrer par étiquettes",
+  "searchLibrary": "Rechercher dans la médiathèque",
+  "libraryEmpty": "Ta médiathèque est vide : envoie des fichiers ci-dessus.",
+  "libraryItems": "Médias de la médiathèque"
+}

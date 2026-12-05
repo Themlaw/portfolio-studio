@@ -58,6 +58,7 @@ const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("dialog", (d) => d.accept());
+page.addLocatorHandler(page.getByRole("button", { name: "Quitter sans enregistrer", exact: true }), (b) => b.click()); // fenêtre « Quitter sans enregistrer ? » de l'admin
 
 await page.goto(`${BASE}/admin/connexion`, { waitUntil: "networkidle" });
 await page.fill("#email", EMAIL);
@@ -287,11 +288,11 @@ if (run("L")) {
   await page.setViewportSize({ width: 390, height: 800 });
   await gotoIdle(page, `${BASE}/admin/themes/galerie-lumineuse`);
   {
-    const role = page.locator('.a-da .lc-role-item[data-role="ink"] .lc-role');
+    const role = page.locator('[data-testid="da-section"] .lc-role-item[data-role="ink"] .lc-role');
     await role.click();
-    await page.locator('.a-da .lc-role-item[data-role="ink"] .cp').waitFor();
+    await page.locator('[data-testid="da-section"] .lc-role-item[data-role="ink"] .cp').waitFor();
     await sleep(300);
-    const m = await rects(page, '.a-da .lc-role-item[data-role="ink"] .lc-role');
+    const m = await rects(page, '[data-testid="da-section"] .lc-role-item[data-role="ink"] .lc-role');
     ok("L4 téléphone (390 px) : le sélecteur ne déborde pas de la fenêtre", inside(m) && m.cp.r <= m.w + 1, JSON.stringify(m));
     await page.screenshot({ path: `${SHOTS}/placement-telephone.png` });
   }

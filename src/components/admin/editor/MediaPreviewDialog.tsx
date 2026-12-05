@@ -55,7 +55,7 @@ export default function MediaPreviewDialog({ media, onClose, hint }: { media: Ad
             {shownHint && <p className="ve-hint">{shownHint}</p>}
           </div>
           <div className="a-dialog-actions">
-            <button type="button" className="a-btn" onClick={onClose}>
+            <button type="button" className="tl-btn" onClick={onClose}>
               {t("close")}
             </button>
           </div>

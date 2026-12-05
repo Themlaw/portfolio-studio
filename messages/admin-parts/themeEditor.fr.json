@@ -81,5 +81,6 @@
   "visitorsSeeVersion": "Tous tes visiteurs verront cette version dès maintenant, sur toutes les pages.",
   "savedFirstVersion": "Tes réglages en cours sont enregistrés d'abord (nouvelle version).",
   "visitorsSeeTheme": "<b>Tes visiteurs verront ce thème</b>{replacing, select, yes { à la place de « {activeName} »} other {}}, sur toutes les pages, dès maintenant.",
-  "savedFirst": "Tes réglages en cours sont enregistrés d'abord."
+  "savedFirst": "Tes réglages en cours sont enregistrés d'abord.",
+  "editTitle": "Modifier un thème"
 }

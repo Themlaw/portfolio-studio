@@ -119,8 +119,25 @@ const siteName = () => {
   const v = setting("site")?.name;
   return typeof v === "string" ? v : (v?.fr ?? "");
 };
+/** Règle de initialsOf (src/lib/favicon-spec.ts) : première lettre du premier et du dernier mot (deux lettres du mot s'il est seul). */
+const expectedInitials = (name) => {
+  const words = name.split(/[\s\-–—'’.,/]+/u).map((w) => [...w.replace(/[^\p{L}\p{N}]/gu, "")]).filter((w) => w.length > 0);
+  return (words.length === 1 ? words[0].slice(0, 2).join("") : words[0][0] + words[words.length - 1][0]).toLocaleUpperCase("fr");
+};
 const created = [];
 const liveBefore = setting("activeThemeId");
+// Rejouable : on part toujours de « sans réglage d'icône » (ni image ni monogramme réglé laissés par un run interrompu) et d'un thème
+// en ligne sans logo (copie de « Pro », publiée par l'interface plus bas : le cache du site ne lit pas une écriture directe en
+// base). Le thème en ligne d'origine est remis à la fin ; l'icône n'est PAS restaurée à une valeur de test éventuellement laissée là.
+{
+  const raw = q("select value from settings where key = 'seo'")[0]?.value;
+  if (raw) {
+    const clean = JSON.parse(raw);
+    delete clean.favicon;
+    delete clean.faviconMode;
+    exec("update settings set value = ? where key = 'seo'", JSON.stringify(clean));
+  }
+}
 const seoBefore = q("select value from settings where key = 'seo'")[0]?.value ?? null;
 
 async function upload(name, buffer) {
@@ -129,14 +146,21 @@ async function upload(name, buffer) {
   if (!body.ok) throw new Error(`envoi refusé : ${JSON.stringify(body)}`);
   return body.media.id;
 }
-const mediaReady = async (id) => waitFor(() => q("select status from media where id = ?", id)[0]?.status === "ready", 120000);
+// « prêt » en base ne suffit pas : la liste du sélecteur d'images ne montre la nouvelle image qu'un instant après (cache de la liste).
+const mediaReady = async (id) => {
+  const ready = await waitFor(() => q("select status from media where id = ?", id)[0]?.status === "ready", 120000);
+  if (ready) await sleep(8000);
+  return ready;
+};
 async function pickImage(zone, nth, mediaName) {
   await zone.getByRole("button", { name: /Choisir une image|Changer d'image/ }).nth(nth).click();
   const dialog = page.getByRole("dialog");
   await dialog.locator(`.a-media-tile[title="${mediaName}"]`).click();
   await dialog.waitFor({ state: "hidden" });
 }
-const settingZone = (scope) => page.locator(`[data-testid=favicon-setting][data-scope=${scope}]`);
+// Refonte : l'icône ne se règle plus dans Réglages (résumé + lien « Modifier l'icône »), mais dans l'étape « Logo » du thème en ligne.
+// « reglages » désigne donc ici l'étape « Logo » du thème en ligne, ouverte par ce lien.
+const settingZone = (scope) => page.locator(`[data-testid=favicon-setting][data-scope=${scope === "reglages" ? "guide" : scope}]`);
 const saveFavicon = async (zone) => {
   await zone.getByTestId("fav-save").click();
   await zone.getByText("Enregistrement…").first().waitFor({ timeout: 5000 }).catch(() => {});
@@ -144,15 +168,37 @@ const saveFavicon = async (zone) => {
   await sleep(1500);
 };
 const openReglages = async () => {
-  await page.goto(`${BASE}/admin/reglages`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/admin/reglages?section=partage`, { waitUntil: "networkidle" });
+  await page.getByTestId("seo-icon-edit").click();
+  await page.waitForURL(/etape=logo/);
   await settingZone("reglages").waitFor();
+  // Le serveur de dev peut recharger la page une fois (compilation à la demande) : on attend qu'elle soit posée avant d'agir.
+  await page.waitForLoadState("networkidle");
+  await sleep(2000);
 };
 const openGuide = async (id) => {
   await gotoIdle(page, `${BASE}/admin/themes/${encodeURIComponent(id)}?etape=logo`);
-  await page.locator(".a-guide-head").waitFor();
+  await page.locator(".th-ed__head").waitFor();
   await settingZone("guide").waitFor();
 };
 const previewReady = async (zone) => zone.getByTestId("fav-tab-light").waitFor({ timeout: 60000 });
+
+const publishTheme = async (id, name) => {
+  await gotoIdle(page, `${BASE}/admin/themes/${encodeURIComponent(id)}?etape=logo`);
+  await page.locator(".th-ed__head").waitFor();
+  await page.locator("#theme-name").fill(name);
+  await page.locator('[data-testid="step-publish"]').click();
+  const dlg = page.locator("dialog[open]");
+  await dlg.getByRole("button", { name: "Publier", exact: true }).click();
+  return waitFor(() => setting("activeThemeId") === id, 90000);
+};
+/* ---- Départ : un thème en ligne sans logo, sans réglage d'icône (la publication vide aussi le cache des réglages) ------------- */
+await section("départ", async () => {
+  const id = duplicate("pro"); // ≠ « Studio » (section B) : l'empreinte doit changer à la section B
+  created.push(id);
+  ok("départ : thème de base sans logo mis en ligne", await publishTheme(id, "Thème de départ icône"));
+  await sleep(1500);
+});
 
 /* ---- A. Sans réglage : monogramme --------------------------------------------------------------------------------------- */
 let fp0 = null;
@@ -199,20 +245,11 @@ if (run("A"))
     ok("A13 manifeste : icônes 192 et 512 « any » et 512 « maskable », toutes servies à la bonne taille", iconsOk && manifest.icons.some((i) => i.purpose === "maskable"));
     ok("A14 monogramme : les initiales du nom du site sont proposées par défaut (champ Lettres)", await (async () => {
       await openReglages();
-      return (await settingZone("reglages").getByTestId("fav-letters").getAttribute("placeholder")) === siteName().split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+      return (await settingZone("reglages").getByTestId("fav-letters").getAttribute("placeholder")) === expectedInitials(siteName());
     })());
   });
 
 /* ---- B. Le thème en ligne change ---------------------------------------------------------------------------------------- */
-const publishTheme = async (id, name) => {
-  await gotoIdle(page, `${BASE}/admin/themes/${encodeURIComponent(id)}?etape=logo`);
-  await page.locator(".a-guide-head").waitFor();
-  await page.locator("#theme-name").fill(name);
-  await page.locator('[data-testid="step-publish"]').click();
-  const dlg = page.locator("dialog[open]");
-  await dlg.getByRole("button", { name: "Publier", exact: true }).click();
-  return waitFor(() => setting("activeThemeId") === id, 90000);
-};
 if (run("B"))
   await section("B", async () => {
     const before = await fingerprint("/fr");
@@ -240,7 +277,7 @@ if (run("C"))
     await page.setInputFiles('[data-testid="logo-file"]', file);
     await page.locator('[data-testid="logo-sample-light"]').waitFor({ timeout: 120000 });
     await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
-    await page.locator(".a-save-state", { hasText: /✓\s*Enregistré/ }).waitFor({ timeout: 90000 });
+    await page.locator(".tl-savebar__state", { hasText: /Enregistré/ }).waitFor({ timeout: 90000 });
     ok("C1 logo importé et enregistré (carré, couleurs gardées)", themeData(id).assets.kit?.signature?.colors === true);
     ok("C2 thème avec logo mis en ligne", await publishTheme(id, "Thème avec logo"));
     const before = fp0;
@@ -300,7 +337,11 @@ let imgId = 0;
 if (run("E"))
   await section("E", async () => {
     const half = await sharp({ create: { width: 800, height: 400, channels: 3, background: "#d02020" } })
-      .composite([{ input: await sharp({ create: { width: 400, height: 400, channels: 3, background: "#20a030" } }).png().toBuffer(), left: 400, top: 0 }])
+      .composite([
+        { input: await sharp({ create: { width: 400, height: 400, channels: 3, background: "#20a030" } }).png().toBuffer(), left: 400, top: 0 },
+        // Image unique à chaque passage (coin haut gauche, hors des zones lues) : l'envoi d'un contenu déjà connu renvoie l'ancien média, donc l'ancien nom.
+        { input: await sharp({ create: { width: 4, height: 4, channels: 3, background: { r: Math.floor(Math.random() * 256), g: Math.floor(Math.random() * 256), b: Math.floor(Math.random() * 256) } } }).png().toBuffer(), left: 0, top: 0 },
+      ])
       .png()
       .toBuffer();
     imgId = await upload(IMG_NAME, half);
@@ -345,6 +386,7 @@ if (run("E"))
     // Image très détaillée : avertissement.
     const busy = Buffer.alloc(512 * 512 * 3);
     for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) busy.fill(((x >> 5) + (y >> 5)) % 2 ? 235 : 20, (y * 512 + x) * 3, (y * 512 + x) * 3 + 3);
+    busy.fill(Math.floor(Math.random() * 256), 0, 3); // un pixel au hasard : image unique à chaque passage (dédoublonnage à l'envoi)
     const busyName = `detail83-${Date.now()}.png`;
     const busyId = await upload(busyName, await sharp(busy, { raw: { width: 512, height: 512, channels: 3 } }).png().toBuffer());
     ok("E10 image détaillée prête", await mediaReady(busyId));
@@ -389,6 +431,7 @@ if (run("F"))
     ok("F4b mêmes trois modes dans Réglages", (await settingZone("reglages").locator("[data-testid^=fav-mode-]").count()) === 3);
     ok("F4 Réglages relit le réglage fait dans l'étape « Logo »", (await settingZone("reglages").getByTestId("fav-letters").inputValue()) === "TV" && (await settingZone("reglages").getByTestId("fav-shape-squircle").isChecked()));
     ok("F5 le réglage de la description du site (même fiche) n'efface pas l'icône", await (async () => {
+      await page.goto(`${BASE}/admin/reglages?section=partage`, { waitUntil: "networkidle" });
       const form = page.getByTestId("seo-form");
       await form.getByRole("textbox", { name: "Description du site" }).fill("Une description pour tester l'indépendance des enregistrements.");
       await form.getByRole("button", { name: "Enregistrer" }).click();

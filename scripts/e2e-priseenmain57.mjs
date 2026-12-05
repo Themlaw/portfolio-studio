@@ -78,13 +78,15 @@ const slotAll = (projectId) => q1("select count(*) n from slots where project_id
 
 /* ---- P. Premiers pas --------------------------------------------------------------------------------------------------- */
 await section("P", async () => {
+  // Départ comme une base neuve : ni thème ni identité cochés (ces gestes se mémorisent dans le réglage « onboarding », que les autres suites ont pu poser).
+  sql((db) => db.prepare("delete from settings where key = 'onboarding'").run());
   await page.goto(`${BASE}/admin`, { waitUntil: "networkidle" });
   const box = page.getByTestId("first-steps");
   ok("P1 le tableau de bord montre « Premiers pas »", await box.isVisible().catch(() => false));
   if (!(await box.isVisible().catch(() => false))) return;
   const steps = await box.locator("li[data-step]").evaluateAll((l) => l.map((e) => ({ key: e.getAttribute("data-step"), done: e.hasAttribute("data-done"), href: e.querySelector("a")?.getAttribute("href"), text: (e.querySelector("p")?.textContent ?? "").trim() })));
   ok("P2 cinq étapes, chacune avec une phrase et un lien direct", steps.length === 5 && steps.every((s) => s.text.length > 20 && s.href?.startsWith("/admin/")), JSON.stringify(steps));
-  ok("P3 liens : thèmes, projets, pages, pages, réglages", JSON.stringify(steps.map((s) => s.href)) === JSON.stringify(["/admin/themes", "/admin/pages#projets", "/admin/pages", "/admin/pages", "/admin/reglages"]), JSON.stringify(steps.map((s) => s.href)));
+  ok("P3 liens : thèmes, projets, pages, pages, réglages", JSON.stringify(steps.map((s) => s.href)) === JSON.stringify(["/admin/themes", "/admin/projets", "/admin/pages", "/admin/pages", "/admin/reglages"]), JSON.stringify(steps.map((s) => s.href)));
   ok("P4 l'explication d'un projet dit qu'il faut une page", /visible que si une page l.affiche/.test(steps[2].text), steps[2].text);
   const state = () => box.locator("li[data-step]").evaluateAll((l) => l.map((e) => e.hasAttribute("data-done")));
   const before = await state();
@@ -230,7 +232,7 @@ await section("C", async () => {
   await page.getByRole("tab", { name: "Ajouter" }).click();
   await page.locator('.ve-card[data-key="board-strip"]').click();
   await sleep(600);
-  const toast1 = (await page.locator(".a-toasts").textContent()) ?? "";
+  const toast1 = (await page.locator(".tl-toasts").textContent()) ?? "";
   ok("C1 hors d'un projet : le message dit quoi faire avec le mot « Projet »", /Images qui défilent/.test(toast1) && /bloc « Projet »/.test(toast1) && !/planche/i.test(toast1), toast1.slice(0, 250));
   // La fenêtre « Ajouter » (bas de page) propose aussi « Images qui défilent ».
   await f.locator("[data-edit-add]").first().scrollIntoViewIfNeeded().catch(() => {});
@@ -318,7 +320,7 @@ await section("S", async () => {
   const options = await picker.locator("option").allTextContents().catch(() => []);
   ok("S1 à 1024 px, Ordinateur / Grand écran / Tablette / Téléphone sont dans la barre (pas derrière « … »)", ((await picker.isVisible().catch(() => false)) && options.length === 4) || (await group.getByRole("button", { name: "Tablette" }).isVisible().catch(() => false)), JSON.stringify(options));
   await shot("s1-1024");
-  const pub = await page.locator("button.a-btn-primary", { hasText: "Publier" }).isVisible();
+  const pub = await page.locator("button.tl-btn--primary", { hasText: "Publier" }).isVisible();
   ok("S2 « Publier » reste visible à 1024 px", pub);
   for (const [w, h] of [[768, 1024], [390, 844]]) {
     await page.setViewportSize({ width: w, height: h });

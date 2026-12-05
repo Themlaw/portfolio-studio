@@ -1,11 +1,21 @@
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth/guard";
 
-/**
- * L'ancien onglet « Projets » (lot 76) n'existe plus : les projets se créent sur la toile, et la liste (ordre, suppression,
- * corbeille) est dans Pages, section « Projets ». L'écran d'UN projet (/admin/projets/<id>) reste.
- */
+import ProjectsManager from "@/components/admin/ProjectsManager";
+import { getTrashSummary, legacyFeaturedPages, listProjectsForAdmin } from "@/lib/admin";
+import { requireAdmin } from "@/lib/auth/guard";
+import { getAdminT } from "@/i18n/admin-server";
+
+import "../../tl-contenu.css";
+
+export async function generateMetadata() {
+  return { title: (await getAdminT("projects"))("title") };
+}
+
+/** Liste des projets : ordre sur le site, création, suppression. L'écran d'UN projet est /admin/projets/<id>. */
 export default async function ProjectsPage({ searchParams }: { searchParams: Promise<{ vue?: string }> }) {
   await requireAdmin();
-  redirect((await searchParams).vue === "corbeille" ? "/admin/pages?vue=corbeille" : "/admin/pages#projets");
+  // Plus d'onglet « Corbeille » ici : la corbeille est une page unique.
+  if ((await searchParams).vue === "corbeille") redirect("/admin/corbeille");
+  const summary = getTrashSummary();
+  return <ProjectsManager projects={listProjectsForAdmin()} showFeatured={legacyFeaturedPages().length > 0} trashCount={summary.projects} />;
 }

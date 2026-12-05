@@ -222,8 +222,8 @@ const openDot = async (f) => {
   await f.locator(".bd-pop").waitFor({ timeout: 10000 });
 };
 const popToken = (f, t) => f.locator(`.bd-pop [data-token="${t}"]`).first();
-const undo = page.locator('button.a-icon-btn[aria-label="Défaire"]');
-const redo = page.locator('button.a-icon-btn[aria-label="Rétablir"]');
+const undo = page.locator('button[aria-label="Défaire"]');
+const redo = page.locator('button[aria-label="Rétablir"]');
 
 const EYEBROW = '[data-edit-type="hero"] [data-inline="eyebrow"]';
 const SCROLL = '[data-inline="scroll"]';

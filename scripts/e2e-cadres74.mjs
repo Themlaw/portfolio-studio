@@ -84,6 +84,8 @@ async function framePng(color = RED, bottom = 60) {
 /** SVG 300 × 300 : cadre bleu de 30 de large, trou central (evenodd). */
 const frameSvg = () => Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><path fill-rule="evenodd" fill="rgb(30,60,200)" d="M0 0H300V300H0Z M30 30V270H270V30Z"/></svg>');
 const library = () => JSON.parse(q1("select value from settings where key = 'frameLibrary'")?.value ?? '{"frames":[]}').frames;
+/** Corbeille des cadres : réglage à part `frameTrash` (id → date en ms). */
+const trashedAt = (id) => JSON.parse(q1("select value from settings where key = 'frameTrash'")?.value ?? "{}")[id];
 
 /* ---- Aides de la toile ----------------------------------------------------------------------------------------------------- */
 async function canvas() {
@@ -138,7 +140,13 @@ async function pixelAt(p, idx, dx, dy) {
   const el = p.locator("main .media-frame").nth(idx);
   await el.scrollIntoViewIfNeeded();
   await sleep(300);
-  const b = await el.boundingBox();
+  let b = await el.boundingBox();
+  // L'en-tête collant (translucide) masque le haut d'une boîte plus haute que l'écran : on la descend sous l'en-tête avant de mesurer.
+  if (b.y < 120) {
+    await p.evaluate((dy) => window.scrollBy(0, dy), b.y - 120);
+    await sleep(300);
+    b = await el.boundingBox();
+  }
   const buf = await p.screenshot({ clip: { x: b.x, y: b.y, width: Math.min(40, b.width), height: Math.min(40, b.height) } });
   const { data, info } = await sharp(buf).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const i = (dy * info.width + dx) * info.channels;
@@ -167,6 +175,8 @@ const regBlocks = () => [
 ];
 let before = null;
 
+// Rejouable : le réglage « Cadre du thème sur toutes les photos » (laissé par d'autres suites) est retiré avant la première capture (D12 compare une image sans choix à une image « Aucun »).
+sql((db) => db.prepare("delete from settings where key = 'themeFrameAll'").run());
 await section("K0", async () => {
   const active = q1("select value from settings where key = 'activeThemeId'")?.value;
   const data = active ? q1("select data from themes where id = ?", JSON.parse(active))?.data : null;
@@ -191,8 +201,11 @@ let A = null;
 let B = null;
 if (run("L") || run("A") || run("M") || run("D") || run("Z"))
   await section("L", async () => {
+    // Rejouable : la bibliothèque repart vide (les cadres du run précédent, en corbeille depuis D3, ou ceux d'autres suites fausseraient les comptes).
+    sql((db) => db.prepare("insert into settings (key, value) values ('frameLibrary', ?) on conflict(key) do update set value = excluded.value").run(JSON.stringify({ frames: [] })));
+    sql((db) => db.prepare("delete from settings where key = 'frameTrash'").run());
     await page.goto(`${BASE}/admin/cadres`, { waitUntil: "networkidle" });
-    const links = await page.locator(".a-nav a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+    const links = await page.locator(".tl-nav a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
     ok("L1 l'entrée « Cadres » est dans le menu, sous « Thèmes » (après Papiers peints, lot 78)", links.indexOf("/admin/cadres") === links.indexOf("/admin/papiers-peints") + 1 && links.indexOf("/admin/papiers-peints") === links.indexOf("/admin/themes") + 1, JSON.stringify(links));
     ok("L2 la page « Cadres » s'affiche, bibliothèque vide d'import", (await page.getByRole("heading", { name: "Cadres", exact: true }).count()) === 1 && (await page.locator('[data-testid="frame"]').count()) === library().length);
     ok("L3 le cadre du kit apparaît comme « Cadre du thème »", await page.locator('[data-testid="frame-theme"]').isVisible() && /Cadre du thème/.test((await page.locator('[data-testid="frame-theme"]').textContent()) ?? ""));
@@ -331,7 +344,7 @@ if (run("M"))
   });
 
 /* ============================================================================================================================
- * D. Supprimer un cadre utilisé
+ * D. Supprimer un cadre utilisé (A4 : corbeille, puis suppression définitive depuis la Corbeille)
  * ========================================================================================================================== */
 if (run("D"))
   await section("D", async () => {
@@ -344,25 +357,47 @@ if (run("D"))
     await card.locator('[data-testid="frame-delete"]').click();
     const dlg = page.locator("dialog[open]");
     const text = (await dlg.locator('[data-testid="frame-delete-uses"]').textContent()) ?? "";
-    ok("D2 la boîte annonce « utilisé par N images » et « Aucun »", /utilisé par [1-9]\d* images?/.test(text) && /Aucun/.test(text), text);
+    ok("D2 la boîte annonce « utilisé par N images », qu'elles le gardent, et la Corbeille", /utilisé par [1-9]\d* images?/.test(text) && /gardent/.test(text) && /Corbeille/.test(text), text);
     await shot(page, "d-confirmation");
-    await dlg.getByRole("button", { name: "Supprimer", exact: true }).click();
-    ok("D3 le cadre quitte la bibliothèque", await waitFor(() => !library().some((f) => f.id === A.id), 30000));
+    await dlg.getByRole("button", { name: "Mettre à la corbeille" }).click();
+    ok("D3 le cadre est à la corbeille (restaurable) : plus dans la liste, toujours dans le réglage avec sa date", await waitFor(() => (library().some((f) => f.id === A.id) && trashedAt(A.id) > 0), 30000) && (await waitFor(async () => (await page.locator(`[data-testid="frame"][data-frame-id="${A.id}"]`).count()) === 0, 20000)));
+    ok("D3 « Annuler » est proposé (toast 10 s)", (await page.getByRole("button", { name: "Annuler" }).count()) >= 1);
     const published = sql((db) => db.prepare("select props from blocks where props like '%\"custom\"%' or props like '%\"frame\"%'").all()).map((r) => r.props).join("\n");
-    ok("D4 plus aucune image publiée ne pointe vers lui (elles sont à « Aucun »)", !published.includes(A.id));
+    ok("D4 les images publiées le portent toujours (rien n'est touché à la mise à la corbeille)", published.includes(A.id));
+    const pub0 = await publicPage("/fr/decors");
+    const b0 = await boxes(pub0);
+    ok("D5 le site public l'affiche toujours (règle CSS gardée)", b0.length >= 7 && b0[1].frame === "custom" && b0[1].drawn, JSON.stringify(b0.map((x) => [x.frame, x.drawn])));
+    await pub0.context().close();
+    // Plus proposé au choix : la toile ne le propose plus (data-edit-frames) ; la Corbeille le montre.
+    await page.goto(`${BASE}/admin/corbeille`, { waitUntil: "networkidle" });
+    ok("D6 la Corbeille le montre, avec « utilisé par N images »", /Utilisé par [1-9]\d* images?/.test((await page.locator(`[data-testid="corbeille-ligne"][data-kind="frame"][data-trash-id="${A.id}"]`).textContent()) ?? ""));
+    await page.locator(`[data-trash-id="${A.id}"] [data-testid="menu-corbeille"]`).click(); // « Supprimer définitivement » est dans le menu « … »
+    await page.locator('[data-testid="frame-purge"]').click();
+    const dlg2 = page.locator("dialog[open]");
+    const lost = (await dlg2.textContent()) ?? "";
+    ok("D7 « Supprimer définitivement » avertit : les images repassent à « Aucun »", /images? (le portent|le porte)/.test(lost) && /Aucun/.test(lost), lost);
+    await dlg2.getByRole("button", { name: "Supprimer définitivement" }).click();
+    ok("D8 le cadre quitte la bibliothèque", await waitFor(() => !library().some((f) => f.id === A.id), 30000));
+    const published2 = sql((db) => db.prepare("select props from blocks where props like '%\"custom\"%' or props like '%\"frame\"%'").all()).map((r) => r.props).join("\n");
+    ok("D9 plus aucune image publiée ne pointe vers lui (elles sont à « Aucun »)", !published2.includes(A.id));
     const board = JSON.stringify(boardDraft(project.id) ?? "") + JSON.stringify(sql((db) => db.prepare("select layout from projects").all()));
-    ok("D5 ni les planches", !board.includes(A.id));
+    ok("D10 ni les planches", !board.includes(A.id));
     const pub = await publicPage("/fr/decors");
     const b = await boxes(pub);
-    ok("D6 la page publique s'affiche toujours, sans cadre perso rouge ; le cadre bleu reste", b.length >= 7 && b[1].frame === "none" && b[2].frame === "custom" && b[2].drawn, JSON.stringify(b.map((x) => [x.frame])));
-    ok("D7 les images sans cadre ont la même taille qu'avant", near(b[1].w, b[0].w) && near(b[1].h, b[0].h), JSON.stringify([b[0], b[1]]));
+    ok("D11 la page publique s'affiche toujours, sans cadre perso rouge ; le cadre bleu reste", b.length >= 7 && b[1].frame === "none" && b[2].frame === "custom" && b[2].drawn, JSON.stringify(b.map((x) => [x.frame])));
+    ok("D12 les images sans cadre ont la même taille qu'avant", near(b[1].w, b[0].w) && near(b[1].h, b[0].h), JSON.stringify([b[0], b[1]]));
     await pub.context().close();
     // Le bleu : la même chose, mais sur un brouillon seulement (brouillon de page non publié).
     setDraft(PHOTOS, [img("d1", M.paysage, { look: { frame: FB() } })]);
     await page.goto(`${BASE}/admin/cadres`, { waitUntil: "networkidle" });
     await page.locator(`[data-testid="frame"][data-frame-id="${B.id}"] [data-testid="frame-delete"]`).click();
-    await page.locator("dialog[open]").getByRole("button", { name: "Supprimer", exact: true }).click();
-    ok("D8 un cadre utilisé seulement par un BROUILLON repasse aussi à « Aucun » (version de brouillon augmentée)", await waitFor(() => draftBlocks(PHOTOS).find((x) => x.uid === "d1")?.props.look?.frame?.kind === "none", 30000));
+    await page.locator("dialog[open]").getByRole("button", { name: "Mettre à la corbeille" }).click();
+    ok("D13 un cadre utilisé par un BROUILLON : la mise à la corbeille n'y touche pas", (await waitFor(() => (library().some((f) => f.id === B.id) && trashedAt(B.id) > 0), 30000)) && draftBlocks(PHOTOS).find((x) => x.uid === "d1")?.props.look?.frame?.kind === "custom");
+    await page.goto(`${BASE}/admin/corbeille`, { waitUntil: "networkidle" });
+    await page.locator(`[data-trash-id="${B.id}"] [data-testid="menu-corbeille"]`).click();
+    await page.locator('[data-testid="frame-purge"]').click();
+    await page.locator("dialog[open]").getByRole("button", { name: "Supprimer définitivement" }).click();
+    ok("D14 supprimé pour de bon : le brouillon repasse aussi à « Aucun » (version de brouillon augmentée)", await waitFor(() => draftBlocks(PHOTOS).find((x) => x.uid === "d1")?.props.look?.frame?.kind === "none", 30000));
   });
 
 /* ============================================================================================================================

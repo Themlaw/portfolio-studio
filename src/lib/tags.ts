@@ -43,7 +43,7 @@ export const TagLabels = z
       if (!seen.has(tagKey(label))) seen.set(tagKey(label), label);
     }
     if (seen.size > MAX_TAGS_PER_MEDIA) {
-      ctx.addIssue({ code: "custom", message: `${MAX_TAGS_PER_MEDIA} tags au plus par fichier.` });
+      ctx.addIssue({ code: "custom", message: `${MAX_TAGS_PER_MEDIA} étiquettes au plus par fichier.` });
       return z.NEVER;
     }
     return [...seen.values()];
@@ -54,7 +54,7 @@ export function parseTagLabels(input: unknown): { ok: true; labels: string[] } |
   const parsed = TagLabels.safeParse(input);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
-    return { ok: false, message: issue?.code === "custom" ? issue.message : "Tags invalides." };
+    return { ok: false, message: issue?.code === "custom" ? issue.message : "Étiquettes invalides." };
   }
   return { ok: true, labels: parsed.data };
 }
@@ -110,7 +110,7 @@ export function ensureTags(tx: Tx, labels: string[]): number[] {
   if (missing.length) {
     const total = usedTagCount(tx);
     if (total + missing.length > MAX_TAGS) {
-      throw new TagError(`La bibliothèque compte déjà ${total} tags (${MAX_TAGS} au plus) : réutilise ou fusionne des tags existants.`);
+      throw new TagError(`La bibliothèque compte déjà ${total} étiquettes (${MAX_TAGS} au plus) : réutilise ou fusionne des étiquettes existantes.`);
     }
     for (const label of missing) {
       const row = tx.insert(schema.tags).values({ label, key: tagKey(label) }).returning({ id: schema.tags.id }).get();
@@ -127,7 +127,7 @@ export function tagCapacityProblem(labels: string[]): string | null {
   const known = db.select({ n: count() }).from(schema.tags).where(inArray(schema.tags.key, labels.map(tagKey))).get()?.n ?? 0;
   const total = usedTagCount(db);
   const missing = labels.length - known;
-  return total + missing > MAX_TAGS ? `La bibliothèque compte déjà ${total} tags (${MAX_TAGS} au plus) : réutilise ou fusionne des tags existants.` : null;
+  return total + missing > MAX_TAGS ? `La bibliothèque compte déjà ${total} étiquettes (${MAX_TAGS} au plus) : réutilise ou fusionne des étiquettes existantes.` : null;
 }
 
 /**
@@ -162,7 +162,7 @@ export function attachTags(mediaIds: number[], labels: string[]): void {
       );
       const added = tagIds.filter((id) => !current.has(id));
       if (current.size + added.length > MAX_TAGS_PER_MEDIA) {
-        throw new TagError(`${MAX_TAGS_PER_MEDIA} tags au plus par fichier.`);
+        throw new TagError(`${MAX_TAGS_PER_MEDIA} étiquettes au plus par fichier.`);
       }
       for (const tagId of added) tx.insert(schema.mediaTags).values({ mediaId, tagId }).onConflictDoNothing().run();
     }

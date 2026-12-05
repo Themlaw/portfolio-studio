@@ -410,8 +410,8 @@ if (run("B") || run("C"))
   await settled();
   await page.keyboard.press("Escape");
   await settled();
-  const undo = page.locator('button.a-icon-btn[aria-label="Défaire"]');
-  const redo = page.locator('button.a-icon-btn[aria-label="Rétablir"]');
+  const undo = page.locator('button[aria-label="Défaire"]');
+  const redo = page.locator('button[aria-label="Rétablir"]');
   await undo.click();
   ok("B8 Annuler (1er pas) : seul le second réglage (couleur) est défait, la première couleur reste", await waitFor(() => JSON.stringify(surfaceNow()) === JSON.stringify(s1)), JSON.stringify(surfaceNow()));
   await undo.click();
@@ -606,7 +606,7 @@ if (run("C"))
 if (run("D"))
   await section("D", async () => {
   await gotoIdle(page, `${BASE}/admin/themes/${PAPER_THEME_ID}?etape=cartes`);
-  const section = page.locator("section.a-panel", { has: page.getByRole("heading", { name: "Cartes des rubriques" }) });
+  const section = page.locator("section.tl-panel", { has: page.getByRole("heading", { name: "Cartes des rubriques" }) });
   ok("D1 l'éditeur de thème a « Cartes des rubriques »", await section.waitFor({ timeout: 30000 }).then(() => true, () => false));
   await section.locator('[data-token="bgDeep"]').click();
   await section.getByRole("button", { name: "Pleine largeur" }).click();

@@ -113,6 +113,19 @@ writeFileSync(path.join(FIX, "note.txt"), "x");
 
 /* ---- Mise en place : six Textes sur « À propos » ------------------------------------------------------------------------- */
 
+/** Rejouable : la bibliothèque part vide (états « vide », « P1 sans papier peint »), sans papier des cartes du site. */
+function resetWallpapers() {
+  const ids = q("select media_id m from wallpapers").map((r) => r.m);
+  exec("delete from wallpapers");
+  exec("delete from settings where key = 'cardWallpaper'");
+  // Les fichiers de ce script ne doivent pas être « déjà là » (dédoublonnage à l'envoi) : on retire leurs médias, jamais ceux des autres.
+  for (const id of ids) {
+    const m = q("select original_name n from media where id = ?", id)[0];
+    if (m && ["Pois roses.png", "Etoiles dorees.png"].includes(m.n)) exec("delete from media where id = ?", id);
+  }
+}
+resetWallpapers();
+
 const WORDS = ["Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot"];
 function seedPage() {
   exec("delete from blocks where page_id = ?", PAGE_ID);
@@ -259,22 +272,12 @@ async function paperWhen(pred, timeout = 60000) {
   return last;
 }
 
-/* ---- P. Parité : rien sans réglage ------------------------------------------------------------------------------------------ */
-
-await section("P", async () => {
-  const { c, p } = await anonPage();
-  await p.goto(PUBLIC, { waitUntil: "networkidle" });
-  const html = await p.content();
-  ok("P1 sans papier peint : aucun calque, aucune variable, aucun attribut dans le HTML public", !/page-wallpaper/.test(html) && !/data-wallpaper/.test(html) && !/--wp-/.test(html) && !/data-paper-wp/.test(html) && !/data-wp-cards/.test(html) && !/data-fond/.test(html));
-  await c.close();
-});
-
 /* ---- A. Bibliothèque -------------------------------------------------------------------------------------------------------- */
 
 await section("A", async () => {
   await gotoIdle(page, `${BASE}/admin/themes`);
   // Lot 78 : « Papiers peints » est de nouveau une page du menu (la bibliothèque ne dépend d'aucun thème) ; l'onglet du thème reste.
-  ok("A0 « Papiers peints » est dans le menu", (await page.locator('.a-nav a[href="/admin/papiers-peints"]').count()) === 1);
+  ok("A0 « Papiers peints » est dans le menu", (await page.locator('.tl-nav a[href="/admin/papiers-peints"]').count()) === 1);
   await page.goto(`${BASE}/admin/papiers-peints`, { waitUntil: "networkidle" });
   ok("A0b la page s'affiche sans redirection", new URL(page.url()).pathname === "/admin/papiers-peints");
   await page.locator('[data-testid="wallpaper-library"]').waitFor();
@@ -308,7 +311,7 @@ await section("A", async () => {
   await card.locator('[data-testid="wallpaper-size"]').fill("200");
   await card.locator('[data-testid="wallpaper-opacity"]').fill("80");
   ok("A7 taille et opacité par défaut du motif enregistrées", await waitFor(() => wallpapers()[0].size === 200 && Math.abs(wallpapers()[0].opacity - 0.8) < 0.001), JSON.stringify(wallpapers()[0]));
-  const prev = await card.locator(".a-wp-preview .a-wp-half").evaluateAll((els) => els.map((e) => [e.getAttribute("data-tone"), getComputedStyle(e).backgroundColor, getComputedStyle(e.firstElementChild).backgroundImage.startsWith("url(")]));
+  const prev = await card.locator(".ap-tile .ap-half").evaluateAll((els) => els.map((e) => [e.getAttribute("data-tone"), getComputedStyle(e).backgroundColor, getComputedStyle(e.firstElementChild).backgroundImage.startsWith("url(")]));
   ok("A8 vignette sur un fond clair ET sur un fond sombre", prev.length === 2 && prev[0][0] === "light" && prev[1][0] === "dark" && prev[0][1] !== prev[1][1] && prev.every((x) => x[2]), JSON.stringify(prev));
   ok("A9 aucune alerte de transparence pour un PNG transparent", (await page.locator('[data-testid="wallpaper-opaque"]').count()) === 0);
   await page.screenshot({ path: path.join(SHOTS, "a-bibliotheque.png"), fullPage: true });
@@ -317,6 +320,16 @@ await section("A", async () => {
 
 const IDS = wallpapers().map((w) => w.id);
 const [POIS_ID, STAR_ID] = IDS;
+
+/* ---- P. Parité : rien sans réglage (après A : l'import vide le cache du site, qu'une remise à zéro directe en base ne vide pas) ------------------------------------------------------------------------------------------ */
+
+await section("P", async () => {
+  const { c, p } = await anonPage();
+  await p.goto(PUBLIC, { waitUntil: "networkidle" });
+  const html = await p.content();
+  ok("P1 sans papier peint : aucun calque, aucune variable, aucun attribut dans le HTML public", !/page-wallpaper/.test(html) && !/data-wallpaper/.test(html) && !/--wp-/.test(html) && !/data-paper-wp/.test(html) && !/data-wp-cards/.test(html) && !/data-fond/.test(html));
+  await c.close();
+});
 
 /* ---- B. Papier d'une page ----------------------------------------------------------------------------------------------------- */
 
@@ -399,7 +412,7 @@ async function setWallpaper(word, id) {
   return menu;
 }
 const bgOf = (word) => draftBlock(word)?.props.background;
-const undo = () => page.locator('button.a-icon-btn[aria-label="Défaire"]');
+const undo = () => page.getByRole("button", { name: "Défaire", exact: true }); // barre du haut de l'éditeur (Table lumineuse : .tl-iconbtn)
 
 await section("C", async () => {
   // Retour au thème sans papier de page : on repart d'une page vierge de réglage de page.
@@ -607,7 +620,8 @@ await section("F", async () => {
   await dlg.waitFor({ state: "detached" });
   ok("F3 le motif est à la corbeille (restaurable), plus dans la bibliothèque", await waitFor(() => wallpapers().find((w) => w.id === POIS_ID)?.deletedAt != null) && (await waitFor(async () => (await page.locator(`[data-testid="wallpaper"][data-wallpaper-id="${POIS_ID}"]`).count()) === 0)));
   ok("F3 « Annuler » est proposé 10 s (toast)", (await page.getByRole("button", { name: "Annuler" }).count()) >= 1);
-  ok("F3 la corbeille des papiers peints le montre", await page.locator('[data-testid="wallpaper-trash"]').getByText("Petits pois").first().waitFor({ timeout: 20000 }).then(() => true, () => false));
+  await page.goto(`${BASE}/admin/corbeille`, { waitUntil: "networkidle" });
+  ok("F3 la Corbeille le montre", await page.locator('[data-testid="corbeille-ligne"][data-kind="wallpaper"]').getByText("Petits pois").first().waitFor({ timeout: 20000 }).then(() => true, () => false));
 
   // Rendu propre : le motif disparaît, le reste de la page est intact.
   const { c, p } = await anonPage();
@@ -627,7 +641,7 @@ await section("F", async () => {
   await page.keyboard.press("Escape");
 
   // Restauration : tout revient.
-  await page.goto(`${BASE}/admin/papiers-peints`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/admin/corbeille`, { waitUntil: "networkidle" });
   await page.locator('[data-testid="wallpaper-restore"]').first().click();
   ok("F6 restaurer : le motif revient dans la bibliothèque", await waitFor(() => wallpapers().find((w) => w.id === POIS_ID)?.deletedAt == null));
   const again = await anonPage();

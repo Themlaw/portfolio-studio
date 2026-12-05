@@ -1,0 +1,122 @@
+/* ==========================================================================
+   Coquille de l'admin et briques partagées (lot R1) : ce que tl.css ne dit pas parce que
+   la planche est statique (barre latérale collante, onglets fixés en bas, toasts, barre
+   d'enregistrement collante, dialogue natif, file d'envoi flottante, poignée de tri).
+   Jetons seulement (var(--…)).
+   ========================================================================== */
+
+/* ---- Bureau : barre latérale collante, contenu qui prend la hauteur ---- */
+:root { --tabbar-h: 3.5rem; }
+.tl-shell { min-height: 100vh; }
+.tl-side { position: sticky; top: 0; z-index: var(--z-menu); height: 100vh; overflow-y: auto; align-self: start; } /* au-dessus du contenu : le panneau d'envoi flotte depuis la barre */
+.tl-main { min-height: 100vh; }
+.tl-content { flex: 1; min-width: 0; }
+.tl-nav ul + .tl-nav__group, .tl-nav > div + div .tl-nav__group { margin-top: var(--space-4); }
+.tl-side__queue { padding: var(--space-3) var(--space-4) 0 var(--space-5); }
+.tl-side__queue:empty { display: none; }
+.tl-account__id span { display: block; }
+.tl-queue-host { position: relative; }
+
+/* ---- Mobile (< 56rem, comme tl.css) : barre du haut collante, onglets fixés en bas ---- */
+@media (max-width: 56rem) {
+  .tl-shell { min-height: 100vh; }
+  .tl-main { min-height: 100vh; padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
+  .tl-topbar { position: sticky; top: 0; z-index: var(--z-sticky); }
+  .tl-topbar__title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tl-tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-menu); padding-bottom: env(safe-area-inset-bottom); }
+  /* Préfixé par .tl-main : sans cela, `.tl-pagehead { align-items: flex-end }` de tl.css (chargé après) l'emporte et colle un titre court à droite (lot R2). */
+  .tl-main .tl-pagehead { flex-direction: column; align-items: stretch; margin-bottom: var(--space-5); }
+  .tl-main .tl-pagehead__actions .tl-btn { flex: 1; }
+  .tl-btn, .tl-btn--sm, .tl-iconbtn { min-height: var(--touch); }
+  .tl-iconbtn { width: var(--touch); }
+  .tl-input, .tl-select, .tl-textarea { font-size: 1rem; min-height: var(--touch); }
+  .tl-queuebtn { min-height: var(--touch); }
+}
+/* Feuille « Plus » et file d'envoi : voile posé au-dessus du contenu, onglets restant accessibles. */
+.tl-veil--shell { position: fixed; inset: 0 0 calc(var(--tabbar-h) + env(safe-area-inset-bottom)) 0; z-index: var(--z-veil); }
+.tl-veil--shell { grid-template-rows: minmax(0, 1fr); }
+.tl-veil--shell .tl-sheet { max-height: 100%; overflow-y: auto; align-self: end; }
+@media (min-width: 56.01rem) { .tl-veil--shell { display: none; } }
+.tl-tab { text-decoration: none; }
+.tl-sheet form { margin: 0; }
+.tl-sheet__link[aria-current="page"] { font-weight: 600; }
+.tl-sheet__link[aria-current="page"] svg { color: var(--accent); }
+
+/* ---- Toasts : en bas à gauche du contenu, au-dessus des onglets en mobile ---- */
+.tl-toasts { position: fixed; left: var(--space-4); bottom: var(--space-4); z-index: var(--z-toast); display: grid; gap: var(--space-2); justify-items: start; pointer-events: none; }
+.tl-toasts > * { pointer-events: auto; animation: tl-toast-in var(--dur-2) var(--ease-out); }
+@keyframes tl-toast-in { from { opacity: 0; transform: translateY(6px); } }
+.tl-toast > span { min-width: 0; overflow-wrap: anywhere; }
+.tl-toast__action:focus-visible { outline: 2px dashed currentColor; outline-offset: 2px; }
+@media (min-width: 56.01rem) {
+  .tl-shell ~ .tl-toasts { left: calc(var(--sidebar) + var(--space-4)); }
+  body:has(.tl-queuepanel) .tl-shell ~ .tl-toasts { left: calc(var(--sidebar) + 28rem); }
+}
+@media (max-width: 56rem) {
+  .tl-toasts { left: 0; right: 0; bottom: calc(var(--tabbar-h) + var(--space-3) + env(safe-area-inset-bottom)); padding: 0 var(--space-3); justify-items: stretch; }
+  .tl-toast { max-width: none; }
+}
+/* Éditeur visuel : au-dessus de « Quitter l'aperçu » et du bouton « ＋ Composants ». */
+body:has(.ve[data-mode="preview"]) .tl-toasts { bottom: 4.25rem; }
+@media (max-width: 819px) { body:has(.ve-fab) .tl-toasts { bottom: 4.5rem; } }
+@media (prefers-reduced-motion: reduce) { .tl-toasts > * { animation: none; } }
+
+/* ---- Barre d'enregistrement : collée en bas, sans masquer le champ actif ---- */
+html:has(.tl-savebar) { scroll-padding-bottom: 6rem; }
+.tl-savebar { position: sticky; bottom: var(--space-3); z-index: 5; margin: var(--space-5) 0 var(--space-3); flex-wrap: wrap; }
+.tl-savebar__state { margin: 0 auto 0 0; font-weight: 600; flex-wrap: wrap; row-gap: 0; }
+.tl-savebar--saved .tl-savebar__state { font-weight: 500; }
+.tl-savebar__note { color: var(--text-2); font-weight: 400; }
+/* La barre du thème vit dans l'en-tête : plus collée en bas, sans cadre. */
+.tl-savebar.a-savebar-head { position: static; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+@media (max-width: 56rem) {
+  .tl-savebar { bottom: calc(var(--tabbar-h) + var(--space-2) + env(safe-area-inset-bottom)); padding: var(--space-2) var(--space-3); }
+  .tl-savebar__note { display: none; }
+}
+
+/* ---- Dialogue natif (modal : focus piégé, Échap) sur le voile de l'admin ---- */
+.tl-native { border: 0; padding: 0; margin: 0; background: transparent; color: inherit; width: 100%; max-width: none; height: 100%; max-height: none; overflow: visible; }
+.tl-native::backdrop { background: transparent; }
+.tl-native .tl-veil { position: fixed; inset: 0; overflow-y: auto; }
+.tl-native .tl-dialog { max-height: calc(100vh - var(--space-6) * 2); overflow-y: auto; }
+.tl-dialog__foot { flex-wrap: wrap; }
+.tl-dialog__foot > form { margin-right: auto; }
+@media (max-width: 56rem) {
+  .tl-native .tl-veil { padding: var(--space-4); }
+  .tl-dialog__foot { padding-inline: var(--space-4); }
+  .tl-dialog__head { padding-inline: var(--space-4); }
+  .tl-dialog__body { padding-inline: var(--space-4); }
+}
+
+/* ---- File d'envoi : panneau flottant (bureau), feuille (mobile) ---- */
+.tl-queuebtn { white-space: nowrap; }
+.tl-queuebtn--error svg { color: var(--danger); }
+.tl-queuebtn--done svg { color: var(--success); }
+.tl-queue-host--top { margin-left: auto; }
+.tl-queuepanel { position: fixed; left: calc(var(--sidebar) + var(--space-2)); bottom: var(--space-4); z-index: var(--z-menu); }
+.tl-queuepanel .tl-panel__head { padding: var(--space-3) var(--space-4); }
+.tl-queuepanel__empty { padding: var(--space-3) var(--space-4) var(--space-4); }
+.tl-queue__art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tl-queue__item .tl-status svg { width: 1em; height: 1em; }
+.tl-queue--sheet { padding: 0 var(--space-4); }
+@media (max-width: 56rem) {
+  .tl-queue-host--side { display: none; }
+}
+
+/* ---- Tri : poignée de 44 px, consigne clavier, trait d'insertion ---- */
+.tl-handle-wrap { position: relative; display: inline-flex; flex: none; }
+.tl-handle { width: var(--touch); height: var(--touch); cursor: grab; touch-action: none; color: var(--text-2); }
+.tl-grabbed .tl-handle { cursor: grabbing; }
+.a-slot-bar .tl-handle { width: 1.75rem; height: 1.75rem; }
+@media (pointer: coarse) { .a-slot-bar .tl-handle { width: var(--touch); height: var(--touch); } }
+.tl-handle-wrap > .tl-handle__hint { position: absolute; left: 0; top: 100%; z-index: var(--z-menu); width: max-content; max-width: 22rem; margin-top: var(--space-1); pointer-events: none; }
+.a-sortable-item { position: relative; }
+.a-sortable-item.tl-grabbed { z-index: 2; background: var(--surface); border-radius: var(--radius-sm); }
+.a-sortable-item[data-dragging]::after { display: none; }
+.tl-insert--at { position: absolute; left: 0; right: 0; z-index: 3; pointer-events: none; }
+[data-insert="before"] > .tl-insert--at { top: -2px; }
+[data-insert="after"] > .tl-insert--at { bottom: -2px; }
+.a-strip [data-insert] > .tl-insert--at, .tl-slots [data-insert] > .tl-insert--at { top: 0; bottom: 0; left: auto; right: auto; width: 3px; height: auto; }
+.a-strip [data-insert="before"] > .tl-insert--at { left: -7px; }
+.a-strip [data-insert="after"] > .tl-insert--at { right: -7px; }
+.tl-native:focus, .tl-native:focus-visible { outline: none; }

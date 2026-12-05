@@ -1,7 +1,6 @@
 {
   "title": "Journal",
   "intro": "Everything that was changed on the site: when, from which page, with what result. Errors seen in your browser are in here too. Entries are kept for 30 days (20,000 lines at most). No password, email address or image content is ever written to it.",
-  "backToSettings": "Back to settings",
   "fPage": "Page",
   "optAllF": "All",
   "optNoPage": "Not on a page (settings, themes, media library…)",
@@ -50,5 +49,22 @@
   "result_ok": "Succeeded",
   "result_refus": "Refused",
   "result_conflit": "Conflict",
-  "result_erreur": "Error"
+  "result_erreur": "Error",
+  "details": "Details",
+  "colWhen": "Date and time",
+  "colEntry": "Entry",
+  "filtersLabel": "Journal filters",
+  "detailsOf": "Details: {label}",
+  "chipPage": "Page: {v}",
+  "chipType": "Type: {v}",
+  "chipResult": "Result: {v}",
+  "chipFrom": "From: {v}",
+  "chipTo": "To: {v}",
+  "optNoPageShort": "No page",
+  "removeFilter": "Remove filter: {label}",
+  "emptyTitle": "Nothing has been changed yet",
+  "emptyText": "As soon as you publish a page, change a setting or upload an image, a line appears here, with the time and the result.",
+  "noResultTitle": "No entry matches these filters.",
+  "noResultText": "Try another period, or remove a filter.",
+  "range": "{from}–{to} of {total} · Page {p} of {pages}"
 }

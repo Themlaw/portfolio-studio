@@ -105,6 +105,7 @@ if (ONLY.includes("B")) {
   const page = await ctx.newPage();
   watch(page);
   page.on("dialog", (d) => d.accept());
+page.addLocatorHandler(page.getByRole("button", { name: "Quitter sans enregistrer", exact: true }), (b) => b.click()); // fenêtre « Quitter sans enregistrer ? » de l'admin
   errors = [];
   await page.goto(`${BASE}/admin/connexion`, { waitUntil: "networkidle" });
   await page.fill("#email", EMAIL);
@@ -112,8 +113,8 @@ if (ONLY.includes("B")) {
   await page.click("button[type=submit]");
   await page.waitForURL(`${BASE}/admin`, { timeout: 60000 });
   await gotoThemesPage(page, BASE);
-  const cards = () => page.locator(".a-theme-card").count();
-  const thumbs = await page.locator(".a-theme-card img.a-theme-thumb").count();
+  const cards = () => page.locator(".th-card").count();
+  const thumbs = await page.locator(".th-card img.a-theme-thumb").count();
   const before = await cards();
   ok(`B1 galerie : ${before} thèmes, ${thumbs} vignettes générées`, before >= presetSlugs().length && thumbs >= presetSlugs().length, `${before} cartes, ${thumbs} vignettes`);
   if (SHOTS) {
@@ -141,7 +142,7 @@ if (ONLY.includes("B")) {
     await fetch("/admin/api/themes/import?mode=apart", { method: "POST", body: form });
   }, [...valid.zip]);
   await page.reload({ waitUntil: "load" });
-  const importedCard = page.locator(".a-theme-card", { hasText: "Thème importé e2e" });
+  const importedCard = page.locator(".th-card", { hasText: "Thème importé e2e" });
   // La galerie se rafraîchit APRÈS le toast : attendre la carte avant de compter.
   await importedCard.first().waitFor({ timeout: 30000 }).catch(() => {});
   const after = await cards();
@@ -155,9 +156,9 @@ if (ONLY.includes("B")) {
   const first = path.join(process.env.TMPDIR ?? "/tmp", "theme-e2e-piege.zip");
   writeFileSync(first, evil[0][1]);
   await page.getByTestId("theme-import-input").setInputFiles(first);
-  const toast = page.locator(".a-toast", { hasText: "Import refusé" }).first();
+  const toast = page.locator(".tl-toast", { hasText: "Import refusé" }).first();
   await toast.waitFor({ timeout: 20000 }).catch(() => {});
-  ok(`B5 « ${evil[0][0]} » par le bouton : message d'erreur affiché`, await toast.isVisible(), await page.locator(".a-toast").allInnerTexts().then((t) => t.join(" | ")));
+  ok(`B5 « ${evil[0][0]} » par le bouton : message d'erreur affiché`, await toast.isVisible(), await page.locator(".tl-toast").allInnerTexts().then((t) => t.join(" | ")));
   for (const [label, zip, pattern] of evil) {
     const res = await page.evaluate(async (bytes) => {
       const form = new FormData();

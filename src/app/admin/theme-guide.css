@@ -85,20 +85,6 @@ input.a-guide-name {
   gap: 8px;
 }
 
-/* La barre d'enregistrement du thème vit dans l'en-tête : plus collée en bas, sans cadre. */
-.a-savebar.a-savebar-head {
-  position: static;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-}
-
-.a-main:has(.a-guide) {
-  padding-bottom: 56px;
-}
-
 html:has(.a-guide) {
   scroll-padding-top: calc(var(--guide-head-h) + 12px);
   scroll-padding-bottom: 24px;

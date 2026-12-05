@@ -1,16 +1,16 @@
 "use server";
 
 /**
- * Server actions de la bibliothèque de cadres (lot 74) : renommer, régler l'épaisseur, où un cadre sert, supprimer. L'import passe par
+ * Server actions de la bibliothèque de cadres (lot 74) : renommer, régler l'épaisseur, où un cadre sert, mettre à la corbeille, restaurer (la suppression définitive est dans la Corbeille). L'import passe par
  * POST /admin/api/cadres (envoi de fichier). Chacune : `await assertAdmin()`, identifiants et charges validés, cache invalidé.
  */
 import { z } from "zod";
 
 import { assertAdmin } from "@/lib/auth/guard";
-import { deleteFrame, frameUseCounts, renameFrame, setFrameThickness } from "@/lib/edit/frames";
+import { frameUseCounts, renameFrame, restoreFrame, setFrameThickness, trashFrame } from "@/lib/edit/frames";
 import { fail, type ActionResult } from "@/lib/edit/result";
 import { listFramesForAdmin, type AdminFrame } from "@/lib/frames";
-import { revalidateFrames, revalidatePage, revalidateProject } from "@/lib/revalidate";
+import { revalidateFrames } from "@/lib/revalidate";
 import { audited } from "@/lib/journal/audit";
 import { adminT } from "@/i18n/admin-msg";
 
@@ -45,18 +45,25 @@ export async function frameUsesAction(id: unknown): Promise<ActionResult<{ image
   return { ok: true, data: { images: frameUseCounts().get(parsed.data) ?? 0 } };
 }
 
-/** Supprimer = retirer de la bibliothèque ; les images qui le portaient repassent à « Aucun ». */
-export const deleteFrameAction = audited("deleteFrameAction", async function deleteFrameAction(id: unknown): Promise<ActionResult<{ name: string; images: number }>> {
+/** Supprimer = mettre à la corbeille (restaurable 30 jours) ; les images qui portent le cadre le gardent, il n'est plus proposé au choix. */
+export const trashFrameAction = audited("trashFrameAction", async function trashFrameAction(id: unknown): Promise<ActionResult<{ name: string; images: number }>> {
   await assertAdmin();
   const t = adminT("actions");
   const parsed = Id.safeParse(id);
   if (!parsed.success) return fail(t("unknownFrame"));
-  const r = deleteFrame(parsed.data);
-  if (!r.ok) return r;
-  revalidateFrames();
-  for (const p of r.data.touched.pages) revalidatePage(p);
-  for (const p of r.data.touched.projects) revalidateProject(p);
-  return { ok: true, data: { name: r.data.name, images: r.data.images } };
+  const r = trashFrame(parsed.data);
+  if (r.ok) revalidateFrames();
+  return r;
+});
+
+export const restoreFrameAction = audited("restoreFrameAction", async function restoreFrameAction(id: unknown): Promise<ActionResult<{ name: string }>> {
+  await assertAdmin();
+  const t = adminT("actions");
+  const parsed = Id.safeParse(id);
+  if (!parsed.success) return fail(t("unknownFrame"));
+  const r = restoreFrame(parsed.data);
+  if (r.ok) revalidateFrames();
+  return r;
 });
 
 export async function listFramesAction(): Promise<ActionResult<AdminFrame[]>> {

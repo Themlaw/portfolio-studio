@@ -8,5 +8,7 @@
   "dropped": "{label} dropped at position {position} of {total}.",
   "putBack": "{label} put back.",
   "cancelled": "Move cancelled: {label} stays where it was.",
-  "instructions": "To move: press Space to pick up, the up and down arrows to choose the position, Space to drop, Escape to cancel."
+  "instructions": "To move: press Space to pick up, the up and down arrows to choose the position, Space to drop, Escape to cancel.",
+  "hintTitle": "Move with the keyboard",
+  "hint": "To move: <key>Space</key> to pick up, up and down arrows to choose the spot, <key>Space</key> to drop, <key>Esc</key> to cancel."
 }

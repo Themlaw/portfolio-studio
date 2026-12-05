@@ -16,8 +16,8 @@ export default function PaperSettings({ theme, onChange }: { theme: Theme; onCha
   if (!kit.paper) return null;
   const paper = kit.paper;
   return (
-    <section className="a-panel" aria-labelledby="t-papier">
-      <h3 id="t-papier" className="a-subhead">
+    <section className="tl-panel" aria-labelledby="t-papier">
+      <h3 id="t-papier" className="th-block__h">
         {t("title")}
       </h3>
       <label className="a-guide-check">
@@ -34,7 +34,7 @@ export default function PaperSettings({ theme, onChange }: { theme: Theme; onCha
         />
         {t("underHeader")}
       </label>
-      <p className="a-help">
+      <p className="tl-help">
         {t("underHeaderHelp")}
       </p>
       <label className="a-guide-check">
@@ -51,11 +51,11 @@ export default function PaperSettings({ theme, onChange }: { theme: Theme; onCha
         />
         {t("onCards")}
       </label>
-      <p className="a-help">
+      <p className="tl-help">
         {t("onCardsHelp")}
       </p>
       {paper.onCards && (
-        <label className="a-field">
+        <label className="tl-field">
           {t("intensity", { pct: Math.round((paper.onCardsOpacity ?? PAPER_ON_CARDS_DEFAULT) * 100) })}
           <input
             type="range"

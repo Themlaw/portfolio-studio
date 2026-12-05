@@ -5,30 +5,36 @@
    Seul fichier de src/app autorisé à porter des couleurs littérales
    (scripts/check-tokens.mjs).
    ========================================================================== */
+
 :root {
-  --admin-bg: #f6f5f2;
-  --admin-surface: #ffffff;
-  --admin-ink: #1f2226;
-  --admin-ink-soft: #62666c;
-  --admin-line: #e3e1dc;
-  --admin-line-strong: #cfccc5;
-  --admin-accent: #2e4e9e;
-  --admin-accent-hover: #24408a;
-  --admin-accent-soft: #eef1f8;
-  --admin-on-accent: #ffffff;
-  --admin-danger: #a8322a;
-  --admin-danger-soft: #f8ecea;
-  --admin-danger-hover: #8e2922;
-  --admin-warning: #8a5a00;
-  --admin-warning-soft: #fbf3e2;
-  --admin-success: #2f6b46;
-  --admin-success-soft: #eaf3ed;
-  --admin-radius: 6px;
-  --admin-font-ui: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
-  --admin-font-mono: var(--font-spline-mono), ui-monospace, SFMono-Regular, monospace;
-  --admin-font-brand: var(--font-young-serif), Georgia, serif;
-  --admin-sidebar-w: 248px;
-  --admin-shadow-menu: 0 8px 24px rgba(31, 34, 38, 0.12), 0 1px 3px rgba(31, 34, 38, 0.08);
+  /* Refonte « Table lumineuse » : les jetons historiques --admin-* relaient ceux de tl.css,
+     pour que les écrans pas encore redessinés prennent déjà la palette, la typo et les rayons. */
+  --admin-bg: var(--bg);
+  --admin-surface: var(--surface);
+  --admin-ink: var(--text);
+  --admin-ink-soft: var(--text-2);
+  --admin-line: var(--border);
+  --admin-line-strong: var(--border-strong);
+  --admin-accent: var(--accent);
+  --admin-accent-hover: var(--accent-hover);
+  --admin-accent-soft: var(--accent-soft);
+  --admin-on-accent: var(--on-accent);
+  --admin-danger: var(--danger);
+  --admin-danger-soft: var(--danger-soft);
+  --admin-danger-hover: var(--danger-hover);
+  --admin-warning: var(--warning);
+  --admin-warning-soft: var(--warning-soft);
+  --admin-success: var(--success);
+  --admin-success-soft: var(--success-soft);
+  --admin-radius: var(--radius-sm);
+  --admin-font-ui: var(--font-ui);
+  --admin-font-mono: var(--font-mono);
+  --admin-font-brand: var(--font-ui);
+  --admin-sidebar-w: var(--sidebar);
+  --admin-shadow-menu: var(--shadow-2);
+  /* Polices de l'admin : IBM Plex, auto-hébergées (src/themes/fonts), à la place des noms Google de la maquette. */
+  --font-ui: var(--font-ibm-plex-sans), "Segoe UI", system-ui, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, Consolas, monospace;
   color-scheme: light;
 }
 
@@ -47,24 +53,25 @@ body.admin {
   background: var(--admin-bg);
   color: var(--admin-ink);
   font-family: var(--admin-font-ui);
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: var(--step-0);
+  line-height: var(--leading-ui);
   -webkit-font-smoothing: antialiased;
 }
 
-.admin a {
+/* Liens de l'ancien balisage seulement : un lien qui porte une classe tl-… suit tl.css (marque, menu, onglets…) ; :where() garde la spécificité d'origine. */
+.admin a:where(:not([class^="tl-"], [class*=" tl-"])) {
   color: var(--admin-accent);
   text-decoration: none;
 }
 
-.admin a:hover {
+.admin a:where(:not([class^="tl-"], [class*=" tl-"])):hover {
   color: var(--admin-accent-hover);
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
 
 .admin :focus-visible {
-  outline: 2px solid var(--admin-accent);
+  outline: 2px dashed var(--focus);
   outline-offset: 2px;
   border-radius: 3px;
 }
@@ -101,6 +108,7 @@ body.admin {
 }
 
 /* ---- Boutons ------------------------------------------------------------- */
+
 .a-btn {
   display: inline-flex;
   align-items: center;
@@ -119,6 +127,7 @@ body.admin {
 }
 
 /* Liens-boutons : la couleur des liens (.admin a) ne s'applique pas. */
+
 .admin a.a-btn {
   color: var(--admin-ink);
 }
@@ -175,6 +184,7 @@ body.admin {
 
 /* Action principale indisponible (rien à enregistrer) : lisible, sans
    transparence (texte ≥ 4,5:1), visiblement inactive. */
+
 .a-btn-primary[disabled],
 .a-btn-primary[disabled]:hover {
   opacity: 1;
@@ -184,22 +194,7 @@ body.admin {
   cursor: default;
 }
 
-/* ---- Structure : barre latérale + contenu ------------------------------ */
-.a-app {
-  display: grid;
-  grid-template-columns: var(--admin-sidebar-w) minmax(0, 1fr);
-  min-height: 100vh;
-}
-
-.a-sidebar {
-  position: sticky;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  border-right: 1px solid var(--admin-line);
-  background: var(--admin-surface);
-}
+/* ---- Marque (écran de connexion) ------------------------------------------ */
 
 .a-brand {
   display: block;
@@ -219,142 +214,8 @@ body.admin {
   font-size: 11.5px;
 }
 
-.a-nav {
-  flex: 1;
-  padding: 12px 10px;
-  overflow-y: auto;
-}
-
-.a-nav ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.a-nav a {
-  display: flex;
-  align-items: center;
-  min-height: 34px;
-  padding: 0 10px;
-  border-radius: var(--admin-radius);
-  color: var(--admin-ink);
-  font-size: 14.5px;
-}
-
-.admin .a-nav a:hover {
-  background: var(--admin-bg);
-  color: var(--admin-ink);
-  text-decoration: none;
-}
-
-.admin .a-nav a[aria-current="page"] {
-  background: var(--admin-accent-soft);
-  color: var(--admin-accent);
-  font-weight: 600;
-}
-
-.a-user {
-  padding: 14px 20px 18px;
-  border-top: 1px solid var(--admin-line);
-}
-
-.a-user-email {
-  display: block;
-  overflow: hidden;
-  margin-bottom: 10px;
-  color: var(--admin-ink-soft);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.a-user-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.a-topbar {
-  display: none;
-}
-
-.a-main {
-  min-width: 0;
-  padding: 28px clamp(20px, 4vw, 44px) 56px;
-}
-
-.a-page-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 22px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--admin-line);
-}
-
-.a-page-header h1 {
-  font-size: 22px;
-  letter-spacing: -0.005em;
-}
-
-.a-page-header p {
-  max-width: 62ch;
-  margin-top: 6px;
-  color: var(--admin-ink-soft);
-  font-size: 15px;
-}
-
-/* En dessous de 900px : barre supérieure et menu repliable. */
-@media (max-width: 899px) {
-  .a-app {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .a-topbar {
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 10px 16px;
-    border-bottom: 1px solid var(--admin-line);
-    background: var(--admin-surface);
-  }
-
-  .a-topbar .a-brand {
-    padding: 0;
-    border: 0;
-    font-size: 17px;
-  }
-
-  .a-sidebar {
-    position: fixed;
-    inset: 57px 0 auto 0;
-    z-index: 19;
-    height: auto;
-    max-height: calc(100vh - 57px);
-    border-right: 0;
-    border-bottom: 1px solid var(--admin-line);
-    box-shadow: var(--admin-shadow-menu);
-  }
-
-  .a-sidebar[data-open="false"] {
-    display: none;
-  }
-
-  .a-sidebar > .a-brand {
-    display: none;
-  }
-
-  .a-main {
-    padding: 20px 16px 40px;
-  }
-}
-
 /* ---- Cartes, grilles, tableaux ------------------------------------------ */
+
 .a-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -526,51 +387,6 @@ body.admin {
   border-bottom: 0;
 }
 
-/* ---- Connexion ------------------------------------------------------------ */
-.a-login {
-  display: grid;
-  place-items: center;
-  min-height: 100vh;
-  padding: 24px 16px;
-}
-
-.a-login-card {
-  width: 100%;
-  max-width: 380px;
-  padding: 28px 28px 24px;
-  border: 1px solid var(--admin-line);
-  border-radius: var(--admin-radius);
-  background: var(--admin-surface);
-}
-
-.a-login-card .a-brand {
-  padding: 0;
-  border: 0;
-  font-size: 22px;
-}
-
-.a-login-card h1 {
-  margin: 18px 0 4px;
-  font-size: 17px;
-}
-
-.a-login-sep {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 18px 0;
-  color: var(--admin-ink-soft);
-  font-size: 13px;
-}
-
-.a-login-sep::before,
-.a-login-sep::after {
-  flex: 1;
-  height: 1px;
-  background: var(--admin-line);
-  content: "";
-}
-
 .a-field {
   display: grid;
   /* Dans une grille à deux colonnes, la cellule la plus courte ne s'étire pas :
@@ -600,12 +416,7 @@ body.admin {
   outline-offset: 0;
 }
 
-/* Zone d'état de la connexion : sous le titre, au-dessus des champs. */
-.a-login-status {
-  margin-top: 20px;
-}
-
-.a-login-status .a-alert {
+.a-alert {
   margin: 0 0 12px;
 }
 
@@ -618,15 +429,6 @@ body.admin {
   color: var(--admin-danger);
 }
 
-.a-login-foot {
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid var(--admin-line);
-  color: var(--admin-ink-soft);
-  font-size: 13px;
-}
-
-
 /* ==========================================================================
    Édition (phase 4a) : champs, listes, dialogues, toasts, éditeurs.
    Densité d'outil de travail : champs de 36px, libellé au-dessus, aide
@@ -634,6 +436,7 @@ body.admin {
    ========================================================================== */
 
 /* ---- Champs --------------------------------------------------------------- */
+
 .a-field-label {
   font-weight: 600;
 }
@@ -758,6 +561,7 @@ body.admin {
 }
 
 /* Interrupteur accessible (button role=switch) */
+
 .a-switch {
   display: inline-flex;
   align-items: center;
@@ -770,6 +574,7 @@ body.admin {
   color: inherit;
   font: inherit;
 }
+
 .a-switch-track {
   position: relative;
   flex: none;
@@ -779,6 +584,7 @@ body.admin {
   background: var(--admin-line-strong);
   transition: background 120ms;
 }
+
 .a-switch-track::after {
   content: "";
   position: absolute;
@@ -790,12 +596,15 @@ body.admin {
   background: var(--admin-surface);
   transition: transform 120ms;
 }
+
 .a-switch[aria-checked="true"] .a-switch-track {
   background: var(--admin-accent);
 }
+
 .a-switch[aria-checked="true"] .a-switch-track::after {
   transform: translateX(14px);
 }
+
 .a-switch:focus-visible .a-switch-track {
   outline: 2px solid var(--admin-accent);
   outline-offset: 2px;
@@ -873,6 +682,7 @@ body.admin {
 }
 
 /* ---- Listes éditables ------------------------------------------------------ */
+
 .a-list {
   display: grid;
   gap: 8px;
@@ -982,6 +792,7 @@ body.admin {
 }
 
 /* ---- Avertissements, valeurs fixes, actions d'en-tête -------------------- */
+
 .a-notice {
   margin: 0 0 14px;
   padding: 10px 12px;
@@ -1026,85 +837,13 @@ body.admin {
 
 /* La barre d'enregistrement collée en bas ne masque jamais le champ actif ni
    le dernier contenu : réserve de défilement et marge finale. */
+
 html:has(.a-savebar) {
   scroll-padding-bottom: 96px;
 }
 
-.a-main:has(.a-savebar) {
-  padding-bottom: 72px;
-}
-
-/* ---- Toasts ----------------------------------------------------------------- */
-.a-toasts {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: 90;
-  display: grid;
-  gap: 8px;
-  justify-items: end;
-  pointer-events: none;
-}
-
-.a-toast {
-  max-width: min(420px, calc(100vw - 32px));
-  padding: 10px 14px;
-  border-radius: var(--admin-radius);
-  background: var(--admin-ink);
-  color: var(--admin-surface);
-  font-weight: 500;
-  box-shadow: var(--admin-shadow-menu);
-  animation: a-toast-in 160ms ease-out;
-}
-
-.a-toast-action {
-  margin-left: 10px;
-  padding: 2px 8px;
-  border: 1px solid currentColor;
-  border-radius: 4px;
-  background: transparent;
-  color: inherit;
-  font: 600 12.5px/1.4 var(--admin-font-ui);
-  cursor: pointer;
-  pointer-events: auto;
-}
-
-.a-toast-error {
-  background: var(--admin-danger);
-}
-
-.a-toast-count {
-  opacity: 0.8;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Panneau latéral ouvert : les toasts se rangent à sa gauche (jamais sur une
-   action de la planche ni du panneau) ; en mobile, au-dessus de la feuille. */
-body:has(.a-sidepanel) .a-toasts {
-  right: calc(min(420px, 100vw) + 16px);
-}
-
-@media (max-width: 720px) {
-  .a-toasts {
-    left: 16px;
-    right: 16px;
-    justify-items: stretch;
-  }
-
-  body:has(.a-sidepanel) .a-toasts {
-    right: 16px;
-    bottom: calc(58vh + 12px);
-  }
-}
-
-@keyframes a-toast-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-
 /* ---- Barre d'enregistrement --------------------------------------------- */
+
 .a-savebar {
   position: sticky;
   bottom: 0;
@@ -1149,15 +888,16 @@ body:has(.a-sidepanel) .a-toasts {
 
 /* Mobile : barre compacte (état + bouton sur une ligne) ; la note
    explicative reste lisible dans l'écran, pas dans la barre collée. */
+
 @media (max-width: 480px) {
   .a-savebar {
-    flex-wrap: nowrap;
-    padding: 8px 10px;
-  }
+      flex-wrap: nowrap;
+      padding: 8px 10px;
+    }
 
   .a-savebar .a-save-note {
-    display: none;
-  }
+      display: none;
+    }
 }
 
 .a-dot {
@@ -1169,6 +909,7 @@ body:has(.a-sidepanel) .a-toasts {
 }
 
 /* ---- Dialogue --------------------------------------------------------------- */
+
 .a-dialog {
   width: min(560px, calc(100vw - 32px));
   max-height: calc(100vh - 48px);
@@ -1219,6 +960,7 @@ body:has(.a-sidepanel) .a-toasts {
 }
 
 /* ---- Panneaux, grilles de formulaire ---------------------------------------- */
+
 .a-panel {
   margin-bottom: 16px;
   padding: 16px 18px 4px;
@@ -1243,17 +985,17 @@ body:has(.a-sidepanel) .a-toasts {
 
 @media (max-width: 720px) {
   .a-panel-head {
-    flex-direction: column;
-    gap: 2px;
-  }
+      flex-direction: column;
+      gap: 2px;
+    }
 
   .a-panel-head > h2 {
-    margin-bottom: 0;
-  }
+      margin-bottom: 0;
+    }
 
   .a-panel-head + * {
-    margin-top: 10px;
-  }
+      margin-top: 10px;
+    }
 }
 
 .a-panel-intro {
@@ -1308,6 +1050,7 @@ body:has(.a-sidepanel) .a-toasts {
 }
 
 /* ---- Cartes de thèmes --------------------------------------------------- */
+
 .a-theme-grid {
   /* 340 px : les quatre boutons d'une carte tiennent sur une ligne (cartes de même hauteur, lot 55). */
   grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
@@ -1341,6 +1084,7 @@ body:has(.a-sidepanel) .a-toasts {
 }
 
 /* Bandeau fixe de l'éditeur de page : thème en préparation (lot 55). */
+
 .ve-preparing {
   display: flex;
   flex-wrap: wrap;
@@ -1375,6 +1119,7 @@ body:has(.a-sidepanel) .a-toasts {
 }
 
 /* « En travail » : même forme que « En ligne », en orange (lot 63). Texte #8a5a00 sur #fbf3e2 : AA. */
+
 .a-badge-prep.a-badge-live {
   background: var(--admin-warning-soft);
   color: var(--admin-warning);
@@ -1388,6 +1133,7 @@ body:has(.a-sidepanel) .a-toasts {
 }
 
 /* Réglage « Cadre du thème sur toutes les photos » : Non / Oui lisibles, à distance de la phrase (v0.28.1). */
+
 .a-frame-all-seg {
   margin-top: 12px;
 }
@@ -1407,6 +1153,7 @@ body:has(.a-sidepanel) .a-toasts {
 }
 
 /* Menu « Thème » de la barre de l'éditeur (lot 63). */
+
 .ve-top > .ve-theme-btn {
   /* Se rétrécit (nom coupé par « … ») avant de faire déborder la barre. */
   flex-shrink: 1;
@@ -1420,69 +1167,73 @@ body:has(.a-sidepanel) .a-toasts {
 
 @media (max-width: 1560px) and (min-width: 820px) {
   /* Le menu Thème prend la place du nom du site (la flèche « Retour aux pages » reste ; le nom est dans le bandeau de l'onglet). */
+
   .ve-top .ve-brand-text {
-    display: none;
-  }
+      display: none;
+    }
 
   /* Barre resserrée (v0.28.1) : de quoi loger un nom de thème d'une vingtaine de caractères à 1440 px. */
+
   .ve-top {
-    gap: 6px;
-    padding-inline: 10px;
-  }
+      gap: 6px;
+      padding-inline: 10px;
+    }
 
   .ve-top .a-seg button {
-    padding-inline: 7px;
-  }
+      padding-inline: 7px;
+    }
 
   .ve-top .ve-page select {
-    min-width: 128px;
-  }
+      min-width: 128px;
+    }
 
   .ve-top .ve-discard {
-    padding-inline: 8px;
-  }
+      padding-inline: 8px;
+    }
 
   .ve-top > .ve-theme-btn {
-    max-width: 320px;
-    padding-inline: 10px;
-  }
+      max-width: 320px;
+      padding-inline: 10px;
+    }
 
   /* « Thème » passe en petit au-dessus du nom : toute la largeur du bouton sert au nom. */
+
   .ve-top .ve-theme-cur {
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-    line-height: 1.15;
-  }
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      line-height: 1.15;
+    }
 
   .ve-top .ve-theme-cap {
-    color: var(--admin-ink-soft);
-    font-size: 11px;
-    font-weight: 500;
-  }
+      color: var(--admin-ink-soft);
+      font-size: 11px;
+      font-weight: 500;
+    }
 
   .ve-top .ve-theme-colon {
-    display: none;
-  }
+      display: none;
+    }
 
   .ve-top .ve-theme-cur strong {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
 }
 
 @media (max-width: 1180px) and (min-width: 820px) {
   /* Deux rangées : la barre ne peut pas contenir le menu Thème en plus (seuil de la largeur d'aperçu en menu déroulant). */
+
   .ve-top {
-    flex-wrap: wrap;
-  }
+      flex-wrap: wrap;
+    }
 
   .ve-top > .ve-break {
-    display: block;
-    flex-basis: 100%;
-    height: 0;
-    margin: -4px 0;
-  }
+      display: block;
+      flex-basis: 100%;
+      height: 0;
+      margin: -4px 0;
+    }
 }
 
 .ve-theme-btn[data-preparing="true"] {
@@ -1585,6 +1336,7 @@ body:has(.a-sidepanel) .a-toasts {
 /* Vignette : capture du thème livré, ou maquette dessinée avec ses tokens.
    La maquette porte les couleurs du thème (styles en ligne) : seuls cadre et
    gabarit viennent de l'admin. */
+
 .a-theme-thumb {
   display: block;
   width: 100%;
@@ -1668,6 +1420,7 @@ body:has(.a-sidepanel) .a-toasts {
 }
 
 /* ---- Éditeur de thème --------------------------------------------------- */
+
 .a-theme-cols {
   display: grid;
   grid-template-columns: minmax(400px, 480px) minmax(0, 1fr);
@@ -1710,22 +1463,22 @@ body:has(.a-sidepanel) .a-toasts {
 
 @media (max-width: 1099px) {
   .a-theme-tabs {
-    display: flex;
-  }
+      display: flex;
+    }
 
   .a-theme-cols {
-    display: block;
-  }
+      display: block;
+    }
 
   .a-theme-editor[data-tab="reglages"] .a-theme-preview,
-  .a-theme-editor[data-tab="apercu"] .a-theme-settings {
-    display: none;
-  }
+    .a-theme-editor[data-tab="apercu"] .a-theme-settings {
+      display: none;
+    }
 
   .a-theme-preview {
-    position: static;
-    height: 75vh;
-  }
+      position: static;
+      height: 75vh;
+    }
 }
 
 .a-colors {
@@ -1768,6 +1521,7 @@ body:has(.a-sidepanel) .a-toasts {
 }
 
 /* Pastille du sélecteur de l'administration (lot 29, AdminColorPicker) : la fenêtre se pose sous elle. */
+
 .cpw {
   position: relative;
   flex: none;
@@ -1780,6 +1534,7 @@ body:has(.a-sidepanel) .a-toasts {
   --lk-accent-soft: var(--admin-accent-soft);
   --lk-font: var(--admin-font-ui);
 }
+
 .cpw-chip {
   display: block;
   box-sizing: border-box;
@@ -1790,10 +1545,12 @@ body:has(.a-sidepanel) .a-toasts {
   border-radius: var(--admin-radius);
   cursor: pointer;
 }
+
 .cpw-chip:focus-visible {
   outline: 2px solid var(--admin-accent);
   outline-offset: 2px;
 }
+
 .cpw .cp {
   z-index: 20;
 }
@@ -1805,6 +1562,7 @@ body:has(.a-sidepanel) .a-toasts {
 }
 
 /* Lot 55 : le verdict de lisibilité passe à la ligne au lieu de déborder sur la colonne voisine. */
+
 .a-ratio {
   flex: 0 1 auto;
   max-width: 100%;
@@ -1999,6 +1757,7 @@ body:has(.a-sidepanel) .a-toasts {
 }
 
 /* ---- Listes réordonnables ------------------------------------------------ */
+
 .a-sortable {
   display: grid;
   gap: 6px;
@@ -2018,6 +1777,7 @@ body:has(.a-sidepanel) .a-toasts {
 }
 
 /* Zone de dépose : la place d'origine reste marquée pendant le glisser. */
+
 .a-sortable-item[data-dragging]::after {
   content: "";
   position: absolute;
@@ -2048,31 +1808,8 @@ body:has(.a-sidepanel) .a-toasts {
   font-weight: 600;
 }
 
-.a-handle {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 32px;
-  height: 36px;
-  border: 1px solid transparent;
-  border-radius: var(--admin-radius);
-  background: transparent;
-  color: var(--admin-ink-soft);
-  cursor: grab;
-  touch-action: none;
-}
-
-.a-handle:hover {
-  border-color: var(--admin-line);
-  background: var(--admin-bg);
-  color: var(--admin-ink);
-}
-
-.a-sortable-item[data-dragging] .a-handle {
-  cursor: grabbing;
-}
-
 /* ---- Tableau des pages --------------------------------------------------- */
+
 .a-strong-link {
   font-weight: 600;
 }
@@ -2098,58 +1835,59 @@ body:has(.a-sidepanel) .a-toasts {
 
 @media (max-width: 720px) {
   .a-table-stack thead {
-    display: none;
-  }
+      display: none;
+    }
 
   .a-table-stack,
-  .a-table-stack tbody,
-  .a-table-stack tr,
-  .a-table-stack td {
-    display: block;
-    width: 100%;
-  }
+    .a-table-stack tbody,
+    .a-table-stack tr,
+    .a-table-stack td {
+      display: block;
+      width: 100%;
+    }
 
   .a-table-stack tr {
-    padding: 10px 14px;
-    border-bottom: 1px solid var(--admin-line);
-  }
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--admin-line);
+    }
 
   .a-table-stack tr:last-child {
-    border-bottom: 0;
-  }
+      border-bottom: 0;
+    }
 
   .a-table-stack td {
-    padding: 4px 0;
-    border: 0;
-  }
+      padding: 4px 0;
+      border: 0;
+    }
 
   .a-table-stack td[data-label]::before {
-    content: attr(data-label);
-    display: block;
-    color: var(--admin-ink-soft);
-    font-size: 12px;
-    font-weight: 600;
-  }
+      content: attr(data-label);
+      display: block;
+      color: var(--admin-ink-soft);
+      font-size: 12px;
+      font-weight: 600;
+    }
 
   .a-row-actions {
-    display: flex !important;
-    flex-wrap: wrap;
-    gap: 6px;
-    text-align: left;
-  }
+      display: flex !important;
+      flex-wrap: wrap;
+      gap: 6px;
+      text-align: left;
+    }
 
   .a-row-actions > * {
-    margin-left: 0;
-  }
+      margin-left: 0;
+    }
 
   .a-form-grid,
-  .a-colors,
-  .a-font-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+    .a-colors,
+    .a-font-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 /* ---- Blocs d'une page ------------------------------------------------------- */
+
 .a-blocks {
   margin-bottom: 12px;
 }
@@ -2251,8 +1989,8 @@ body:has(.a-sidepanel) .a-toasts {
 
 @media (max-width: 480px) {
   .a-block-summary {
-    display: none;
-  }
+      display: none;
+    }
 }
 
 /* ==========================================================================
@@ -2260,6 +1998,7 @@ body:has(.a-sidepanel) .a-toasts {
    ========================================================================== */
 
 /* ---- Envois ---------------------------------------------------------------- */
+
 .a-dropzone {
   display: grid;
   gap: 4px;
@@ -2368,6 +2107,7 @@ label.a-file-btn:focus-within {
 }
 
 /* ---- Médiathèque ----------------------------------------------------------- */
+
 .a-media-tools {
   display: flex;
   flex-wrap: wrap;
@@ -2487,6 +2227,7 @@ label.a-file-btn:focus-within {
 }
 
 /* ---- Panneau latéral (détail d'un média, emplacement) ------------------------ */
+
 .a-sidepanel {
   position: fixed;
   top: 0;
@@ -2571,28 +2312,31 @@ label.a-file-btn:focus-within {
 }
 
 /* Grand écran : le panneau ne recouvre pas le contenu, qui se resserre. */
+
 @media (min-width: 1100px) {
-  .a-main:has(.a-library[data-detail]),
-  .a-main:has(.a-project-editor[data-panel]) {
-    margin-right: 420px;
-  }
+  .tl-content:has(.a-library[data-detail]),
+    .tl-content:has(.a-project-editor[data-panel]) {
+      margin-right: 420px;
+    }
 }
 
 /* Mobile : le panneau devient une feuille du bas. */
+
 @media (max-width: 720px) {
   .a-sidepanel {
-    top: auto;
-    left: 0;
-    width: 100%;
-    max-height: 58vh;
-    border-left: 0;
-    border-top: 1px solid var(--admin-line);
-    border-radius: 12px 12px 0 0;
-    box-shadow: 0 -12px 32px rgba(31, 34, 38, 0.16);
-  }
+      top: auto;
+      left: 0;
+      width: 100%;
+      max-height: 58vh;
+      border-left: 0;
+      border-top: 1px solid var(--admin-line);
+      border-radius: 12px 12px 0 0;
+      box-shadow: 0 -12px 32px rgba(31, 34, 38, 0.16);
+    }
 }
 
 /* ---- Projets ------------------------------------------------------------------ */
+
 .a-project-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -2642,6 +2386,7 @@ label.a-file-btn:focus-within {
 }
 
 /* ---- Vidéos ------------------------------------------------------------------- */
+
 .a-duration-badge {
   position: absolute;
   left: 6px;
@@ -2676,6 +2421,7 @@ label.a-file-btn:focus-within {
 }
 
 /* ---- Planche -------------------------------------------------------------------- */
+
 .a-planche {
   margin: 0 -18px 12px;
   padding: 14px 18px 10px;
@@ -2739,6 +2485,7 @@ label.a-file-btn:focus-within {
 }
 
 /* Badge « alt manquant » dans un coin de la vignette. */
+
 .a-media-thumb {
   position: relative;
 }
@@ -2819,11 +2566,6 @@ label.a-file-btn:focus-within {
   min-width: 0;
 }
 
-.a-slot-bar .a-handle {
-  width: 26px;
-  height: 28px;
-}
-
 .a-slot-title,
 .a-slot-open {
   overflow: hidden;
@@ -2882,6 +2624,7 @@ label.a-file-btn:focus-within {
 }
 
 /* Place étroite (image en portrait retirée) : le contenu passe à la ligne. */
+
 .a-slot-empty .a-btn {
   max-width: 100%;
   height: auto;
@@ -2927,9 +2670,9 @@ label.a-file-btn:focus-within {
 
 @media (prefers-reduced-motion: reduce) {
   * {
-    transition: none !important;
-    animation: none !important;
-  }
+      transition: none !important;
+      animation: none !important;
+    }
 }
 
 /* ==========================================================================
@@ -2937,6 +2680,7 @@ label.a-file-btn:focus-within {
    ========================================================================== */
 
 /* ---- Champ de tags (React Aria : data-* uniquement) ---------------------- */
+
 .a-taginput {
   display: grid;
   gap: 4px;
@@ -2999,6 +2743,7 @@ label.a-file-btn:focus-within {
 }
 
 /* Pastille : fond neutre, texte encre ; ✕ au survol et au focus. */
+
 .a-tagpill {
   display: inline-flex;
   align-items: center;
@@ -3057,8 +2802,8 @@ label.a-file-btn:focus-within {
 
 @media (hover: none) {
   .a-tag-remove {
-    opacity: 1;
-  }
+      opacity: 1;
+    }
 }
 
 .a-tagpill-static {
@@ -3081,6 +2826,7 @@ label.a-file-btn:focus-within {
 }
 
 /* 8 options visibles au plus, défilement à la molette. */
+
 .a-taginput-listbox {
   max-height: calc(8 * 34px + 8px);
   overflow-y: auto;
@@ -3142,6 +2888,7 @@ label.a-file-btn:focus-within {
 }
 
 /* ---- Composant d'envoi ----------------------------------------------------- */
+
 .a-uploader {
   margin-bottom: 14px;
   border: 1.5px dashed var(--admin-line-strong);
@@ -3328,99 +3075,8 @@ label.a-file-btn:focus-within {
   gap: 4px;
 }
 
-/* ---- File globale (barre latérale) ------------------------------------------ */
-.a-queue {
-  padding: 0 10px 10px;
-}
-
-.a-queue-toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 34px;
-  padding: 0 10px;
-  border: 1px solid var(--admin-line);
-  border-radius: var(--admin-radius);
-  background: var(--admin-accent-soft);
-  color: var(--admin-ink);
-  font: 600 13px var(--admin-font-ui);
-  text-align: left;
-  cursor: pointer;
-}
-
-.a-queue-toggle[data-failed] {
-  background: var(--admin-danger-soft);
-}
-
-.a-queue-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--admin-accent);
-}
-
-.a-queue-toggle[data-failed] .a-queue-dot {
-  background: var(--admin-danger);
-}
-
-.a-queue-dot[data-active] {
-  animation: a-queue-pulse 1.4s ease-in-out infinite;
-}
-
-@keyframes a-queue-pulse {
-  50% {
-    opacity: 0.3;
-  }
-}
-
-.a-queue-panel {
-  max-height: 50vh;
-  margin-top: 6px;
-  overflow-y: auto;
-  border: 1px solid var(--admin-line);
-  border-radius: var(--admin-radius);
-  background: var(--admin-surface);
-  box-shadow: var(--admin-shadow-menu);
-}
-
-.a-queue-panel ul {
-  margin: 0;
-  padding: 4px;
-  list-style: none;
-}
-
-.a-queue-panel li {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 2px 6px;
-  padding: 6px;
-  border-bottom: 1px solid var(--admin-line);
-  font-size: 12.5px;
-}
-
-.a-queue-panel li:last-child {
-  border-bottom: 0;
-}
-
-.a-queue-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.a-queue-state {
-  grid-column: 1;
-  color: var(--admin-ink-soft);
-}
-
-.a-queue-panel p {
-  margin: 0;
-  padding: 10px;
-}
-
 /* ---- Bandeau Bibliothèque (planche) --------------------------------------- */
+
 .a-libstrip {
   display: grid;
   gap: 8px;
@@ -3548,8 +3204,8 @@ label.a-file-btn:focus-within {
 
 @media (hover: none) {
   .a-libthumb-add {
-    opacity: 1;
-  }
+      opacity: 1;
+    }
 }
 
 .a-libthumb-overlay {
@@ -3573,6 +3229,7 @@ label.a-file-btn:focus-within {
 }
 
 /* Marque d'insertion pendant un glisser depuis la Bibliothèque. */
+
 .a-slot[data-drop="before"],
 .a-slot[data-drop="after"],
 .a-strip-end[data-drop="before"] {
@@ -3601,6 +3258,7 @@ label.a-file-btn:focus-within {
 }
 
 /* ---- Médiathèque : tags, sélection, gestion --------------------------------- */
+
 .a-library .a-tabs {
   display: flex;
 }
@@ -3707,48 +3365,31 @@ label.a-file-btn:focus-within {
 
 @media (max-width: 720px) {
   .a-up-grid {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  }
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    }
 
   .a-uploader-more,
-  .a-uploader-links {
-    margin-left: 0;
-  }
+    .a-uploader-links {
+      margin-left: 0;
+    }
 
   .a-libstrip-tools,
-  .a-libstrip-tools .a-taginput,
-  .a-libstrip-tools .a-search,
-  .a-libstrip-tools .a-search .a-input {
-    width: 100%;
-    margin-left: 0;
-  }
+    .a-libstrip-tools .a-taginput,
+    .a-libstrip-tools .a-search,
+    .a-libstrip-tools .a-search .a-input {
+      width: 100%;
+      margin-left: 0;
+    }
 
   .a-tags-actions {
-    white-space: normal;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .a-queue-dot[data-active] {
-    animation: none;
-  }
-}
-
-.a-topbar .a-queue {
-  margin-left: auto;
-  padding: 0;
-}
-
-.a-topbar .a-queue-panel {
-  position: absolute;
-  right: 12px;
-  left: 12px;
-  z-index: 60;
+      white-space: normal;
+    }
 }
 
 /* Conteneurs défilants : bloc de référence des éléments positionnés (ex. le
    champ fichier .sr-only de la fin de bande), sinon ils échappent au
    rognage et élargissent la page sur mobile. */
+
 .a-planche,
 .a-libstrip-row,
 .a-up-grid {
@@ -3757,23 +3398,12 @@ label.a-file-btn:focus-within {
 
 @media (min-width: 721px) {
   .a-libstrip-tools {
-    flex-wrap: nowrap;
-  }
+      flex-wrap: nowrap;
+    }
 }
 
 .a-tags-table tbody tr:last-child th {
   border-bottom: 0;
-}
-
-.a-topbar .a-brand {
-  white-space: nowrap;
-}
-
-.a-topbar .a-queue-toggle {
-  min-height: 32px;
-  padding: 0 8px;
-  font-size: 12px;
-  white-space: nowrap;
 }
 
 .a-tags-purge {
@@ -3785,6 +3415,7 @@ label.a-file-btn:focus-within {
 }
 
 /* Champ de tags compact (cartes de l'Uploader) : même habillage, 32 px. */
+
 .a-taginput[data-size="compact"] .a-taginput-box {
   min-height: 32px;
   padding: 2px 4px;
@@ -3802,6 +3433,7 @@ label.a-file-btn:focus-within {
 }
 
 /* Export du kit Photoshop (éditeur de thème). */
+
 .a-kit-export {
   display: grid;
   justify-items: start;
@@ -3812,16 +3444,19 @@ label.a-file-btn:focus-within {
 }
 
 /* Kit Photoshop : téléchargement par partie (lot 122). */
+
 .a-kit-parts {
   display: grid;
   gap: 6px;
   margin-top: 8px;
   max-inline-size: 760px;
 }
+
 .a-kit-parts-title {
   margin: 0;
   font-size: 15px;
 }
+
 .a-kit-parts-list {
   display: grid;
   gap: 8px;
@@ -3829,6 +3464,7 @@ label.a-file-btn:focus-within {
   padding: 0;
   list-style: none;
 }
+
 .a-kit-parts-list li {
   display: flex;
   align-items: center;
@@ -3838,23 +3474,27 @@ label.a-file-btn:focus-within {
   border: 1px solid var(--admin-line);
   border-radius: 8px;
 }
+
 .a-kit-parts-list small {
   color: var(--admin-muted, inherit);
 }
+
 @media (max-width: 640px) {
   .a-kit-parts-list li {
-    flex-direction: column;
-    align-items: flex-start;
-  }
+      flex-direction: column;
+      align-items: flex-start;
+    }
 }
 
 /* Indicateur d'attente du kit (export, « Appliquer au thème ») : pastille qui tourne + phrase. */
+
 .a-kit-progress {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   font-size: 13px;
 }
+
 .a-spinner {
   inline-size: 14px;
   block-size: 14px;
@@ -3862,11 +3502,13 @@ label.a-file-btn:focus-within {
   border-top-color: var(--admin-accent, currentColor);
   border-radius: 50%;
 }
+
 @media (prefers-reduced-motion: no-preference) {
   .a-spinner {
-    animation: a-spin 0.9s linear infinite;
-  }
+      animation: a-spin 0.9s linear infinite;
+    }
 }
+
 @keyframes a-spin {
   to {
     transform: rotate(360deg);
@@ -3874,6 +3516,7 @@ label.a-file-btn:focus-within {
 }
 
 /* Revue d'un kit Photoshop importé (/admin/themes/<id>/kit). */
+
 .a-kit-drop {
   display: grid;
   justify-items: start;
@@ -3902,6 +3545,7 @@ label.a-file-btn:focus-within {
 }
 
 /* Kit v4 : la revue est groupée par fichier (décor, logo et papier, icônes et curseurs). */
+
 .a-kit-file {
   margin-top: 22px;
 }
@@ -3987,9 +3631,6 @@ label.a-file-btn:focus-within {
   font-size: 12.5px;
 }
 
-
-
-
 .a-kit-apply {
   display: grid;
   justify-items: start;
@@ -4014,6 +3655,7 @@ label.a-file-btn:focus-within {
 }
 
 /* Aperçu du miroir : l'image « après » retournée, comme le fera l'application. */
+
 .a-kit-mirror-preview img {
   width: 96px;
   height: 96px;
@@ -4025,6 +3667,7 @@ label.a-file-btn:focus-within {
 }
 
 /* ---- Tuto du kit Photoshop : diaporama plein écran ---------------------- */
+
 .a-tuto {
   /* Rose des repères du kit (cadres d'annotation ; étiquettes : texte blanc à 5,9:1). */
   --admin-mark: #c2185b;
@@ -4069,6 +3712,7 @@ label.a-file-btn:focus-within {
 }
 
 /* Grand écran : l'image sur ~62 % de la largeur et toute la hauteur, le texte à droite. */
+
 .a-tuto-slide {
   display: grid;
   grid-template-columns: 62% minmax(0, 1fr);
@@ -4144,6 +3788,7 @@ label.a-file-btn:focus-within {
 }
 
 /* Étiquettes : toujours HORS du cadre qu'elles désignent. */
+
 .a-tuto-tag {
   position: absolute;
   z-index: 1;
@@ -4250,6 +3895,7 @@ label.a-file-btn:focus-within {
 }
 
 /* Image agrandie (petit écran) : zoom par pincement natif, fermeture au toucher ou Échap. */
+
 .a-tuto-zoom {
   position: fixed;
   inset: 0;
@@ -4273,155 +3919,159 @@ label.a-file-btn:focus-within {
 }
 
 /* Fondu discret entre deux slides ; aucun mouvement si l'utilisateur le refuse. */
+
 @media (prefers-reduced-motion: no-preference) {
   .a-tuto-slide {
-    animation: a-tuto-in 180ms ease-out;
-  }
+      animation: a-tuto-in 180ms ease-out;
+    }
 
   @keyframes a-tuto-in {
-    from {
-      opacity: 0;
+      from {
+        opacity: 0;
+      }
     }
-  }
 }
 
 /* Petit écran : l'image au-dessus (touchable, agrandie), le texte dessous ;
    numéros hors des cadres et légende sous l'image ; barre de progression. */
+
 @media (max-width: 900px) {
   .a-tuto-head,
-  .a-tuto-foot {
-    padding: 10px 16px;
-    gap: 10px;
-  }
+    .a-tuto-foot {
+      padding: 10px 16px;
+      gap: 10px;
+    }
 
   .a-tuto-kicker {
-    display: none;
-  }
+      display: none;
+    }
 
   .a-tuto-slide {
-    grid-template-columns: 1fr;
-    align-content: start;
-    gap: 14px;
-    padding: 16px;
-    overflow: auto;
-  }
+      grid-template-columns: 1fr;
+      align-content: start;
+      gap: 14px;
+      padding: 16px;
+      overflow: auto;
+    }
 
   .a-tuto-media {
-    container-type: normal;
-  }
+      container-type: normal;
+    }
 
   .a-tuto-figure {
-    width: 100%;
-    margin: 12px 0 0;
-  }
+      width: 100%;
+      margin: 12px 0 0;
+    }
 
   .a-tuto-zoomable {
-    cursor: zoom-in;
-  }
+      cursor: zoom-in;
+    }
 
   .a-tuto-tag {
-    display: none;
-  }
+      display: none;
+    }
 
   .a-tuto-badge {
-    position: absolute;
-    z-index: 1;
-    display: grid;
-    place-items: center;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: var(--admin-mark);
-    color: #ffffff;
-    font-size: 11px;
-    font-weight: 700;
-    pointer-events: none;
-    /* Hors du cadre : au-dessus et à gauche de son coin. */
-    transform: translate(-70%, -70%);
-  }
+      position: absolute;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--admin-mark);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      pointer-events: none;
+      /* Hors du cadre : au-dessus et à gauche de son coin. */
+      transform: translate(-70%, -70%);
+    }
 
   .a-tuto-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 14px;
-    margin: 8px 0 0;
-    padding: 0;
-    list-style: none;
-    counter-reset: tuto-note;
-    font-size: 13px;
-  }
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      margin: 8px 0 0;
+      padding: 0;
+      list-style: none;
+      counter-reset: tuto-note;
+      font-size: 13px;
+    }
 
   .a-tuto-legend li {
-    display: inline-flex;
-    gap: 6px;
-    align-items: center;
-    counter-increment: tuto-note;
-  }
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+      counter-increment: tuto-note;
+    }
 
   /* Même pastille numérotée que sur l'image. */
+
   .a-tuto-legend li::before {
-    content: counter(tuto-note);
-    display: grid;
-    place-items: center;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: var(--admin-mark);
-    color: #ffffff;
-    font-size: 11px;
-    font-weight: 700;
-  }
+      content: counter(tuto-note);
+      display: grid;
+      place-items: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--admin-mark);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+    }
 
   .a-tuto-count {
-    flex: 1;
-  }
+      flex: 1;
+    }
 
   .a-tuto-hint {
-    display: block;
-    margin: 6px 0 0;
-    color: var(--admin-ink-soft);
-    font-size: 13px;
-  }
+      display: block;
+      margin: 6px 0 0;
+      color: var(--admin-ink-soft);
+      font-size: 13px;
+    }
 
   .a-tuto-text {
-    overflow: visible;
-    max-height: none;
-  }
+      overflow: visible;
+      max-height: none;
+    }
 
   .a-tuto-text h2 {
-    font-size: 24px;
-  }
+      font-size: 24px;
+    }
 
   .a-tuto-text ul {
-    font-size: 16px;
-  }
+      font-size: 16px;
+    }
 
   .a-tuto-dots {
-    display: none;
-  }
+      display: none;
+    }
 
   .a-tuto-progress {
-    display: block;
-    flex: 1;
-    height: 4px;
-    border-radius: 2px;
-    background: var(--admin-line);
-    overflow: hidden;
-  }
+      display: block;
+      flex: 1;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--admin-line);
+      overflow: hidden;
+    }
 
   .a-tuto-progress span {
-    display: block;
-    height: 100%;
-    background: var(--admin-accent);
-  }
+      display: block;
+      height: 100%;
+      background: var(--admin-accent);
+    }
 
   .a-tuto-foot .a-btn {
-    padding-inline: 10px;
-  }
+      padding-inline: 10px;
+    }
 }
 
 /* Case « miroir » de la revue (classe propre : .a-check sert aussi à la case
    de sélection de la médiathèque, positionnée en absolu). */
+
 .a-kit-mirror-check {
   display: inline-flex;
   gap: 8px;
@@ -4434,6 +4084,7 @@ label.a-file-btn:focus-within {
    Éditeur visuel (/admin/pages/<id>/editer) : plein écran, barre du haut,
    panneau gauche (feuille du bas sous 820 px), toile = iframe du site.
    ========================================================================== */
+
 .a-tag-draft {
   background: var(--admin-warning-soft);
   border-color: transparent;
@@ -4450,6 +4101,7 @@ label.a-file-btn:focus-within {
 }
 
 /* Lot 77 (MENU-11) : « Cadrer l'image » est modale ; la fenêtre vit dans la toile, ce voile couvre le reste de l'éditeur. */
+
 .ve-veil {
   position: fixed;
   inset: 0;
@@ -4516,6 +4168,7 @@ label.a-file-btn:focus-within {
 }
 
 /* Menu « Plus » (lot 24) : actions secondaires de la barre quand la place manque. */
+
 .ve-more {
   position: relative;
 }
@@ -4627,6 +4280,7 @@ label.a-file-btn:focus-within {
 }
 
 /* Seul l'état se resserre : marque, sélecteurs et boutons gardent leur taille. */
+
 .ve-top > * {
   flex-shrink: 0;
 }
@@ -4685,8 +4339,8 @@ label.a-file-btn:focus-within {
 
 @media (prefers-reduced-motion: reduce) {
   .ve-status[data-tone="busy"] .ve-dot {
-    animation: none;
-  }
+      animation: none;
+    }
 }
 
 .ve-body {
@@ -4696,6 +4350,7 @@ label.a-file-btn:focus-within {
 }
 
 /* ---- Panneau ------------------------------------------------------------- */
+
 .ve-panel {
   display: flex;
   flex: none;
@@ -4851,6 +4506,7 @@ label.a-file-btn:focus-within {
 }
 
 /* Vignette : l'image ENTIÈRE (contain) sur fond neutre ; son nom dessous. */
+
 .ve-media-thumb {
   position: relative;
   display: block;
@@ -5020,6 +4676,7 @@ label.a-file-btn:focus-within {
 }
 
 /* ---- Toile --------------------------------------------------------------- */
+
 .ve-canvas {
   position: relative;
   display: flex;
@@ -5203,6 +4860,7 @@ label.a-file-btn:focus-within {
 }
 
 /* ---- Aperçu -------------------------------------------------------------- */
+
 .ve[data-mode="preview"] .ve-canvas {
   padding: 0;
 }
@@ -5239,6 +4897,7 @@ label.a-file-btn:focus-within {
 }
 
 /* ---- Écran étroit : feuille du bas ---------------------------------------- */
+
 .ve-sheet-head {
   display: flex;
   align-items: center;
@@ -5275,130 +4934,119 @@ label.a-file-btn:focus-within {
 
 @media (max-width: 1180px) {
   .ve-brand-text small {
-    display: none;
-  }
+      display: none;
+    }
 
   .ve-discard {
-    padding-inline: 8px;
-  }
+      padding-inline: 8px;
+    }
 
   .ve-page select {
-    min-width: 120px;
-    max-width: 170px;
-  }
+      min-width: 120px;
+      max-width: 170px;
+    }
 
   .ve-status {
-    min-width: 90px;
-  }
+      min-width: 90px;
+    }
 
   .ve-status-reason {
-    max-width: 110px;
-  }
+      max-width: 110px;
+    }
 }
 
 @media (max-width: 819px) {
   .ve-top {
-    flex-wrap: wrap;
-    gap: 6px 8px;
-    padding: 6px 10px;
-  }
+      flex-wrap: wrap;
+      gap: 6px 8px;
+      padding: 6px 10px;
+    }
 
   .ve-brand-text {
-    display: none;
-  }
+      display: none;
+    }
 
   .ve-page {
-    flex: 1;
-    min-width: 0;
-  }
+      flex: 1;
+      min-width: 0;
+    }
 
   .ve-break {
-    display: block;
-    flex-basis: 100%;
-    height: 0;
-  }
+      display: block;
+      flex-basis: 100%;
+      height: 0;
+    }
 
   .ve-page select {
-    width: 100%;
-    min-width: 0;
-    max-width: none;
-  }
+      width: 100%;
+      min-width: 0;
+      max-width: none;
+    }
 
   .ve-spacer {
-    display: none;
-  }
+      display: none;
+    }
 
   .ve-status {
-    flex: 1;
-    min-width: 0;
-  }
+      flex: 1;
+      min-width: 0;
+    }
 
   .ve-canvas {
-    padding: 0;
-  }
+      padding: 0;
+    }
 
   .ve-frame-wrap {
-    border-radius: 0;
-    box-shadow: none;
-  }
+      border-radius: 0;
+      box-shadow: none;
+    }
 
   .ve-panel {
-    position: fixed;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 30;
-    width: auto;
-    max-height: 62vh;
-    border-right: 0;
-    border-radius: 12px 12px 0 0;
-    box-shadow: 0 -12px 32px rgba(31, 34, 38, 0.18);
-    transform: translateY(105%);
-    transition: transform 0.2s ease;
-  }
+      position: fixed;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 30;
+      width: auto;
+      max-height: 62vh;
+      border-right: 0;
+      border-radius: 12px 12px 0 0;
+      box-shadow: 0 -12px 32px rgba(31, 34, 38, 0.18);
+      transform: translateY(105%);
+      transition: transform 0.2s ease;
+    }
 
   .ve-panel[data-open] {
-    transform: none;
-  }
+      transform: none;
+    }
 
   .ve-tabs [role="tab"] {
-    min-height: 44px;
-  }
+      min-height: 44px;
+    }
 
   .ve-card {
-    cursor: pointer;
-  }
+      cursor: pointer;
+    }
 
   .ve-media {
-    grid-template-columns: repeat(4, 1fr);
-  }
+      grid-template-columns: repeat(4, 1fr);
+    }
 
   .ve-exit-preview {
-    right: 12px;
-    bottom: 12px;
-  }
+      right: 12px;
+      bottom: 12px;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ve-panel,
-  .ve-frame-wrap {
-    transition: none;
-  }
-}
-
-/* Aperçu de l'éditeur : les toasts passent au-dessus de « Quitter l'aperçu ». */
-body:has(.ve[data-mode="preview"]) .a-toasts {
-  bottom: 68px;
-}
-
-/* Écran étroit de l'éditeur : au-dessus du bouton « ＋ Composants ». */
-@media (max-width: 819px) {
-  body:has(.ve-fab) .a-toasts {
-    bottom: 72px;
-  }
+    .ve-frame-wrap {
+      transition: none;
+    }
 }
 
 /* ---- Éditeur visuel : médias glissables, choix d'une image (phase 7b) ---- */
+
 .ve-media li {
   cursor: grab;
   /* Lot 112 : au doigt, le glisser n'existe pas (clic pour poser) : la liste doit pouvoir défiler en partant d'une vignette. */
@@ -5506,6 +5154,7 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
 }
 
 /* L'image ENTIÈRE sur fond neutre (jamais rognée). */
+
 .ve-picker-thumb {
   position: relative;
   display: grid;
@@ -5533,6 +5182,7 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
    Éditeur visuel v0.13 : arbre de structure, fil d'Ariane, agencements,
    choix de projet, en-tête commun, pas de sélection de texte en glissant.
    ========================================================================== */
+
 [data-ve-dragging],
 [data-ve-dragging] * {
   user-select: none !important;
@@ -5700,10 +5350,12 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
 }
 
 /* Lot 31d : vignettes d'agencement avec leur nom, espace en pastilles, réglages avancés repliés. */
+
 .ve-layouts-named {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
 }
+
 .ve-layouts-named .ve-layout {
   display: grid;
   place-items: center;
@@ -5717,11 +5369,13 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   line-height: 1.2;
   text-align: center;
 }
+
 .ve-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
+
 .ve-chip {
   min-width: 44px;
   padding: 6px 12px;
@@ -5732,26 +5386,31 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   font: inherit;
   cursor: pointer;
 }
+
 .ve-chip[aria-checked="true"] {
   border-color: var(--admin-accent);
   background: var(--admin-accent-soft);
   color: var(--admin-accent);
 }
+
 .ve-grid-top {
   display: grid;
   gap: 10px;
   margin-bottom: 14px;
 }
+
 .ve-advanced {
   margin: 10px 0 14px;
   padding: 8px 10px;
   border: 1px solid var(--admin-line);
   border-radius: var(--admin-radius);
 }
+
 .ve-advanced > summary {
   cursor: pointer;
   font-weight: 600;
 }
+
 .ve-advanced[open] > summary {
   margin-bottom: 10px;
 }
@@ -5894,6 +5553,7 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
 }
 
 /* Messages du formulaire de contact. */
+
 .a-messages {
   display: grid;
   gap: 12px;
@@ -5931,6 +5591,7 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
 }
 
 /* ---- Réseaux (Réglages, panneau En-tête / Pied) : SocialsEditor + SocialPicker (v0.13.1) ---- */
+
 .a-socials-list {
   display: grid;
   gap: 6px;
@@ -6085,6 +5746,7 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
    Échantillon : couleurs de la palette éditée, passées en --pv-* (style en
    ligne), jamais les --t-* du site.
    ========================================================================== */
+
 .a-pal-groups {
   display: grid;
   gap: 12px;
@@ -6276,12 +5938,12 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
 
 @media (max-width: 520px) {
   .a-pal-sample {
-    grid-template-columns: minmax(0, 1fr);
-  }
+      grid-template-columns: minmax(0, 1fr);
+    }
 
   .a-pal-s-page {
-    grid-row: auto;
-  }
+      grid-row: auto;
+    }
 }
 
 .a-kit-colors {
@@ -6313,47 +5975,8 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   gap: 6px;
 }
 
-/* ---- Réglages → Polices téléchargées (intégration) ---- */
-.a-fonts {
-  margin-top: 24px;
-}
-
-.a-fonts-list {
-  display: grid;
-  gap: 8px;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.a-fonts-list li {
-  display: grid;
-  grid-template-columns: minmax(140px, 1fr) auto 2fr auto;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-  border: 1px solid var(--admin-line);
-  border-radius: var(--admin-radius);
-  background: var(--admin-surface);
-}
-
-.a-fonts-name {
-  font-weight: 600;
-}
-
-.a-fonts-meta,
-.a-fonts-uses {
-  color: var(--admin-ink-soft);
-  font-size: 0.875rem;
-}
-
-@media (max-width: 720px) {
-  .a-fonts-list li {
-    grid-template-columns: 1fr auto;
-  }
-}
-
 /* ---- Typographie du thème : un rôle par ligne (ThemeTypeEditor) ---------- */
+
 .a-type-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
@@ -6366,6 +5989,7 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
 }
 
 /* ---- Ajouter du texte, d'un geste (lot 17c) ------------------------------------------------------------ */
+
 .ve-starters {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -6400,6 +6024,7 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
 }
 
 /* « Ajouter une rubrique » : fenêtre de choix illustrée. */
+
 .a-dialog.ve-add {
   width: min(760px, calc(100vw - 32px));
   max-height: calc(100vh - 48px);
@@ -6437,6 +6062,7 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
 }
 
 /* Groupes de composants (v0.19) : panneau « Ajouter » et fenêtre « Ajouter une rubrique ». */
+
 .ve-group {
   margin: 0 0 16px;
 }
@@ -6460,6 +6086,7 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
 }
 
 /* ---- Couleurs de la DA d'un thème (lot 19b) ------------------------------ */
+
 .a-da {
   scroll-margin-top: 16px;
   /* Variables de l'éditeur visuel (panneau « Couleurs »), reprises sur l'admin. */
@@ -6524,6 +6151,7 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
 }
 
 /* Modèles de départ d'un composant (lot 27) : « Grille » propose « Avec 3 images », « Avec des vidéos »… sous sa carte. */
+
 .ve-card-wrap {
   display: grid;
   gap: 6px;
@@ -6567,12 +6195,13 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
 
 @media (hover: none) {
   .ve-model {
-    min-height: 36px;
-    cursor: pointer;
-  }
+      min-height: 36px;
+      cursor: pointer;
+    }
 }
 
 /* Composant à n'ajouter qu'une fois par page (l'Ouverture), déjà présent : grisé, avec l'explication dessous. */
+
 .ve-card:disabled {
   opacity: 0.55;
   cursor: not-allowed;
@@ -6594,6 +6223,7 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
 /* ---- Lot 23 : corbeille, adresses discrètes, menu « … » des thèmes ------------------ */
 
 /* Bascule « liste / Corbeille » d'un écran (Pages, Projets). */
+
 .a-views {
   display: flex;
   gap: 4px;
@@ -6635,6 +6265,7 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
 }
 
 /* Une donnée technique (adresse) sous le titre : petite et grise. */
+
 .a-sub {
   display: block;
   margin-top: 2px;
@@ -6656,6 +6287,7 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
 }
 
 /* Menu « … » : Popover et Menu de React Aria, habillés avec les tokens de l'admin. */
+
 .a-menu-btn {
   min-width: 34px;
   font-weight: 700;
@@ -6730,6 +6362,7 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
 }
 
 /* Réglages : section « Avancé » repliée. */
+
 .a-advanced > summary {
   cursor: pointer;
   font-weight: 600;
@@ -6748,52 +6381,18 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   text-decoration: none;
 }
 
-/* Suppression définitive : confirmation intégrée à la page. */
-.a-inline-confirm {
-  margin: 8px 0;
-  padding: 10px 12px;
-  border: 1px solid var(--admin-danger);
-  border-radius: var(--admin-radius);
-  background: var(--admin-danger-soft);
-  color: var(--admin-ink);
-}
-
-.a-inline-confirm p {
-  margin: 0 0 8px;
-}
-
-/* Dans la colonne d'actions d'un tableau (nowrap, alignée à droite) : la confirmation passe sous le bouton, sur plusieurs lignes. */
-.a-row-actions > .a-inline-confirm {
-  display: block;
-  max-width: min(36rem, 100%);
-  margin: 8px 0 0 auto;
-  white-space: normal;
-  text-align: left;
-}
-
-.a-inline-confirm-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.a-trash-empty {
-  margin: 0 0 12px;
-}
-
 /* ---- Papiers peints (lot 35) — src/components/admin/WallpaperLibrary.tsx, PageWallpaperField.tsx ---------------------------- */
-.a-nav li[data-sub] a {
-  padding-left: 26px;
-  font-size: 0.94em;
-}
+
 .a-wp {
   display: grid;
   gap: 22px;
 }
+
 .a-wp-h {
   margin: 0 0 10px;
   font-size: 16px;
 }
+
 .a-wp-drop {
   display: grid;
   gap: 4px;
@@ -6806,14 +6405,17 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   text-align: center;
   cursor: pointer;
 }
+
 .a-wp-drop[data-over],
 .a-wp-drop:focus-within {
   border-color: var(--admin-accent);
   background: var(--admin-accent-soft);
 }
+
 .a-wp-drop small {
   color: var(--admin-ink-soft);
 }
+
 .a-wp-queue {
   display: grid;
   gap: 4px;
@@ -6822,15 +6424,18 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   list-style: none;
   font-size: 13px;
 }
+
 .a-wp-queue li {
   display: flex;
   gap: 10px;
   align-items: center;
   justify-content: space-between;
 }
+
 .a-wp-queue li[data-phase="failed"] {
   color: var(--admin-danger);
 }
+
 .a-wp-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -6839,6 +6444,7 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   padding: 0;
   list-style: none;
 }
+
 .a-wp-card {
   display: grid;
   gap: 8px;
@@ -6848,21 +6454,26 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   border-radius: var(--admin-radius);
   background: var(--admin-surface);
 }
+
 .a-wp-card .a-field {
   display: grid;
   gap: 4px;
   margin: 0;
 }
+
 .a-wp input[type="range"],
 .a-page-wallpaper input[type="range"] {
   width: 100%;
   accent-color: var(--admin-accent);
 }
+
 /* Panneau « Papier peint des cartes » : réglages de largeur raisonnable (un curseur de 1 000 px n'est pas maniable). */
+
 .a-wp .a-panel .a-field,
 .a-wp .a-panel .a-wp-choices {
   max-width: 460px;
 }
+
 .a-wp-preview {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -6871,23 +6482,29 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   border: 1px solid var(--admin-line);
   border-radius: calc(var(--admin-radius) - 2px);
 }
+
 .a-wp-preview[data-compact] {
   height: 44px;
 }
+
 .a-wp-half {
   position: relative;
 }
+
 .a-wp-half[data-tone="light"] {
   background: var(--admin-surface);
 }
+
 .a-wp-half[data-tone="dark"] {
   background: var(--admin-ink);
 }
+
 .a-wp-layer {
   position: absolute;
   inset: 0;
   background-repeat: repeat;
 }
+
 .a-wp-foot {
   display: flex;
   gap: 8px;
@@ -6895,15 +6512,18 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   justify-content: space-between;
   font-size: 13px;
 }
+
 .a-wp-uses {
   color: var(--admin-ink-soft);
 }
+
 .a-wp-choices {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
   gap: 8px;
   margin: 8px 0;
 }
+
 .a-wp-choice {
   display: grid;
   gap: 4px;
@@ -6916,10 +6536,12 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   text-align: left;
   cursor: pointer;
 }
+
 .a-wp-choice[aria-checked="true"] {
   border-color: var(--admin-accent);
   box-shadow: 0 0 0 1.5px var(--admin-accent);
 }
+
 .a-wp-thumb {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -6927,15 +6549,18 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   overflow: hidden;
   border-radius: 4px;
 }
+
 .a-wp-thumb .a-wp-half {
   background-repeat: repeat;
   background-size: 26px auto;
 }
+
 .a-wp-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .a-wp-trash {
   display: grid;
   gap: 8px;
@@ -6943,35 +6568,42 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   padding: 0;
   list-style: none;
 }
+
 .a-wp-trash li {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   align-items: center;
 }
+
 .a-wp-trash .a-wp-preview {
   width: 96px;
   flex: 0 0 auto;
 }
+
 .a-wp-trash-name {
   display: grid;
   flex: 1 1 140px;
 }
+
 .a-wp-trash-name small {
   color: var(--admin-ink-soft);
 }
+
 .a-page-wallpaper [role="radio"][aria-checked="true"],
 .a-wp [role="radio"][aria-checked="true"].a-btn {
   background: var(--admin-accent-soft);
   color: var(--admin-accent);
   border-color: var(--admin-accent);
 }
+
 .a-wp .a-seg {
   display: inline-flex;
   gap: 0;
 }
 
 /* Lot 31d : liste des cases d'une grille de planche (panneau), une rangée par case. */
+
 .ve-board-kid-list {
   display: grid;
   gap: 8px;
@@ -6979,6 +6611,7 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   padding: 0;
   list-style: none;
 }
+
 .ve-board-kid-list > li {
   display: grid;
   grid-template-columns: 24px 72px minmax(0, 1fr);
@@ -6988,16 +6621,19 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   border: 1px solid var(--admin-line);
   border-radius: var(--admin-radius);
 }
+
 .ve-board-kid-list > li > .ve-board-kid-tools,
 .ve-board-kid-list > li > .a-field {
   grid-column: 1 / -1;
 }
+
 .ve-board-kid-tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
+
 .ve-board-kid-num {
   display: inline-grid;
   place-items: center;
@@ -7009,6 +6645,7 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   font-size: 12px;
   font-weight: 700;
 }
+
 .ve-board-kid-add {
   display: flex;
   flex-wrap: wrap;
@@ -7016,34 +6653,27 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
 }
 
 /* Lot 52 : pastille des messages, partage, avertissements de publication. */
-.a-nav-badge {
-  margin-left: auto;
-  min-width: 20px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--admin-accent);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 18px;
-  text-align: center;
-}
+
 .a-new-badge {
   margin-left: 8px;
   background: var(--admin-accent);
   color: #fff;
 }
+
 .a-new-count {
   margin: 0 0 12px;
   font-weight: 600;
   color: var(--admin-accent);
 }
+
 .a-message[data-new] {
   border-color: var(--admin-accent);
 }
+
 .a-share-preview {
   margin-top: 16px;
 }
+
 .a-share-card {
   display: grid;
   gap: 4px;
@@ -7054,16 +6684,19 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   border-radius: var(--admin-radius);
   background: var(--admin-surface, transparent);
 }
+
 .a-share-card img {
   display: block;
   width: 100%;
   aspect-ratio: 1.91 / 1;
   object-fit: cover;
 }
+
 .a-share-card > strong,
 .a-share-card > span:not(.a-share-none) {
   padding: 0 12px;
 }
+
 .a-share-none {
   display: grid;
   place-items: center;
@@ -7072,39 +6705,47 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   background: var(--admin-bg);
   text-align: center;
 }
+
 .ve-alert.ve-warnings {
   border-color: var(--admin-warning);
   background: var(--admin-warning-soft);
   color: var(--admin-warning);
 }
+
 .a-tag-warn {
   background: var(--admin-warning-soft);
   color: var(--admin-warning);
 }
+
 .a-alt-field {
   padding: 12px;
   border: 1px solid var(--admin-accent);
   border-radius: var(--admin-radius);
   background: var(--admin-accent-soft);
 }
+
 .a-alt-field > h3 {
   margin: 0 0 6px;
   font-size: 15px;
 }
 
 /* ---- Premiers pas (tableau de bord, lot 57) ------------------------------ */
+
 .a-firststeps {
   margin-bottom: 14px;
 }
+
 .a-firststeps-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
 }
+
 .a-firststeps-head h2 {
   margin-right: auto;
 }
+
 .a-firststeps-list {
   display: grid;
   gap: 12px;
@@ -7112,14 +6753,17 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   padding: 0;
   list-style: none;
 }
+
 .a-firststeps-list li {
   display: flex;
   gap: 12px;
   align-items: flex-start;
 }
+
 .a-firststeps-list p {
   margin: 2px 0 4px;
 }
+
 .a-firststeps-box {
   display: inline-flex;
   flex: none;
@@ -7134,24 +6778,29 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   font-size: 13px;
   line-height: 1;
 }
+
 .a-firststeps-list li[data-done] .a-firststeps-box {
   border-color: var(--admin-success);
   background: var(--admin-success);
 }
+
 .a-firststeps-list li[data-done] strong {
   color: var(--admin-ink-soft);
   text-decoration: line-through;
 }
+
 .a-firststeps-show {
   margin: 0 0 14px;
 }
 
 /* ---- Petite loupe des vignettes de média (lot 57) : agrandir sans choisir ---------- */
+
 .a-media-grid2 > li,
 .ve-picker-grid > li,
 .ve-media > li {
   position: relative;
 }
+
 .a-media-zoom,
 .ve-picker-grid button.a-media-zoom {
   position: absolute;
@@ -7170,6 +6819,7 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   cursor: zoom-in;
   opacity: 0.85;
 }
+
 .a-media-zoom:hover,
 .a-media-zoom:focus-visible {
   opacity: 1;
@@ -7178,16 +6828,19 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
 }
 
 /* ---- Éditeur : Grand écran (zoom) et sélecteur d'appareil à l'étroit (lot 57) -------------------------------- */
+
 .ve-zoom-note {
   margin: 0 0 8px;
   color: var(--admin-ink-soft);
   font-size: 12.5px;
   text-align: center;
 }
+
 .ve-device-select select {
   min-height: 32px;
   max-width: 190px;
 }
+
 .ve-frame-wrap[data-wide] .ve-frame {
   max-width: none;
 }
@@ -7200,6 +6853,7 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
 }
 
 /* ---- Mon thème, modèles, versions (lot 60) ---- */
+
 .a-themes-section {
   margin: 20px 0 28px;
 }
@@ -7218,6 +6872,7 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
 }
 
 /* Vignette réelle : la vraie page d'accueil (cadre de 1280 × 800 réduit par transform, voir LiveThumb). */
+
 .a-live-thumb {
   position: relative;
   background: var(--admin-surface, #fff);
@@ -7234,6 +6889,7 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
 }
 
 /* Fond provisoire : la maquette du thème (aplats de ses couleurs) sous l'iframe, jamais un rectangle blanc pendant le chargement. */
+
 .a-live-thumb-sk {
   position: absolute;
   inset: 0;
@@ -7351,9 +7007,9 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
 
 @media (max-width: 720px) {
   .a-mine-card,
-  .a-version {
-    grid-template-columns: minmax(0, 1fr);
-  }
+    .a-version {
+      grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 .a-menu-item-danger [slot="label"] {
@@ -7367,14 +7023,17 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
 }
 
 /* ---- Icône de l'onglet (lot 83) : réglage commun à Réglages et à l'étape « Logo » du thème ---- */
+
 .a-fav {
   display: grid;
   gap: 16px;
 }
+
 .a-fav-modes {
   display: grid;
   gap: 8px;
 }
+
 .a-fav-image,
 .a-fav-mono {
   display: grid;
@@ -7383,27 +7042,32 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   border: 1px solid var(--admin-line);
   border-radius: var(--admin-radius);
 }
+
 .a-fav-letters {
   display: grid;
   gap: 4px;
   max-width: 220px;
 }
+
 .a-fav-shapes {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
 }
+
 .a-fav-colors {
   display: flex;
   flex-wrap: wrap;
   gap: 12px 28px;
 }
+
 .a-fav-swatches {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 4px;
 }
+
 .a-fav-swatch {
   width: 28px;
   height: 28px;
@@ -7412,17 +7076,21 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   border-radius: 50%;
   cursor: pointer;
 }
+
 .a-fav-swatch[aria-checked="true"] {
   outline: 2px solid var(--admin-accent);
   outline-offset: 2px;
 }
+
 .a-fav-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   align-items: flex-start;
 }
+
 /* Faux onglets de navigateur : couleurs fixes (celles d'un navigateur), indépendantes du thème de l'admin. */
+
 .a-fav-tab {
   display: grid;
   gap: 8px;
@@ -7432,9 +7100,11 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   border-radius: var(--admin-radius);
   background: #dee1e6;
 }
+
 .a-fav-tab[data-tone="dark"] {
   background: #35363a;
 }
+
 .a-fav-tabbar {
   display: flex;
   align-items: center;
@@ -7446,32 +7116,39 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   color: #202124;
   font: 12px/1 var(--admin-font-ui);
 }
+
 .a-fav-tab[data-tone="dark"] .a-fav-tabbar {
   background: #202124;
   color: #e8eaed;
 }
+
 .a-fav-tabname {
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .a-fav-zoom {
   display: grid;
   justify-items: center;
   gap: 4px;
   color: #3c4043;
 }
+
 .a-fav-tab[data-tone="dark"] .a-fav-zoom {
   color: #bdc1c6;
 }
+
 .a-fav-zoom img {
   image-rendering: pixelated;
 }
+
 .a-fav-zoom figcaption,
 .a-fav-phone figcaption {
   font-size: 11px;
 }
+
 .a-fav-phone {
   display: grid;
   justify-items: center;
@@ -7482,9 +7159,11 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   background: #3c4043;
   color: #e8eaed;
 }
+
 .a-fav-phone img {
   border-radius: 14px;
 }
+
 .a-fav-save {
   display: flex;
   flex-wrap: wrap;
@@ -7492,7 +7171,9 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   justify-content: space-between;
   gap: 8px;
 }
+
 /* L'outil de cadrage des photos (look-layer.css) hors de la toile : ses jetons viennent de l'admin. */
+
 .a-fav-crop {
   --pe-ink: var(--admin-ink);
   --pe-surface: var(--admin-surface);
@@ -7506,18 +7187,22 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   --lk-font: var(--admin-font-ui);
   --lk-shadow: 0 8px 24px color-mix(in srgb, var(--admin-ink) 24%, transparent);
 }
+
 .a-fav-crop .lk-crop-scrim {
   z-index: 1000;
 }
+
 .a-fav .a-logo-choice {
   display: flex;
   align-items: flex-start;
   gap: 8px;
 }
+
 .a-fav .a-logo-choice small {
   display: block;
   color: var(--admin-ink-soft);
 }
+
 .a-fav-state {
   margin: 0;
   font-size: 13px;
@@ -7526,6 +7211,7 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
 /* ==========================================================================
    Journal d'édition (lot 97) : liste d'entrées dépliables, filtres en ligne.
    ========================================================================== */
+
 .a-journal-filters {
   display: flex;
   flex-wrap: wrap;
@@ -7637,44 +7323,52 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
 
 @media (max-width: 720px) {
   .a-journal-entry > summary {
-    grid-template-columns: 1fr;
-    gap: 4px;
-  }
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
 
   .a-journal-details {
-    grid-template-columns: 1fr;
-  }
+      grid-template-columns: 1fr;
+    }
 }
 
 /* ---- Tri, défilement progressif et fichier retrouvé de l'onglet Médias (lot 112) ---------------------------------------- */
+
 .a-sortmenu {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-size: 13px;
 }
+
 .a-sortmenu-label {
   color: var(--admin-ink-soft);
   white-space: nowrap;
 }
+
 .a-sortmenu .a-input {
   width: auto;
   min-width: 0;
 }
+
 .ve-media-sort {
   display: flex;
   margin-bottom: 8px;
 }
+
 .ve-media-sort .a-input {
   flex: 1;
 }
+
 .ve-media-more {
   height: 24px;
 }
+
 .a-libstrip-more {
   flex: 0 0 24px;
   height: 72px;
 }
+
 .ve-media-nodate {
   position: absolute;
   inset: auto 0 0;
@@ -7684,24 +7378,29 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   font-size: 10.5px;
   text-align: center;
 }
+
 /* Fichier renvoyé qui existait déjà : cerclé quelques secondes. */
+
 .ve-media li[data-flash] .ve-media-thumb,
 .a-libthumb[data-flash] .a-libthumb-drag {
   outline: 3px solid var(--admin-accent);
   outline-offset: 1px;
 }
+
 .a-libstrip-row:focus-visible {
   outline: 2px solid var(--admin-accent);
   outline-offset: 2px;
 }
 
 /* ---- Protection des images (lot 140) ------------------------------------- */
+
 .a-levels {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 10px;
   margin: 0 0 16px;
 }
+
 .a-level {
   display: grid;
   gap: 6px;
@@ -7715,39 +7414,48 @@ body:has(.ve[data-mode="preview"]) .a-toasts {
   text-align: left;
   cursor: pointer;
 }
+
 .a-level strong {
   font-size: 14px;
 }
+
 .a-level span {
   color: var(--admin-ink-soft);
 }
+
 .a-level[aria-checked="true"] {
   border-color: var(--admin-accent);
   box-shadow: 0 0 0 1.5px var(--admin-accent);
 }
+
 .a-level[aria-disabled="true"] {
   cursor: default;
   opacity: 0.6;
 }
+
 .a-level:focus-visible {
   outline: 2px solid var(--admin-accent);
   outline-offset: 2px;
 }
+
 .a-protection-list {
   display: grid;
   gap: 14px;
   margin-bottom: 14px;
 }
+
 .a-protection-row {
   display: grid;
   gap: 4px;
   justify-items: start;
 }
+
 .a-protection-row .a-help {
   margin: 0;
 }
 
 /* Liens partagés : liste compacte (les classes existaient sans styles). */
+
 .a-links-list {
   display: grid;
   gap: 8px;

@@ -75,6 +75,7 @@ const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("dialog", (d) => d.accept());
+page.addLocatorHandler(page.getByRole("button", { name: "Quitter sans enregistrer", exact: true }), (b) => b.click()); // fenêtre « Quitter sans enregistrer ? » de l'admin
 
 await page.goto(`${BASE}/admin/connexion`, { waitUntil: "networkidle" });
 await page.fill("#email", EMAIL);
@@ -189,7 +190,7 @@ if (run("V")) {
 
   // Liste des thèmes : mêmes six rôles.
   await gotoIdle(page, `${BASE}/admin/themes`);
-  const sw = await page.locator(".a-swatches").first().locator(".a-swatch").evaluateAll((els) => els.map((e) => (e.getAttribute("title") ?? "").replace(/ #?[0-9a-fA-F]{3,8}$/, "")));
+  const sw = await page.locator(".th-sw").first().locator("li").evaluateAll((els) => els.map((e) => (e.getAttribute("title") ?? "").replace(/ #?[0-9a-fA-F]{3,8}$/, "")));
   ok("V6 miniature d'un thème : les six rôles dans l'ordre", JSON.stringify(sw) === JSON.stringify(ROLES), JSON.stringify(sw));
 
   // « Accent de la page » → « Boutons et liens de cette page », avec les autres réglages de la page.
@@ -253,7 +254,7 @@ if (run("L")) {
   // Médiathèque : l'image du logo n'est pas supprimable (elle casserait l'en-tête).
   await settled();
   await page.goto(`${BASE}/admin/medias`, { waitUntil: "networkidle" });
-  await page.locator('button.a-media-tile[title="logo-test-26.png"]').first().click();
+  await page.locator('[data-testid="media-tile"][title="logo-test-26.png"]').first().click();
   // Lot 23 : le refus est annoncé d'avance (bouton inactif, endroits listés), le logo en fait partie.
   await page.locator('[data-testid="media-usages"]').waitFor({ timeout: 20000 }).catch(() => {});
   const usesText = await page.locator('[data-testid="media-usages"]').innerText().catch(() => "");

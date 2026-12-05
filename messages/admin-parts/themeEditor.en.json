@@ -81,5 +81,6 @@
   "visitorsSeeVersion": "All your visitors will see this version right away, on every page.",
   "savedFirstVersion": "Your current settings are saved first (new version).",
   "visitorsSeeTheme": "<b>Your visitors will see this theme</b>{replacing, select, yes { instead of “{activeName}”} other {}}, on every page, right away.",
-  "savedFirst": "Your current settings are saved first."
+  "savedFirst": "Your current settings are saved first.",
+  "editTitle": "Edit a theme"
 }

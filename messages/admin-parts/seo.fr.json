@@ -10,5 +10,10 @@
   "previewTitle": "Voici comment ton lien apparaîtra",
   "noImage": "Pas d'image : un lien partagé s'affichera sans vignette.",
   "addDescription": "Ajoute une description pour qu'elle apparaisse ici.",
-  "iconTitle": "Icône de l'onglet"
+  "iconTitle": "Icône de l'onglet",
+  "sectionTitle": "Partage et référencement",
+  "iconEdit": "Modifier l'icône",
+  "iconAuto": "Mode « Automatique » : un monogramme à partir de ton nom, aux couleurs de ton thème. Le réglage se trouve maintenant dans Apparence, avec le logo.",
+  "iconImage": "Mode « Image » : {name}. Le réglage se trouve maintenant dans Apparence, avec le logo.",
+  "iconKit": "Mode « Kit » : le calque Icône de ton kit. Le réglage se trouve maintenant dans Apparence, avec le logo."
 }

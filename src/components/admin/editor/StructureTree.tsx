@@ -177,21 +177,21 @@ export default function StructureTree({
               {invalid.has(b.uid) && <span className="a-tag a-tag-danger">{tr("toFix")}</span>}
             </button>
             <span className="ve-tree-tools">
-              <button type="button" className="a-icon-btn" aria-label={tr("up", { label: meta?.label ?? b.type })} disabled={i === 0} onClick={() => onOp("up", b.uid)}>
+              <button type="button" className="tl-iconbtn tl-iconbtn--sm" aria-label={tr("up", { label: meta?.label ?? b.type })} disabled={i === 0} onClick={() => onOp("up", b.uid)}>
                 ↑
               </button>
-              <button type="button" className="a-icon-btn" aria-label={tr("down", { label: meta?.label ?? b.type })} disabled={i === list.length - 1} onClick={() => onOp("down", b.uid)}>
+              <button type="button" className="tl-iconbtn tl-iconbtn--sm" aria-label={tr("down", { label: meta?.label ?? b.type })} disabled={i === list.length - 1} onClick={() => onOp("down", b.uid)}>
                 ↓
               </button>
               {parent && (
-                <button type="button" className="a-icon-btn" aria-label={tr("out", { label: meta?.label ?? b.type })} title={tr("outTitle")} onClick={() => onOp("out", b.uid)}>
+                <button type="button" className="tl-iconbtn tl-iconbtn--sm" aria-label={tr("out", { label: meta?.label ?? b.type })} title={tr("outTitle")} onClick={() => onOp("out", b.uid)}>
                   ⇱
                 </button>
               )}
               {enterTarget(list, i) && (
                 <button
                   type="button"
-                  className="a-icon-btn"
+                  className="tl-iconbtn tl-iconbtn--sm"
                   aria-label={tr("enter", { label: meta?.label ?? b.type, target: own(byType, enterTarget(list, i)!.type)?.label ?? tr("enterFallback") })}
                   title={tr("enterTitle")}
                   onClick={() => onOp("in", b.uid)}

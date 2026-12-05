@@ -42,14 +42,14 @@ export default function CardSettings({ theme, onChange, sitePalette }: { theme: 
   };
   const custom = !isSurfaceToken(resolved.color);
   return (
-    <section className="a-panel" aria-labelledby="t-cartes">
-      <h3 id="t-cartes" className="a-subhead">
+    <section className="tl-panel" aria-labelledby="t-cartes">
+      <h3 id="t-cartes" className="th-block__h">
         {t("title")}
       </h3>
-      <p className="a-help">
+      <p className="tl-help">
         {t("intro")}
       </p>
-      <div className="a-field">
+      <div className="tl-field">
         <span className="a-label-text" id="t-carte-couleur">
           {t("defaultColor")}
         </span>
@@ -61,14 +61,14 @@ export default function CardSettings({ theme, onChange, sitePalette }: { theme: 
             onChange={(hex) => set({ color: hex })}
           />
         </div>
-        <p className="a-help">
+        <p className="tl-help">
           {SURFACE_TOKEN_LABELS[resolved.color as keyof typeof SURFACE_TOKEN_LABELS] ?? t("freeColor", { color: resolved.color })}. {t("colorHelp")}{" "}
           {style.ok ? t("textOk") : t("textBad", { ratio: format.number(style.ratio, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })}
         </p>
       </div>
-      <div className="a-field">
+      <div className="tl-field">
         <span className="a-label-text">{t("width")}</span>
-        <div className="a-seg" role="group" aria-label={t("defaultWidth")}>
+        <div className="tl-seg" role="group" aria-label={t("defaultWidth")}>
           {SURFACE_WIDTHS.map((w) => (
             <button key={w} type="button" aria-pressed={resolved.width === w} onClick={() => set({ width: w })}>
               {SURFACE_WIDTH_LABELS[w]}
@@ -76,9 +76,9 @@ export default function CardSettings({ theme, onChange, sitePalette }: { theme: 
           ))}
         </div>
       </div>
-      <div className="a-field">
+      <div className="tl-field">
         <span className="a-label-text">{t("corners")}</span>
-        <div className="a-seg" role="group" aria-label={t("defaultCorners")}>
+        <div className="tl-seg" role="group" aria-label={t("defaultCorners")}>
           {SURFACE_CORNERS.map((c) => (
             <button key={c} type="button" aria-pressed={resolved.corners === c} onClick={() => set({ corners: c })}>
               {SURFACE_CORNER_LABELS[c]}
@@ -86,9 +86,9 @@ export default function CardSettings({ theme, onChange, sitePalette }: { theme: 
           ))}
         </div>
       </div>
-      <div className="a-field">
+      <div className="tl-field">
         <span className="a-label-text">{t("border")}</span>
-        <div className="a-seg" role="group" aria-label={t("defaultBorder")} data-testid="card-default-border">
+        <div className="tl-seg" role="group" aria-label={t("defaultBorder")} data-testid="card-default-border">
           <button type="button" aria-pressed={!resolved.border} onClick={() => set({ border: undefined })}>
             {t("noBorder")}
           </button>
@@ -116,10 +116,10 @@ export default function CardSettings({ theme, onChange, sitePalette }: { theme: 
             </div>
           </>
         )}
-        <p className="a-help">{t("borderHelp")}</p>
+        <p className="tl-help">{t("borderHelp")}</p>
       </div>
       {card && (
-        <button type="button" className="a-btn a-btn-quiet" onClick={() => onChange(undefined)}>
+        <button type="button" className="tl-btn tl-btn--quiet" onClick={() => onChange(undefined)}>
           {t("reset")}
         </button>
       )}

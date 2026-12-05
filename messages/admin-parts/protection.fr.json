@@ -1,54 +1,116 @@
 {
   "title": "Protection des images",
-  "intro": "Choisis jusqu'où protéger tes images. Un enregistrement s'applique tout de suite à tout le site.",
-  "honest": "Une capture d'écran reste toujours possible. Ces réglages empêchent la collecte en masse et les robots, et déclarent légalement votre refus. Pour protéger votre style même si une image est copiée, passez vos images dans Glaze avant de les envoyer.",
+  "intro": "Pour que tes images ne servent pas à entraîner des modèles ni à être aspirées en masse. Les réglages s'appliquent dès l'enregistrement.",
+  "honestTitle": "Une capture d'écran reste toujours possible.",
+  "honestBody": "Ces réglages empêchent la collecte en masse et les robots, et déclarent légalement ton refus. Pour protéger ton style même si une image est copiée, passe tes images dans Glaze avant de les envoyer.",
   "levelLabel": "Niveau de protection",
+  "count": "{n, plural, =0 {0 protection sur 9} one {# protection sur 9} other {# protections sur 9}}",
+  "recommended": "Recommandé",
+  "compare": "Comparer les niveaux",
+  "showBots": "Voir les robots bloqués",
   "level": {
-    "open": { "name": "Ouvert", "help": "Rien n'est bloqué. Les images sont servies en grande taille et peuvent s'afficher sur d'autres sites." },
-    "standard": { "name": "Standard", "help": "Robots de collecte bloqués, images cachées des moteurs d'images, refus de la fouille de données déclaré. Aucune gêne pour le visiteur." },
-    "reinforced": { "name": "Renforcé", "help": "En plus : images visibles seulement depuis ton site, limite de débit, images en 1600 px, pas de clic droit, mention des droits." },
-    "custom": { "name": "Personnalisé", "help": "Un mélange de réglages choisi par toi, ci-dessous." }
+    "open": {
+      "name": "Ouvert",
+      "help": "Aucune protection : tes images sont accessibles à tout le monde, robots compris, jusqu'à {width} px."
+    },
+    "standard": {
+      "name": "Standard",
+      "help": "Les robots de collecte sont bloqués, ton refus est déclaré, les autres sites ne peuvent pas afficher tes images et le débit est limité à {rate} par minute. Les images restent en grande taille ({width} px)."
+    },
+    "reinforced": {
+      "name": "Renforcé",
+      "help": "Toutes les protections : images réservées aux visiteurs du site, limitées à {width} px, débit limité à {rate} par minute, sans clic droit."
+    },
+    "custom": {
+      "name": "Personnalisé",
+      "help": "Tes propres choix. Ce niveau est choisi tout seul dès que tu modifies un réglage plus bas."
+    }
   },
+  "groups": {
+    "robots": {
+      "title": "Robots et moteurs de recherche",
+      "help": "Dire clairement non, à ceux qui respectent la règle."
+    },
+    "access": {
+      "title": "Accès aux images",
+      "help": "Rendre la collecte en masse inutile."
+    },
+    "site": {
+      "title": "Sur ton site",
+      "help": "Ce que voient et peuvent faire tes visiteurs."
+    }
+  },
+  "notDoes": "Ne fait pas : {text}",
+  "on": "Activé",
   "fields": {
     "blockAiBots": {
       "label": "Bloquer les robots de collecte",
-      "help": "Les robots connus qui aspirent les sites pour entraîner des modèles sont refusés, dans le fichier robots.txt et par le serveur. Un robot qui se cache et ne se déclare pas n'est pas arrêté."
+      "help": "Les robots qui aspirent les sites pour entraîner des modèles ({count} noms connus) reçoivent un refus, sur tout le site.",
+      "not": "un robot qui se fait passer pour un navigateur n'est pas reconnu."
     },
     "noImageSearch": {
-      "label": "Cacher mes images des moteurs d'images",
-      "help": "Tes images n'apparaissent plus dans Google Images ni dans les autres recherches d'images. Tes pages restent trouvables normalement."
+      "label": "Garder mes images hors des moteurs d'images",
+      "help": "Le robot d'images de Google n'a plus accès à tes images (robots.txt). Tes pages restent trouvables comme avant.",
+      "not": "les images déjà indexées peuvent mettre du temps à disparaître, et les autres moteurs ne sont pas tous concernés."
     },
     "tdmReservation": {
-      "label": "Refuser la fouille de textes et de données",
-      "help": "Pose ton refus par écrit, sous une forme que les machines lisent (réservation des droits, article L122-5-3 du Code de la propriété intellectuelle). Cela n'empêche pas une copie : cela donne un fondement légal pour la contester."
+      "label": "Déclarer mon refus de la fouille de textes et de données",
+      "help": "Ajoute une déclaration lisible par les machines qui réserve tes droits, comme la loi européenne le permet.",
+      "not": "c'est un refus juridique, pas un verrou technique."
     },
     "visitorPass": {
-      "label": "Images visibles seulement depuis ton site",
-      "help": "Une adresse d'image copiée, ou une liste d'adresses aspirée, ne marche que si la personne est d'abord passée par une page de ton site. Un visiteur normal ne voit aucune différence. Une capture d'écran reste possible."
+      "label": "Réserver les images aux visiteurs du site",
+      "help": "Une image ne s'ouvre que pour une personne qui arrive par ton site. Une adresse d'image copiée, ou une liste d'adresses aspirée, ne marche plus. Les aperçus de partage et les liens partagés continuent de fonctionner.",
+      "not": "quelqu'un qui visite vraiment ton site peut toujours faire une capture d'écran."
+    },
+    "allowEmbedding": {
+      "label": "Bloquer l'affichage de mes images sur d'autres sites",
+      "help": "Si un autre site met l'adresse d'une de tes images dans sa page, rien ne s'affiche."
     },
     "rateLimit": {
-      "label": "Limite d'images par minute",
-      "help": "Au-delà de ce nombre d'images par minute depuis une même adresse, la suite est refusée un instant. Une personne ne l'atteint jamais en visitant le site ; un aspirateur est freiné. « Aucune limite » désactive ce réglage."
+      "label": "Limiter le nombre d'images par minute",
+      "help": "Au-delà, le site répond « trop de demandes » pendant un instant. Un visiteur normal n'approche jamais de la limite. Choisis « Aucune limite » pour ne pas limiter."
     },
     "maxWidth": {
       "label": "Taille maximale des images publiques",
-      "help": "Les visiteurs ne reçoivent jamais une image plus grande que cela (côté le plus long). Plus petit : copie moins utile, mais un peu moins net sur les très grands écrans. Toi, tu gardes tout dans l'admin."
+      "help": "Les versions plus grandes ne sont plus montrées au public ; tu les gardes toutes dans ta médiathèque. Plus petit, c'est moins de détail à copier, mais des images moins nettes sur grand écran."
     },
     "noRightClick": {
-      "label": "Pas de clic droit sur les images",
-      "help": "Le menu « Enregistrer l'image », le glisser-déposer et l'appui long sont désactivés sur le site public. Cela décourage seulement : une capture d'écran ou les outils du navigateur le contournent."
-    },
-    "allowEmbedding": {
-      "label": "Autoriser l'affichage de mes images sur d'autres sites",
-      "help": "Désactivé : un autre site ne peut pas afficher tes images depuis ton serveur. Les aperçus de liens (réseaux sociaux, messageries) marchent toujours."
+      "label": "Bloquer le clic droit et le glisser",
+      "help": "Sur ton site, on ne peut plus enregistrer une image par clic droit, par glisser-déposer ou par appui long sur téléphone. La visionneuse et le clavier marchent comme avant.",
+      "not": "n'empêche ni la capture d'écran ni l'outil « inspecter » du navigateur."
     },
     "rightsNotice": {
-      "label": "Mention des droits en pied de page",
-      "help": "Ajoute « © ton nom — Tous droits réservés. Fouille de textes et de données interdite. » en bas de chaque page du site."
+      "label": "Afficher une mention de droits en pied de page",
+      "help": "Une ligne sous chaque page, en français et en anglais.",
+      "exampleFr": "FR : © {name} — Tous droits réservés. Fouille de textes et de données interdite.",
+      "exampleEn": "EN : © {name} — All rights reserved. Text and data mining prohibited."
     }
   },
   "rateNone": "Aucune limite",
   "ratePerMinute": "{count} images par minute",
   "widthPx": "{px} px",
-  "saved": "Enregistré · protection appliquée à tout le site"
+  "saved": "Enregistré · protection appliquée à tout le site",
+  "compareTitle": "Comparer les niveaux",
+  "compareSetting": "Réglage",
+  "compareRows": {
+    "blockAiBots": "Bloquer les robots de collecte",
+    "noImageSearch": "Hors des moteurs d'images",
+    "tdmReservation": "Refus de fouille de textes et de données",
+    "visitorPass": "Images réservées aux visiteurs du site",
+    "allowEmbedding": "Bloquer l'affichage sur d'autres sites",
+    "rateLimit": "Images par minute",
+    "maxWidth": "Taille maximale",
+    "noRightClick": "Clic droit et glisser bloqués",
+    "rightsNotice": "Mention de droits en pied de page"
+  },
+  "yes": "Oui",
+  "no": "Non",
+  "compareFoot": "Protections comptées : {open} · {standard} · {reinforced}. La taille compte seulement quand elle est réduite sous {width} px ; la limite par minute compte dès qu'elle est fixée.",
+  "botsTitle": "Robots de collecte bloqués",
+  "botsIntro": "Ces {count} robots reçoivent un refus sur tout le site (hors administration). La liste est tenue à jour avec le site : tu n'as rien à ajouter.",
+  "openTitle": "Retirer toute protection ?",
+  "openBody": "Avec le niveau « Ouvert », les robots de collecte, les moteurs d'images et n'importe qui peuvent prendre tes images en grande taille. Tu pourras revenir à « Renforcé » à tout moment.",
+  "openConfirm": "Enregistrer le niveau Ouvert",
+  "openWarn": "Aucune protection : tes images sont accessibles à tous, robots compris."
 }

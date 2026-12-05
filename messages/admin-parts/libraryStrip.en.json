@@ -1,0 +1,7 @@
+{
+  "library": "Media library",
+  "filterByTags": "Filter by labels",
+  "searchLibrary": "Search the media library",
+  "libraryEmpty": "Your media library is empty: upload files above.",
+  "libraryItems": "Media library items"
+}

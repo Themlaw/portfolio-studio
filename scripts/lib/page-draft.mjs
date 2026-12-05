@@ -45,6 +45,8 @@ export async function publishBlocks(page, base, pageId, mutate, done, timeout = 
     db.close();
   }
   await page.goto(`${base}/admin/pages/${pageId}/editer`, { waitUntil: "domcontentloaded" });
+  // Le clic avant l'hydratation serait perdu (serveur de dev lent) : on attend que le réseau se calme.
+  await page.waitForLoadState("networkidle", { timeout }).catch(() => {});
   const publish = page.getByRole("button", { name: "Publier", exact: true });
   await publish.waitFor({ timeout });
   await publish.click();

@@ -1,6 +1,6 @@
 {
   "account": {
-    "title": "Account security",
+    "title": "Account",
     "intro": "Your password and the devices signed in to the administration. If in doubt (lost computer, sign-in you do not recognise), change your password: all other devices are signed out.",
     "interfaceLang": "Interface language",
     "interfaceLangHelp": "The language of the menus, buttons and messages in the administration and the editor. It does not change the content of the site: you keep writing in French and English as before.",
@@ -34,7 +34,13 @@
     "revokeBody": "The other devices will have to sign in again. This session stays open. If you do not recognise a sign-in, change your password too.",
     "revokeFailed": "The other sessions could not be signed out. Try again.",
     "revoked": "{count, plural, one {# other session signed out.} other {# other sessions signed out.}}",
-    "revokedNone": "No other session to sign out."
+    "revokedNone": "No other session to sign out.",
+    "interfaceLangTitle": "Language of menus and messages",
+    "appliesNow": "Applies right away, no “Save” button.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "dangerTitle": "Danger zone",
+    "revokeHelp": "All other devices will have to sign in again. This session stays open."
   },
   "actions": {
     "previewNotFound": "Preview not found",
@@ -119,7 +125,11 @@
     "reused": "This animation already existed",
     "created": "Animation created",
     "images": "images",
-    "appearsInMedia": "it appears in the media library"
+    "appearsInMedia": "it appears in the media library",
+    "filesChosen": "{count, plural, one {# file chosen} other {# files chosen}} · {names}",
+    "noFileChosen": "No file chosen",
+    "chooseFiles": "Choose files",
+    "seeInMedia": "See in media"
   },
   "backups": {
     "title": "Backups",
@@ -144,7 +154,6 @@
     "nextNone": "No changes waiting",
     "nextSoon": "Very soon",
     "nextAt": "{date} ({when})",
-    "advice": "Keep a copy on your computer from time to time: backups are stored in the same place as your site. They protect you from a slip-up, not from losing the disk. Download the latest one now and then.",
     "alert": "Warning: {message} It was due on {date}. Make a backup by hand (button below) and tell the person who looks after the site: the site log contains a “[backup] ALERTE” line with the details.",
     "state": "Status",
     "kept": "Backups kept",
@@ -162,7 +171,7 @@
     "backupNow": "Back up now",
     "writing": "Writing the archive: {done, plural, one {# file} other {# files}} of {total}",
     "preparing": "Preparing the copy…",
-    "lastRun": "Last backup made here: {name} ({size})",
+    "lastRun": "Last backup made here: <mono>{name}</mono> ({size})",
     "listTitle": "Backups",
     "empty": "No backups yet.",
     "missing": "Warning: {count, plural, one {# file used by your site is not in the latest backup and cannot be recreated} other {# files used by your site are not in the latest backup and cannot be recreated}} (for example <mono>{samples}</mono>). Upload these images again (or remove them from the site); otherwise they will be broken after a restore.",
@@ -188,7 +197,34 @@
     "keepHelp": "The latest backups (“recent”). On top of these comes the last one of each of the past {days} days (“daily”, a server setting, BACKUP_KEEP_DAYS). The rest is deleted at the next backup. Always kept as well: the most recent one older than 48 hours and the last 3 made with “Back up now” (counted separately).",
     "quietLabel": "Minutes without changes before backing up",
     "maxLabel": "Maximum hours before backing up your changes, even if you are still working",
-    "backToDefault": "Back to the default value"
+    "backToDefault": "Back to the default value",
+    "adviceTitle": "Keep a copy on your computer from time to time.",
+    "advice": "Backups are stored in the same place as your site. They protect you from a slip, not from losing the disk. Download the latest one every now and then.",
+    "nextRunning": "Backup in progress",
+    "spaceUsed": "Space used",
+    "writingLabel": "Writing the archive",
+    "emptyHelp": "The first copy is made on its own after your first changes, or right away if you ask for it.",
+    "actions": "Actions",
+    "moreFor": "More actions for the backup of {date}",
+    "menuTitle": "Backup of {date}",
+    "howToRestoreMenu": "How to restore…",
+    "copyName": "Copy the file name",
+    "nameCopied": "File name copied",
+    "nameCopyFailed": "The name could not be copied. Select it by hand.",
+    "howToTitle": "How to restore this backup",
+    "howToIntro": "To go back to this copy, it has to be extracted on the server. The site doesn't do it on its own, because everything that changed since <b>{date}</b> would be replaced.",
+    "howToStep1": "Download this copy.",
+    "howToStep2": "Give it to the person who looks after the site, with the file name below.",
+    "howToStep3": "They stop the site, run the restore command, then restart the site. The old database is kept aside, and images rebuild on their own.",
+    "howToCommand": "For them, the command to run on the server (Docker):",
+    "howToFoot": "The old database is kept in a restore-previous-… folder inside the data folder: delete it once the restoration is checked. Details: docs/SAUVEGARDES.md.",
+    "copy": "Copy",
+    "downloadThis": "Download this copy",
+    "settingsAria": "Backup settings",
+    "autoBackupsToggle": "Automatic backups",
+    "unitBackups": "backups",
+    "unitMin": "min",
+    "unitH": "h"
   },
   "blockEditors": {
     "backgroundImageOptional": "Background image (optional)",
@@ -1185,7 +1221,13 @@
     "error": "Error",
     "none": "None",
     "all": "All",
-    "deleted": "Deleted · “{name}”"
+    "deleted": "Deleted · “{name}”",
+    "leaveTitle": "Leave without saving?",
+    "leaveBody": "Your changes will be lost.",
+    "leaveBodyOf": "Your changes to “{object}” will be lost.",
+    "leaveStay": "Stay on this page",
+    "leaveDiscard": "Leave without saving",
+    "leaveSave": "Save and leave"
   },
   "cursorSettings": {
     "kind": {
@@ -1205,22 +1247,80 @@
   },
   "dashboard": {
     "title": "Dashboard",
-    "intro": "Your site at a glance: how it looks online and what it contains.",
+    "intro": "What's waiting for you, and what your visitors see.",
+    "welcome": "Welcome, {name}",
+    "welcomeNoName": "Welcome",
+    "welcomeIntro": "Your site is ready, it only needs you. Follow the getting-started steps: five steps, in order.",
     "editHome": "Edit the home page",
     "viewSite": "View site",
-    "liveTheme": "Live theme",
-    "noActiveTheme": "No valid active theme: the site is using the default look.",
-    "changeLook": "Change the look",
-    "messagesCard": "Messages",
+    "todoTitle": "To do",
+    "todoCount": "{count, plural, one {# item} other {# items}}",
+    "todoNone": "Nothing to do right now: everything is up to date.",
+    "todoUpToDate": "Up to date",
     "newMessages": "{count, plural, =0 {No new messages} one {# new message} other {# new messages}}",
-    "readMessages": "Read messages",
-    "openMessages": "Open messages",
-    "statPages": "Pages",
-    "statProjects": "Projects",
-    "statMedia": "Media",
+    "todoMessagesMeta": "Most recent: {name}, {when}.",
+    "todoMessagesCta": "Read",
+    "todoAlt": "{count, plural, one {# image without a description} other {# images without a description}}",
+    "todoAltMeta": "They help people with low vision and search engines.",
+    "todoAltCta": "Describe",
+    "todoDraftOne": "1 draft page: “{title}”",
+    "todoDraftMany": "{count} draft pages",
+    "todoDraftOneMeta": "Nobody sees it until it is published.",
+    "todoDraftManyMeta": "Nobody sees them until they are published.",
+    "todoDraftCta": "Open",
+    "todoAbout": "Fill in “About” and contact",
+    "todoAboutMeta": "Your introduction and your address, so people can write to you.",
+    "todoAboutCta": "Fill in",
+    "mediaTitle": "Latest media",
+    "mediaLink": "Media library · {count}",
+    "mediaOpen": "Open {name}",
+    "mediaDescribed": "Described",
+    "mediaNoAlt": "No description",
+    "mediaEmptyTitle": "Your media library is empty",
+    "mediaEmptyText": "The images and videos you upload arrive here, ready to be placed on your pages.",
+    "mediaEmptyCta": "Upload images",
+    "liveTitle": "Live site",
+    "livePublished": "Published",
+    "liveNotPublished": "Not published yet",
+    "liveDefault": "Default look",
+    "liveNoTheme": "No active theme",
+    "noActiveTheme": "No valid active theme: the site is using the default look.",
+    "liveModel": "Built-in model",
+    "liveMine": "My theme · version {version}",
+    "liveOwn": "Custom theme",
+    "liveVisibleSoon": "Visible as soon as you publish your first page.",
+    "liveShot": "Preview of the live site",
+    "liveSwatches": "Colors of the {name} theme",
+    "backupLast": "Last backup: {when}",
+    "backupNone": "No backup yet",
+    "backupToday": "today, {time}",
+    "backupYesterday": "yesterday, {time}",
+    "backupOn": "{date}, {time}",
+    "changeLook": "Change the look",
+    "factPages": "{count, plural, one {page} other {pages}}",
+    "factProjects": "{count, plural, one {project} other {projects}}",
+    "factMedia": "{count, plural, one {media file} other {media files}}",
+    "factLinks": "{count, plural, one {active link} other {active links}}",
     "linkPages": "Organize pages",
     "linkProjects": "View projects",
-    "linkMedia": "Open the media library"
+    "linkMedia": "Open the media library",
+    "linkLinks": "Open shared links",
+    "factAria": "{action}: {count} {label}",
+    "messagesCard": "Messages",
+    "messagesAll": "See all",
+    "messagesAllAria": "See all: open messages",
+    "messagesNone": "No messages yet. They arrive here when a visitor writes to you from your site's contact form.",
+    "unread": "Unread",
+    "yesterday": "yesterday",
+    "whenToday": "today at {time}",
+    "whenYesterday": "yesterday at {time}",
+    "whenOn": "on {date} at {time}",
+    "errTodo": "The to-do items could not be loaded.",
+    "errMedia": "The latest media could not be loaded.",
+    "errLive": "The live site could not be loaded.",
+    "errMessages": "The messages could not be loaded.",
+    "errRest": "The rest of the dashboard is working.",
+    "retry": "Try again"
   },
   "diagnostic": {
     "title": "Diagnostics",
@@ -1438,7 +1538,8 @@
     "auto": "Auto: theme colour",
     "free": "Custom colour {value}",
     "default": "Default",
-    "tints": "Soft tints"
+    "tints": "Soft tints",
+    "deep": "Block background"
   },
   "editMenusColor": {
     "custom": "Custom colour",
@@ -2128,6 +2229,32 @@
     "withNumber": "{label} {n}",
     "withLang": "{fields} ({lang})"
   },
+  "errors": {
+    "notFoundCode": "404",
+    "notFoundTitle": "This page doesn't exist",
+    "notFoundText": "The address doesn't match any page of the admin. It may have moved, or the link may be old.",
+    "notFoundDashboard": "Back to the dashboard",
+    "notFoundPages": "See the pages",
+    "errorTitle": "Something went wrong",
+    "errorStatus": "Error 500",
+    "errorText": "The page couldn't be displayed. What you had already saved is untouched.",
+    "errorHelp": "Try again. If the error comes back, send this code to the person who looks after your site: it helps them find the cause.",
+    "incidentCode": "Incident code",
+    "incidentNone": "Unavailable",
+    "copy": "Copy",
+    "copied": "Copied",
+    "codeCopied": "Incident code copied",
+    "dashboard": "Dashboard",
+    "retry": "Try again",
+    "loadingTitle": "Loading the page",
+    "loading": "Loading…",
+    "loadingLong": "Loading… this is taking a while, almost there.",
+    "offlineTitle": "You're offline.",
+    "offlineText": "Your changes stay in this page: don't close it. As soon as the connection is back, you'll be able to save.",
+    "onlineTitle": "You're back online.",
+    "onlineText": "You can save.",
+    "onlineToast": "Connection restored"
+  },
   "favicon": {
     "mode_auto_title": "Automatic",
     "mode_auto_help": "Your logo if you have one, otherwise a monogram: your initials, in your heading font and your theme's colours. It changes along with your theme.",
@@ -2260,7 +2387,9 @@
     "publish_cta": "Publish a page",
     "about_title": "Fill in “About” and contact",
     "about_text": "Your name, your introduction and your email address, so people can get in touch.",
-    "about_cta": "Fill in my details"
+    "about_cta": "Fill in my details",
+    "done": "Done",
+    "progressLabel": "Getting started"
   },
   "fonts": {
     "megabytes": "{value} MB",
@@ -2273,8 +2402,14 @@
     "delete": "Delete",
     "deleteTitle": "Delete the font “{name}”?",
     "connectionLost": "Connection lost: try again.",
-    "deleted": "“{name}” deleted",
-    "deleteBody": "Its files are erased from the site. You will be able to choose it again in the editor (it will be downloaded again)."
+    "pageTitle": "Fonts",
+    "pageIntro": "The fonts your site downloads when you pick one in the theme or page editor: where each one is used, what it weighs, and which ones you can remove.",
+    "deleteBody": "It will go to the trash, and can be restored for 30 days. The site keeps showing it until it is permanently deleted; it is no longer offered in the editor.",
+    "toTrash": "Move to the trash",
+    "emptyTitle": "No downloaded fonts",
+    "chooseInEditor": "Pick a font in the theme editor",
+    "trashed": "{count, plural, one {# font in the trash} other {# fonts in the trash}}",
+    "restored": "Restored · “{name}”"
   },
   "forbidden": {
     "title": "Access denied",
@@ -2295,8 +2430,6 @@
     "sendFailed": "Upload failed.",
     "alreadyInLibrary": "Already in the library · “{name}”",
     "added": "Frame added · “{name}”",
-    "deletedWithImages": "Deleted · “{name}” ({count, plural, one {# image goes back} other {# images go back}} to “None”)",
-    "deleted": "Deleted · “{name}”",
     "importTitle": "Import frames",
     "dropHere": "Drop your frames here, or choose them",
     "dropHelp": "PNG or WebP on a transparent background, or SVG. The edge is detected automatically.",
@@ -2304,13 +2437,21 @@
     "phaseFailed": "Failed",
     "phaseUploading": "Uploading…",
     "remove": "Remove",
-    "library": "My library",
     "themeFrame": "Theme frame",
     "themeFrameHelp": "The frame drawn in the Photoshop kit of your live theme. It changes by importing a new kit; you can pick it for each image like the others.",
     "empty": "No frame imported yet. Import your first frame above.",
     "deleteTitle": "Delete the frame “{name}”?",
-    "deleteUses": "{count, plural, one {This frame is used by # image. It goes back} other {This frame is used by # images. They go back}} to “None”: nothing else changes.",
-    "deleteUnused": "This frame is not used anywhere."
+    "mine": "My frames",
+    "choose": "Choose files",
+    "or": "or",
+    "dropOver": "{count, plural, one {Drop to upload # file} other {Drop to upload # files}}",
+    "emptyTitle": "No frame imported yet",
+    "themeBadge": "My theme",
+    "openKit": "Open the Photoshop kit",
+    "toTrash": "Move to the trash",
+    "deleteUses": "{count, plural, one {This frame is used by # image. It keeps it} other {This frame is used by # images. They keep it}} until you delete it permanently from the trash; it is no longer offered for other images. You can restore it for 30 days.",
+    "deleteUnused": "It will go to the trash, and can be restored for 30 days.",
+    "restored": "Restored · “{name}”"
   },
   "guide": {
     "custom": "custom",
@@ -2389,7 +2530,6 @@
   "journal": {
     "title": "Journal",
     "intro": "Everything that was changed on the site: when, from which page, with what result. Errors seen in your browser are in here too. Entries are kept for 30 days (20,000 lines at most). No password, email address or image content is ever written to it.",
-    "backToSettings": "Back to settings",
     "fPage": "Page",
     "optAllF": "All",
     "optNoPage": "Not on a page (settings, themes, media library…)",
@@ -2438,7 +2578,24 @@
     "result_ok": "Succeeded",
     "result_refus": "Refused",
     "result_conflit": "Conflict",
-    "result_erreur": "Error"
+    "result_erreur": "Error",
+    "details": "Details",
+    "colWhen": "Date and time",
+    "colEntry": "Entry",
+    "filtersLabel": "Journal filters",
+    "detailsOf": "Details: {label}",
+    "chipPage": "Page: {v}",
+    "chipType": "Type: {v}",
+    "chipResult": "Result: {v}",
+    "chipFrom": "From: {v}",
+    "chipTo": "To: {v}",
+    "optNoPageShort": "No page",
+    "removeFilter": "Remove filter: {label}",
+    "emptyTitle": "Nothing has been changed yet",
+    "emptyText": "As soon as you publish a page, change a setting or upload an image, a line appears here, with the time and the result.",
+    "noResultTitle": "No entry matches these filters.",
+    "noResultText": "Try another period, or remove a filter.",
+    "range": "{from}–{to} of {total} · Page {p} of {pages}"
   },
   "kit": {
     "emptyFile": "“{name}” is empty: choose the right file.",
@@ -2558,7 +2715,12 @@
     "previous": "Previous uploads",
     "applied": "(applied)",
     "pairTip": "{label}: {ratio}:1",
-    "allThemes": "← All themes"
+    "allThemes": "← All themes",
+    "badgeApply": "To apply",
+    "badgeUnchanged": "Unchanged",
+    "badgeWarn": "Check",
+    "badgeError": "To fix",
+    "exportTitle": "Download the kit"
   },
   "kitTutorial": {
     "zoomImage": "Enlarge the image: {alt}",
@@ -2575,13 +2737,20 @@
     "next": "Next →",
     "finish": "Finish"
   },
+  "libraryStrip": {
+    "library": "Media library",
+    "filterByTags": "Filter by labels",
+    "searchLibrary": "Search the media library",
+    "libraryEmpty": "Your media library is empty: upload files above.",
+    "libraryItems": "Media library items"
+  },
   "links": {
-    "title": "Links",
-    "intro": "Create direct links to a file in the media library (PDF, image or video).",
+    "title": "Shared links",
+    "intro": "Create direct links to a file in your media library (PDF, image or video).",
     "create": "New link",
     "createTitle": "New link",
     "editTitle": "Edit link",
-    "empty": "No links yet.",
+    "empty": "No links yet",
     "slug": "Short name (slug)",
     "titleFr": "Title (French)",
     "titleEn": "Title (English)",
@@ -2616,7 +2785,30 @@
     "typeFile": "File",
     "replaceFile": "Replace file",
     "changeFile": "Change",
-    "fileReplaced": "File replaced"
+    "fileReplaced": "File replaced",
+    "emptyText": "A shared link gives access to a file from your media library, for example your press kit.",
+    "slugHelp": "Lowercase letters, digits and hyphens.",
+    "optional": "optional",
+    "enabledHelp": "An inactive link answers “not found”.",
+    "mediaMissing": "File not found in the media library",
+    "moreActions": "More actions for {slug}",
+    "actionsTitle": "Actions for {slug}",
+    "switchLabel": "Link {slug}: {state}",
+    "openMenu": "Open public page",
+    "editMenu": "Edit…",
+    "replaceMenu": "Replace file…",
+    "deleteMenu": "Delete…",
+    "close": "Close",
+    "sending": "Uploading…",
+    "slugWarnTitle": "Change the short name of “{slug}”?",
+    "slugWarnBody": "The old address will stop working. People who received it will see a page not found.",
+    "slugWarnConfirm": "Change the short name",
+    "replaceIntro": "The link “{slug}” keeps the same address; it will point to the new file.",
+    "dropOrPick": "Drop a file, or choose one",
+    "chooseFile": "Choose a file",
+    "chooseInLibrary": "Choose from the media library",
+    "firstPage": "First page preview",
+    "listLabel": "Shared links"
   },
   "login": {
     "title": "Sign in",
@@ -2644,7 +2836,15 @@
     "password": "Password",
     "signingIn": "Signing in…",
     "signIn": "Sign in",
-    "noMethod": "No sign-in method is set up."
+    "noMethod": "No sign-in method is set up.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "sessionExpired": "Your session has expired.",
+    "sessionExpiredBack": "Sign in again: you'll go back to “{page}”.",
+    "sessionExpiredPlain": "Sign in again to continue.",
+    "sessionExpiredAnyPage": "Sign in again: you'll go back to the page you asked for.",
+    "tagline": "Portfolio administration",
+    "skip": "Skip to content"
   },
   "media": {
     "title": "Media library",
@@ -2756,10 +2956,10 @@
     "tagsToRemove": "Tags to remove",
     "addToMedia": "{count, plural, one {Add to # media item} other {Add to # media items}}",
     "removeFromMedia": "{count, plural, one {Remove from # media item} other {Remove from # media items}}",
-    "noTags": "No tags yet: add some when uploading or in a media item's details.",
+    "noTags": "Add some when uploading or in a media item's details: they help you sort and find your images.",
     "deleteUnused": "Delete unused tags ({count})",
     "unusedHelp": "They are not on any media item and do not count towards the limit of 500.",
-    "tagsCaption": "Library tags",
+    "tagsCaption": "Media library tags",
     "tagCol": "Tag",
     "mediaCol": "Media",
     "actionsCol": "Actions",
@@ -2788,7 +2988,7 @@
     "tabTrash": "Trash",
     "select": "Select",
     "selectAll": "Select all ({count})",
-    "noneMatch": "No media item matches.",
+    "noneMatch": "No media matches.",
     "gridLabel": "Media in the media library",
     "trashIntro": "A deleted media item stays here for {days} days and can be restored in one click, then it is permanently erased with its files. Uploading the same file again also brings it back.",
     "trashEmpty": "The trash is empty.",
@@ -2798,24 +2998,83 @@
     "chooseIt": "Choose it",
     "pickerHelp": "Click an image to choose it. The small magnifier enlarges it without choosing it.",
     "kindFile": "Files",
-    "kindAudio": "Audio"
+    "kindAudio": "Audio",
+    "noTagsTitle": "No tags yet",
+    "tagsCount": "{count, plural, one {# tag} other {# tags}}",
+    "unusedMark": "unused",
+    "tagMore": "More actions for {tag}",
+    "tagActions": "Actions for {tag}",
+    "mergeMenu": "Merge into…",
+    "deleteTagMenu": "Delete tag…",
+    "addTagPlaceholder": "Add a tag…",
+    "searchTagPlaceholder": "Search…",
+    "searchTag": "Search for a tag",
+    "noTagMatch": "No tag matches.",
+    "filterAllHelp": "All chosen tags must be on the media item.",
+    "clearAll": "Clear all",
+    "closeFilter": "Close",
+    "filterPlaceholder": "Filter by tags…",
+    "tagsEnterHelp": "Press Enter to confirm a tag.",
+    "tagsPresentHelp": "Tags already on the selection are suggested.",
+    "removeFilter": "Remove the “{tag}” filter",
+    "clearSearch": "Clear search",
+    "noneMatchHelp": "Check the spelling, or search in all types.",
+    "clearFilters": "Clear filters",
+    "trashLink": "Trash · {count}",
+    "sendFiles": "Upload files",
+    "createAnimation": "Create an animation",
+    "emptyTitle": "Your media library is empty",
+    "emptyText": "Upload images or videos: you will be able to describe them, sort them with tags and place them in your projects.",
+    "emptyHint": "JPG, PNG, WebP, GIF, MP4, PDF · drop them anywhere on this page",
+    "dropOverlay": "{count, plural, one {Drop to upload # file} other {Drop to upload # files}}",
+    "dropOverlayHelp": "They will go to your media library.",
+    "quotaTitle": "Your media library is almost full",
+    "quotaBody": "You have used {percent}% of your space ({used} of {quota}). Delete unused media to be able to upload new ones.",
+    "kindFileSingular": "File",
+    "convertingOf": "Converting {name}",
+    "langOf": "Field language",
+    "toTranslate": "to translate",
+    "altObject": "this media item's description",
+    "processFailed": "Processing failed.",
+    "processFailedHelp": "The file may be damaged or too large to convert.",
+    "dangerZone": "Danger zone",
+    "cancelUpload": "Cancel upload"
   },
   "messages": {
     "title": "Messages",
     "intro": "What visitors write to you from a contact form.",
     "noEmail": "Messages arrive here. Remember to check in.",
-    "newCount": "{count, plural, one {# new message} other {# new messages}}",
-    "full": "Inbox full ({total} messages): new submissions are rejected. Delete some messages to receive new ones.",
     "summary": "{total, plural, one {{total} message} other {{total} messages}} (kept for a year, {cap} at most).",
-    "empty": "No messages yet. Add a “Contact form” to a page from the editor.",
     "badgeNew": "New",
-    "onPage": " · page “{page}”",
+    "onPage": "page “{page}”",
     "replyTo": "Reply to {email}",
     "deletedOne": "Message deleted",
     "deleteAll": "Delete all",
     "deleteAllTitle": "Delete all {count} messages?",
     "deletedMany": "{count, plural, one {# message deleted} other {# messages deleted}}",
-    "irreversible": "This cannot be undone."
+    "irreversible": "This cannot be undone.",
+    "noEmailText": "No email sending is set up: nothing alerts you outside this page.",
+    "received": "Received",
+    "listAria": "Received messages",
+    "menuLabel": "Message actions",
+    "markAllRead": "Mark all as read",
+    "deleteAllMore": "Delete all…",
+    "markedAll": "All messages are marked as read",
+    "nothingToMark": "All messages are already read.",
+    "chooseTitle": "Choose a message",
+    "chooseText": "It opens here and is marked as read.",
+    "unread": "Unread",
+    "emptyTitle": "No messages yet",
+    "emptyText": "Add a “Contact form” to a page from the editor: what your visitors write to you will arrive here.",
+    "openEditor": "Open the editor",
+    "fullTitle": "Inbox full ({total} messages): new submissions are rejected.",
+    "fullText": "Delete some messages to receive new ones.",
+    "noReply": "This message has no email address: you can't reply to it from here.",
+    "deleteFailed": "Deletion failed.",
+    "deleteFailedText": "Try again in a moment.",
+    "restoreFailed": "The message couldn't be restored.",
+    "yesterday": "yesterday",
+    "emptyField": "(empty)"
   },
   "pageEditor": {
     "conflict": "{message} Your fields stay displayed here: copy what you want to keep before reloading.",
@@ -2855,7 +3114,17 @@
     "savedRedirect": "Saved · the old address redirects to the new one",
     "savedBroken": "Saved · old links to this page will stop working",
     "savedLive": "Information saved · page is live",
-    "savedNotLive": "Information saved · page not live yet"
+    "savedNotLive": "Information saved · page not live yet",
+    "langFr": "French",
+    "langEn": "English",
+    "langOf": "Language of the \"{label}\" field",
+    "langMissing": "needs translating",
+    "sharePreview": "Shared link preview",
+    "sharePreviewHelp": "This is how your link will look.",
+    "onlineSwitch": "Live",
+    "menuSwitch": "In the menu",
+    "slugHelpFr": "/fr/{slug}: lowercase letters, digits and hyphens.",
+    "keepOldSwitch": "Keep the old address"
   },
   "pagesMgr": {
     "title": "Pages",
@@ -2866,7 +3135,7 @@
     "editMeta": "Edit a page",
     "editorMeta": "Page editor",
     "homeIntro": "The home page of your site.",
-    "allPagesBack": "← All pages",
+    "allPagesBack": "All pages",
     "visualEditor": "Visual editor",
     "previewPage": "Preview the page",
     "draftCorrupt": "This page's draft can no longer be read (a block has changed). Open the visual editor to start again from the live version before saving here.",
@@ -2946,7 +3215,32 @@
     "pagesOrderDirty": "New order not saved",
     "pagesOrderSaved": "Order saved",
     "savePagesOrder": "Save page order",
-    "pagesOrderToast": "Page order saved"
+    "pagesOrderToast": "Page order saved",
+    "trashLink": "Trash",
+    "viewSite": "View site",
+    "pagesCount": "{count, plural, one {# page} other {# pages}}",
+    "allHelp": "Move a page up or down from its \"…\" menu: this is the order of the page picker in the visual editor. The site menu order doesn't change.",
+    "menuPosition": "Position {n}",
+    "menuAbsent": "Not in the menu",
+    "moreFor": "More actions for {title}",
+    "menuFor": "Actions for {title}",
+    "previewNewTab": "Preview (new tab)",
+    "editContent": "Edit content",
+    "renameIntro": "Only the titles change: the addresses and the menu stay as they are.",
+    "optional": "optional",
+    "menuSite": "Site menu",
+    "moveUpFirst": "Move up (already first)",
+    "moveDownLast": "Move down (already last)",
+    "deleteMenu": "Delete…",
+    "creating": "Creating…",
+    "createFailed": "The page wasn't created.",
+    "createFixFields": "Fix the highlighted fields, then try again.",
+    "deleteFailed": "Deletion failed.",
+    "specialHint": "Special page",
+    "menuPanelHelp": "Drag pages by their handle, or use the keyboard: Space to pick up, arrows to move, Space to drop.",
+    "openEditor": "Open the editor",
+    "draftPendingTitle": "This page has unpublished changes in the visual editor.",
+    "draftPendingText": "\"Save\" here only changes the information: your content changes stay pending until you \"Publish\"."
   },
   "palette": {
     "modeAuto": "auto",
@@ -2973,7 +3267,18 @@
     "sampleScrim": "Caption on the background of enlarged images",
     "intro": "Six base colours and their shades. An “auto” shade follows its base colour; change it to pick it yourself. Each text must stay legible on each background (the exact ratio is in the tooltip). A red indicator warns you that a text will be hard to read, without stopping you from saving.",
     "groupScrim": "Enlarged images",
-    "scrimText": "Text on the background of enlarged images"
+    "scrimText": "Text on the background of enlarged images",
+    "nuanceName": {
+      "bgDeep": "Block background",
+      "line": "Fine lines",
+      "inkSoft": "Secondary text (introductions, captions)",
+      "eyebrow": "Small label texts",
+      "shadow": "Shadows",
+      "primaryHover": "On hover",
+      "onPrimary": "Text on buttons",
+      "scrim": "Background of enlarged images",
+      "onScrim": "Text and buttons of enlarged images"
+    }
   },
   "paperSettings": {
     "title": "Drawn paper",
@@ -3009,7 +3314,7 @@
     "projectSaved": "Project saved",
     "editEmpty": "Edit {label} (empty)",
     "edit": "Edit {label}",
-    "dropHere": "Drop an image here, or drag one in from the Library",
+    "dropHere": "Drop an image here, or drag one in from the media library",
     "pickFromLibrary": "Choose from the media library",
     "loop": "loop",
     "converting": "Converting… {progress}%",
@@ -3053,7 +3358,7 @@
     "placedAt": "Media placed at position {position}",
     "mediaFallback": "media item",
     "itemFallback": "the item",
-    "dragStartLibrary": "{item} picked up from the Library.",
+    "dragStartLibrary": "{item} picked up from the media library.",
     "dragStart": "{item} picked up, position {position} of {total}.",
     "dragOver": "{item} over position {position}.",
     "dragOutside": "{item} outside the strip.",
@@ -3063,7 +3368,7 @@
     "layout": "Layout",
     "slotCount": "{count, plural, one {# slot} other {# slots}}",
     "emptyCount": "{count, plural, one {# empty (hidden on the site)} other {# empty (hidden on the site)}}",
-    "seeInLibrary": "See in the Library",
+    "seeInLibrary": "See in the media library",
     "dragInstructions": "To move a slot: Space to pick it up, left and right arrows to choose its place, Space to drop it, Escape to cancel.",
     "searchImage": "Search the project's images",
     "searchPlaceholder": "Search for an image by name…",
@@ -3075,7 +3380,8 @@
     "pickerAdd": "Add an image from the media library",
     "pickerChoose": "Choose the image for this slot",
     "imageAdded": "Image added to the project",
-    "imagePlaced": "Image placed"
+    "imagePlaced": "Image placed",
+    "featuredSwitch": "Featured"
   },
   "projects": {
     "trashHeading": "Deleted projects",
@@ -3114,76 +3420,144 @@
     "deleteKeep": "It leaves the site, but its images and its {slots} slots stay in the trash for {days} days: you can restore it or undo right afterwards. Its images stay in the media library.",
     "editMeta": "Edit a project",
     "backToPages": "← Pages and projects",
-    "notShown": "This project does not appear on your site yet: a project is only visible if a page displays it.",
-    "pendingDrafts": "{count, plural, one {One slot has} other {# slots have}} draft changes in a page's visual editor: they only appear here after “Publish” on that page.",
+    "notShown": "This project doesn't appear on your site yet: a project is only visible if a page displays it.",
+    "pendingDrafts": "{count, plural, one {One slot has draft changes in a page's visual editor.} other {# slots have draft changes in a page's visual editor.}}",
     "textHeld": "The texts of this project (name, context, presentation, year) are being edited in the editor of the page “{page}”: publish that page or discard its changes before changing them here.",
-    "notShownLink": "Choose the page where it will appear"
+    "notShownLink": "Choose the page where it will appear",
+    "title": "Projects",
+    "intro": "A project gathers your images on a board. It is visible on the site only if a page displays it. You can also create one straight on a page canvas. Drag the cards to choose their order on the site.",
+    "untitled": "Untitled project",
+    "shownBy": "{count, plural, one {Shown by # block} other {Shown by # blocks}}",
+    "notShownYet": "Not shown on the site yet",
+    "trashLink": "Trash",
+    "position": "Position {n} on the site",
+    "moreFor": "More actions for {title}",
+    "menuFor": "Actions for {title}",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "deleteMenu": "Delete…",
+    "creating": "Creating…",
+    "deleteFailed": "Deletion failed.",
+    "createFailed": "The project wasn't created.",
+    "pendingDraftsHelp": "They only show up here after \"Publish\" on that page.",
+    "backToProjects": "Projects",
+    "viewOnSite": "View on site"
   },
   "protection": {
     "title": "Image protection",
-    "intro": "Choose how far to protect your images. Saving applies to the whole site straight away.",
-    "honest": "A screenshot is always possible. These settings stop mass collection and bots, and legally declare your refusal. To protect your style even if an image is copied, run your images through Glaze before uploading them.",
+    "intro": "So your images aren't used to train models or scraped in bulk. Settings apply as soon as you save.",
+    "honestTitle": "A screenshot is always possible.",
+    "honestBody": "These settings stop mass collection and bots, and legally declare your refusal. To protect your style even if an image is copied, run your images through Glaze before uploading them.",
     "levelLabel": "Protection level",
+    "count": "{n, plural, =0 {0 protections out of 9} one {# protection out of 9} other {# protections out of 9}}",
+    "recommended": "Recommended",
+    "compare": "Compare the levels",
+    "showBots": "See blocked bots",
     "level": {
       "open": {
         "name": "Open",
-        "help": "Nothing is blocked. Images are served at full size and can be shown on other sites."
+        "help": "No protection: your images are available to everyone, bots included, up to {width} px."
       },
       "standard": {
         "name": "Standard",
-        "help": "Collection bots blocked, images hidden from image search, refusal of data mining declared. No inconvenience for visitors."
+        "help": "Collection bots are blocked, your refusal is declared, other sites can't display your images and the rate is limited to {rate} per minute. Images stay large ({width} px)."
       },
       "reinforced": {
         "name": "Reinforced",
-        "help": "In addition: images only visible from your site, rate limit, 1600 px images, no right click, rights notice."
+        "help": "All protections: images reserved for site visitors, limited to {width} px, rate limited to {rate} per minute, no right click."
       },
       "custom": {
         "name": "Custom",
-        "help": "A mix of settings you chose, below."
+        "help": "Your own choices. This level is picked automatically as soon as you change a setting below."
       }
     },
+    "groups": {
+      "robots": {
+        "title": "Bots and search engines",
+        "help": "Say a clear no to those who respect the rule."
+      },
+      "access": {
+        "title": "Access to images",
+        "help": "Make mass collection pointless."
+      },
+      "site": {
+        "title": "On your site",
+        "help": "What your visitors see and can do."
+      }
+    },
+    "notDoes": "Doesn't: {text}",
+    "on": "On",
     "fields": {
       "blockAiBots": {
         "label": "Block collection bots",
-        "help": "Known bots that scrape sites to train models are refused, in robots.txt and by the server. A bot that hides and does not identify itself is not stopped."
+        "help": "Bots that scrape sites to train models ({count} known names) are refused, across the whole site.",
+        "not": "a bot that passes itself off as a browser isn't recognized."
       },
       "noImageSearch": {
-        "label": "Hide my images from image search",
-        "help": "Your images no longer appear in Google Images or other image searches. Your pages stay findable as usual."
+        "label": "Keep my images out of image search",
+        "help": "Google's image bot no longer has access to your images (robots.txt). Your pages stay findable as before.",
+        "not": "images already indexed can take a while to disappear, and not every other engine is covered."
       },
       "tdmReservation": {
-        "label": "Refuse text and data mining",
-        "help": "Puts your refusal in writing, in a machine-readable form (rights reservation, article 4 of the EU copyright directive). It does not prevent copying: it gives a legal basis to challenge it."
+        "label": "Declare my refusal of text and data mining",
+        "help": "Adds a machine-readable declaration reserving your rights, as European law allows.",
+        "not": "it's a legal refusal, not a technical lock."
       },
       "visitorPass": {
-        "label": "Images visible only from your site",
-        "help": "A copied image address, or a scraped list of addresses, only works if the person first went through a page of your site. A normal visitor sees no difference. A screenshot is still possible."
+        "label": "Reserve images for site visitors",
+        "help": "An image only opens for someone arriving through your site. A copied image address, or a scraped list of addresses, no longer works. Share previews and shared links keep working.",
+        "not": "someone who really visits your site can still take a screenshot."
+      },
+      "allowEmbedding": {
+        "label": "Block display of my images on other sites",
+        "help": "If another site puts the address of one of your images in its page, nothing is shown."
       },
       "rateLimit": {
-        "label": "Images per minute limit",
-        "help": "Beyond this many images per minute from one address, further requests are refused for a moment. A person never reaches it while browsing; a scraper is slowed down. \"No limit\" turns this off."
+        "label": "Limit images per minute",
+        "help": "Beyond that, the site answers “too many requests” for a moment. A normal visitor never gets near the limit. Choose “No limit” to turn it off."
       },
       "maxWidth": {
         "label": "Maximum size of public images",
-        "help": "Visitors never receive an image larger than this (longest side). Smaller: a copy is less useful, but slightly less sharp on very large screens. You keep everything in the admin."
+        "help": "Larger versions are no longer shown to the public; you keep them all in your library. Smaller means less detail to copy, but less sharp images on big screens."
       },
       "noRightClick": {
-        "label": "No right click on images",
-        "help": "The \"Save image\" menu, drag and drop and long press are disabled on the public site. This only discourages: a screenshot or the browser tools get around it."
-      },
-      "allowEmbedding": {
-        "label": "Allow my images to be shown on other sites",
-        "help": "Off: another site cannot display your images from your server. Link previews (social networks, messaging apps) still work."
+        "label": "Block right click and dragging",
+        "help": "On your site, an image can no longer be saved by right click, drag and drop or long press on a phone. The viewer and keyboard work as before.",
+        "not": "stops neither screenshots nor the browser's “inspect” tool."
       },
       "rightsNotice": {
-        "label": "Rights notice in the footer",
-        "help": "Adds \"© your name — All rights reserved. Text and data mining prohibited.\" at the bottom of every page."
+        "label": "Show a rights notice in the footer",
+        "help": "One line under every page, in French and in English.",
+        "exampleFr": "FR : © {name} — Tous droits réservés. Fouille de textes et de données interdite.",
+        "exampleEn": "EN : © {name} — All rights reserved. Text and data mining prohibited."
       }
     },
     "rateNone": "No limit",
     "ratePerMinute": "{count} images per minute",
     "widthPx": "{px} px",
-    "saved": "Saved · protection applied to the whole site"
+    "saved": "Saved · protection applied to the whole site",
+    "compareTitle": "Compare the levels",
+    "compareSetting": "Setting",
+    "compareRows": {
+      "blockAiBots": "Block collection bots",
+      "noImageSearch": "Out of image search",
+      "tdmReservation": "Refusal of text and data mining",
+      "visitorPass": "Images reserved for site visitors",
+      "allowEmbedding": "Block display on other sites",
+      "rateLimit": "Images per minute",
+      "maxWidth": "Maximum size",
+      "noRightClick": "Right click and dragging blocked",
+      "rightsNotice": "Rights notice in the footer"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "compareFoot": "Protections counted: {open} · {standard} · {reinforced}. Size only counts when reduced below {width} px; the per-minute limit counts as soon as it is set.",
+    "botsTitle": "Blocked collection bots",
+    "botsIntro": "These {count} bots are refused across the whole site (administration excluded). The list is kept up to date with the site: you have nothing to add.",
+    "openTitle": "Remove all protection?",
+    "openBody": "With the “Open” level, collection bots, image search engines and anyone can take your images at full size. You can go back to “Reinforced” at any time.",
+    "openConfirm": "Save the Open level",
+    "openWarn": "No protection: your images are available to everyone, bots included."
   },
   "seo": {
     "saved": "Saved · visible across the whole site",
@@ -3197,14 +3571,16 @@
     "previewTitle": "This is how your link will look",
     "noImage": "No image: a shared link will appear without a thumbnail.",
     "addDescription": "Add a description so it appears here.",
-    "iconTitle": "Tab icon"
+    "iconTitle": "Tab icon",
+    "sectionTitle": "Sharing and search",
+    "iconEdit": "Edit the icon",
+    "iconAuto": "“Automatic” mode: a monogram from your name, in your theme's colors. The setting now lives in Appearance, with the logo.",
+    "iconImage": "“Image” mode: {name}. The setting now lives in Appearance, with the logo.",
+    "iconKit": "“Kit” mode: the Icon layer of your kit. The setting now lives in Appearance, with the logo."
   },
   "settings": {
     "title": "Settings",
-    "intro": "Your site's identity: your name, what you do, the address people can write to you at, and your social links. Here, a change goes live as soon as you save; in the editor, the same fields are published with the page you publish.",
-    "journalAsk": "Need to know what was changed, when, and from which page?",
-    "journalOpen": "Open the journal",
-    "advanced": "Advanced",
+    "intro": "Your site's identity, its networks, how it is shared and how your images are protected. Here, a change goes live as soon as you save; in the editor, the same fields are published with the page you publish.",
     "draftPending": "Site changes are waiting in the editor.",
     "draftBody": " The menu, header, footer or styles have been changed there but are not live yet: they will go live when you publish any page. The fields below already show what is pending for the name, role, email, credit line and social links: saving them here puts them live right away. The other pending changes (menu, styles, logo) stay as they are.",
     "openEditor": "Open the editor",
@@ -3221,7 +3597,19 @@
     "socials": "Social links",
     "socialsHelp": "Shown in the footer and on the About page, in this order.",
     "headerSocials": "Social icons in the header",
-    "headerSocialsHelp": "Right before the language switch (FR / EN), icons only; on a phone, inside the menu."
+    "headerSocialsHelp": "Right before the language switch (FR / EN), icons only; on a phone, inside the menu.",
+    "sectionsLabel": "Settings sections",
+    "nav": {
+      "identite": "Identity",
+      "reseaux": "Networks",
+      "partage": "Sharing and search",
+      "protection": "Image protection",
+      "avance": "Advanced"
+    },
+    "identityHelp": "The name, job and address shown across the whole site.",
+    "headerSocialsToggle": "Show the icons in the header",
+    "advancedHelp": "Technical settings only. Nothing here changes what your visitors see.",
+    "viewSite": "View site"
   },
   "shell": {
     "administration": "administration",
@@ -3234,15 +3622,34 @@
     "navFrames": "Frames",
     "navPages": "Pages",
     "navMedia": "Media library",
-    "navLinks": "Links",
+    "navLinks": "Shared links",
     "navMessages": "Messages",
     "navSettings": "Settings",
     "navBackups": "Backups",
     "navJournal": "Journal",
-    "navAccount": "Account security",
+    "navAccount": "Account",
     "newMessages": "{count, plural, one {# new message} other {# new messages}}",
     "viewSite": "View site",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "tagline": "Portfolio administration",
+    "sectionsNav": "Administration sections",
+    "mainNav": "Main navigation",
+    "skip": "Skip to content",
+    "dashboardOf": "Dashboard, {site}",
+    "groupContent": "Content",
+    "groupAppearance": "Appearance",
+    "groupExchanges": "Exchanges",
+    "groupSite": "Site",
+    "navProjects": "Projects",
+    "navFonts": "Fonts",
+    "navTrash": "Trash",
+    "tabHome": "Home",
+    "tabProjects": "Projects",
+    "tabMedia": "Media",
+    "tabMessages": "Messages",
+    "tabMore": "More",
+    "moreTitle": "More",
+    "viewSiteNewTab": "View site (new tab)"
   },
   "socials": {
     "none": "No social links yet.",
@@ -3254,7 +3661,8 @@
     "moveDown": "Move {label} down",
     "remove": "Remove {label}",
     "cancel": "Cancel",
-    "add": "+ Social link"
+    "addLabel": "Network",
+    "count": "{n} of {max} at most"
   },
   "sortable": {
     "move": "Move {label}",
@@ -3266,7 +3674,9 @@
     "dropped": "{label} dropped at position {position} of {total}.",
     "putBack": "{label} put back.",
     "cancelled": "Move cancelled: {label} stays where it was.",
-    "instructions": "To move: press Space to pick up, the up and down arrows to choose the position, Space to drop, Escape to cancel."
+    "instructions": "To move: press Space to pick up, the up and down arrows to choose the position, Space to drop, Escape to cancel.",
+    "hintTitle": "Move with the keyboard",
+    "hint": "To move: <key>Space</key> to pick up, up and down arrows to choose the spot, <key>Space</key> to drop, <key>Esc</key> to cancel."
   },
   "themeEditor": {
     "previewLabel": "Preview, visible only to you:",
@@ -3351,7 +3761,8 @@
     "visitorsSeeVersion": "All your visitors will see this version right away, on every page.",
     "savedFirstVersion": "Your current settings are saved first (new version).",
     "visitorsSeeTheme": "<b>Your visitors will see this theme</b>{replacing, select, yes { instead of “{activeName}”} other {}}, on every page, right away.",
-    "savedFirst": "Your current settings are saved first."
+    "savedFirst": "Your current settings are saved first.",
+    "editTitle": "Edit a theme"
   },
   "themeImport": {
     "failedStatus": "The import failed (error {status}).",
@@ -3381,9 +3792,9 @@
       "wallpapersIntro": "Your drawn patterns, to repeat as a background: across a whole page, behind a large block, or on the cards. Import as many as you like (PNG or WebP on a transparent background)."
     },
     "versions": {
-      "metaTitle": "History of My theme",
-      "title": "History of {name}",
-      "intro": "Each kit, import, template change or editing session adds a version. Going back to a version creates a new, identical one: nothing is lost. The last {count} versions are kept, along with the ones you star and the ones that have been online.",
+      "metaTitle": "Version history",
+      "title": "Version history",
+      "intro": "{name}. Each kit, import, template change or editing session adds a version. Going back to a version creates a new, identical one: nothing is lost. The last {count} versions are kept, along with the ones you star and the ones that have been online.",
       "allThemes": "← All themes"
     },
     "frames": {
@@ -3758,8 +4169,6 @@
     "deletePreviewing": "You are previewing it right now: the preview stops too, and the site shows you the live theme again."
   },
   "trash": {
-    "viewLabel": "View",
-    "trash": "Trash",
     "purge": "Delete permanently",
     "purgeConfirm": "“{name}” will be permanently deleted: {lost} This cannot be undone.",
     "purged": "“{name}” permanently deleted",
@@ -3769,8 +4178,72 @@
     "withSlots": "{count, plural, one {with # slot} other {with # slots}}",
     "withoutSlot": "no slots",
     "empty": "Empty the trash",
-    "emptyConfirm": "{total, plural, one {# item will be permanently deleted} other {# items will be permanently deleted}}: {parts}.{keepsImages, plural, =0 {} other { The images of the projects stay in the media library.}} This cannot be undone.",
-    "emptied": "Trash emptied · {count, plural, one {# item deleted} other {# items deleted}}{kept, plural, =0 {} other { · # still in use, kept}}"
+    "emptyConfirm": "{total, plural, =0 {No item will be deleted} one {# item will be permanently deleted: {parts}} other {# items will be permanently deleted: {parts}}}.{keepsImages, plural, =0 {} other { The images of the projects stay in the media library.}}{keptFrames, plural, =0 {} one { One frame still used on images is kept: it stays in the trash.} other { # frames still used on images are kept: they stay in the trash.}} This cannot be undone.",
+    "emptied": "Trash emptied · {count, plural, one {# item deleted} other {# items deleted}}{kept, plural, =0 {} other { · # still in use, kept}}",
+    "pageTitle": "Trash",
+    "pageIntro": "What you delete lands here and stays for {days} days: restore it in one click. After that it is erased for good.",
+    "link": "Trash",
+    "linkCount": "Trash · {count}",
+    "restore": "Restore",
+    "restored": "Restored · “{name}”",
+    "lostWallpaper": "the file is erased; the places that used it lose their pattern.",
+    "lostFrameFree": "its files are erased.",
+    "lostFrameUsed": "{count, plural, one {# image still uses it: it goes back to “None”} other {# images still use it: they go back to “None”}} and its files are erased.",
+    "lostFont": "its files are erased from the site; you will be able to pick it again in the editor (it will be downloaded again).",
+    "usedBy": "{count, plural, one {Used by # image} other {Used by # images}}",
+    "partWallpapers": "{count, plural, one {# wallpaper} other {# wallpapers}}",
+    "partFrames": "{count, plural, one {# frame} other {# frames}}",
+    "partFonts": "{count, plural, one {# font} other {# fonts}}",
+    "purgeTitle": "Permanently delete “{name}”?",
+    "tabsLabel": "Item type",
+    "tabAll": "All",
+    "tab": {
+      "page": "Pages",
+      "project": "Projects",
+      "media": "Media",
+      "wallpaper": "Wallpapers",
+      "frame": "Frames",
+      "font": "Fonts"
+    },
+    "type": {
+      "page": "Page",
+      "project": "Project",
+      "media": "Media",
+      "wallpaper": "Wallpaper",
+      "frame": "Frame",
+      "font": "Font"
+    },
+    "listLabel": "Items in the trash",
+    "colItem": "Item",
+    "colType": "Type",
+    "colDeleted": "Deleted",
+    "colActions": "Actions",
+    "blocks": "{count, plural, one {# block} other {# blocks}}",
+    "emptyPage": "empty",
+    "draftPending": "draft waiting",
+    "images": "{count, plural, one {# image} other {# images}}",
+    "mediaKind": {
+      "image": "image",
+      "video": "video",
+      "pdf": "PDF",
+      "file": "file",
+      "audio": "audio"
+    },
+    "wallpaperSub": "pattern · {size} px tile",
+    "styles": "{count, plural, one {# style} other {# styles}}",
+    "erasedIn": "erased in {count, plural, one {# day} other {# days}}",
+    "erasedToday": "erased today",
+    "moreFor": "More actions for {name}",
+    "menuTitle": "Actions for {name}",
+    "emptyTitle": "The trash is empty",
+    "emptyText": "What you delete (pages, projects, media, wallpapers, frames, fonts) lands here and stays {days} days before it is erased.",
+    "seePages": "See pages",
+    "noResultTitle": "No item of this type in the trash.",
+    "noResultText": "{count, plural, one {The other item is in another tab.} other {The other # items are in the other tabs.}}",
+    "showAll": "Show all",
+    "dangerTitle": "Danger zone",
+    "emptyDialogTitle": "Empty the trash?",
+    "lostMedia": "the file is erased from the media library."
   },
   "uploads": {
     "sendFailed": "The upload failed (error {status}).",
@@ -3786,7 +4259,7 @@
     "sendFailedRetry": "The upload failed (error {status}). Try again.",
     "connectionLostRetry": "Connection lost during the upload. Try again.",
     "processingFailed": "Processing failed.",
-    "notPlaced": "Added to the library, but not to the project: {error}",
+    "notPlaced": "Added to the media library, but not to the project: {error}",
     "tagsFailed": "The tags could not be saved (connection). Change them to try again.",
     "sendingCount": "{count, plural, one {# upload in progress} other {# uploads in progress}}",
     "failedCount": "{count, plural, one {# upload failed} other {# uploads failed}}",
@@ -3813,7 +4286,7 @@
     "fileTagsPlaceholder": "Tags for this file…",
     "chooseFiles": "Choose files",
     "addedToProject": "{count, plural, one {# image added to this project} other {# images added to this project}}",
-    "addedToLibrary": "{count, plural, one {# file added to your library} other {# files added to your library}}",
+    "addedToLibrary": "{count, plural, one {# file added to your media library} other {# files added to your media library}}",
     "see": "View",
     "editTags": "Edit tags",
     "closeSummary": "Close the summary",
@@ -3824,7 +4297,11 @@
     "done": "Done",
     "tagsForMany": "Tags for these {count} files",
     "tagsForOne": "Tags for this file",
-    "tagsHelp": "To organize and find your images. Press Enter to confirm a tag."
+    "tagsHelp": "To organize and find your images. Press Enter to confirm a tag.",
+    "queueCount": "{count, plural, one {# file} other {# files}}",
+    "ready": "Ready",
+    "allSent": "All sent",
+    "queueButton": "Upload queue: {label}"
   },
   "variants": {
     "header": {
@@ -4162,17 +4639,18 @@
     "phaseWaiting": "Waiting",
     "phaseAdding": "Adding…",
     "remove": "Remove",
-    "library": "My library",
     "empty": "No wallpaper yet. Import your first pattern above.",
-    "trash": "Trash",
-    "trashHelp": "Restorable for 30 days, then deleted for good. The places that used it get their pattern back on restore.",
-    "daysLeft": "{count, plural, one {# day left} other {# days left}}",
-    "restore": "Restore",
-    "purgeLost": "the file is erased; the places that used it lose their pattern.",
     "deleteTitle": "Delete the wallpaper “{name}”?",
     "toTrash": "Move to the trash",
     "usedIn": "{count, plural, one {This pattern is used in # place:} other {This pattern is used in # places:}}",
-    "deleteLoses": "These places will lose their pattern (they go back to their colour, or the site's paper). You will be able to restore it for 30 days from the trash.",
-    "deleteSimple": "It will go to the trash, restorable for 30 days."
+    "deleteLoses": "These places lose their pattern (they go back to their colour, or the site's paper). You can restore it from the trash for 30 days.",
+    "deleteSimple": "It will go to the trash, and can be restored for 30 days.",
+    "mine": "My wallpapers",
+    "choose": "Choose files",
+    "or": "or",
+    "dropOver": "{count, plural, one {Drop to upload # file} other {Drop to upload # files}}",
+    "emptyTitle": "No wallpapers yet",
+    "saveAuto": "<b>Saves by itself</b> after a short delay; if it fails, the setting goes back to its previous state and a message appears.",
+    "readableWarning": "Beyond this level, the text on cards may become hard to read."
   }
 }

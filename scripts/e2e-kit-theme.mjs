@@ -87,19 +87,19 @@ execFileSync(process.execPath, ["--import", "tsx", "scripts/kit-poc/simulate-mul
 await gotoIdle(page, `${BASE}/admin/themes/pro/kit`);
 await page.setInputFiles('[data-testid="kit-file"]', edited);
 await page.waitForURL(/\/kit\?import=/, { timeout: 120000 });
-await page.locator(".a-kit-card").nth(2).waitFor({ timeout: 240000 });
+await page.locator(".th-kitcard").nth(2).waitFor({ timeout: 240000 });
 await page.waitForLoadState("networkidle");
-await page.waitForFunction(() => [...document.querySelectorAll(".a-kit-card img")].every((i) => i.complete), null, { timeout: 30000 });
+await page.waitForFunction(() => [...document.querySelectorAll(".th-kitcard img")].every((i) => i.complete), null, { timeout: 30000 });
 await page.screenshot({ path: `${SHOTS}/revue-1440.png`, fullPage: true });
 
-const cards = await page.$$eval(".a-kit-card", (els) => els.map((e) => ({ slot: e.dataset.slot, change: e.dataset.change, status: e.dataset.status, msgs: [...e.querySelectorAll("li")].map((l) => l.textContent) })));
+const cards = await page.$$eval(".th-kitcard", (els) => els.map((e) => ({ slot: e.dataset.slot, change: e.dataset.change, status: e.dataset.status, msgs: [...e.querySelectorAll("li")].map((l) => l.textContent) })));
 const changed = cards.filter((c) => c.change !== "unchanged").map((c) => c.slot);
 console.log("éléments changés :", changed.join(", "));
 const sig = cards.find((c) => c.slot === "signature");
 console.log("signature :", JSON.stringify(sig));
 
 // Lot 17e : la revue est groupée par fichier ; les fichiers non envoyés sont dits « pas envoyé : inchangé ».
-const files = await page.$$eval(".a-kit-file", (els) => els.map((e) => ({ file: e.dataset.file, received: e.dataset.received, title: e.querySelector("h3")?.textContent ?? "" })));
+const files = await page.$$eval(".th-kitfile", (els) => els.map((e) => ({ file: e.dataset.file, received: e.dataset.received, title: e.querySelector("h3")?.textContent ?? "" })));
 ok("B1 revue : trois fichiers listés, seul « logo et papier » reçu", files.map((f) => `${f.file}:${f.received}`).join(",") === "decor:false,logo:true,icones:false", JSON.stringify(files));
 ok("B1 revue : les fichiers manquants disent « pas envoyé : inchangé »", files.filter((f) => f.received === "false").every((f) => /pas envoyé : inchangé/.test(f.title)), JSON.stringify(files));
 ok("B1 revue : logo et papier redessinés (le trait, intact, est reconnu inchangé)", changed.includes("signature") && changed.includes("papier") && cards.find((c) => c.slot === "trait")?.change === "unchanged", changed.join(","));

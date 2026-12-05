@@ -36,5 +36,15 @@
   "savedRedirect": "Enregistré · l'ancienne adresse renvoie vers la nouvelle",
   "savedBroken": "Enregistré · les anciens liens vers cette page ne marcheront plus",
   "savedLive": "Informations enregistrées · page en ligne",
-  "savedNotLive": "Informations enregistrées · page pas encore en ligne"
+  "savedNotLive": "Informations enregistrées · page pas encore en ligne",
+  "langFr": "Français",
+  "langEn": "Anglais",
+  "langOf": "Langue du champ « {label} »",
+  "langMissing": "à traduire",
+  "sharePreview": "Aperçu d'un lien partagé",
+  "sharePreviewHelp": "Voici comment ton lien apparaîtra.",
+  "onlineSwitch": "En ligne",
+  "menuSwitch": "Dans le menu",
+  "slugHelpFr": "/fr/{slug} : minuscules, chiffres et tirets.",
+  "keepOldSwitch": "Garder l'ancienne adresse"
 }

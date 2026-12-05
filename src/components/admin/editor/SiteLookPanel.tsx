@@ -307,7 +307,7 @@ export function ColorsPanel({
                         {fixed ? (
                           <button
                             type="button"
-                            className="a-btn a-btn-small a-fix"
+                            className="tl-btn tl-btn--sm a-fix"
                             data-testid="contrast-fix"
                             onClick={() => {
                               set(role.key, fixed);
@@ -346,7 +346,7 @@ export function ColorsPanel({
       {modifiedCount > 0 && (
         <button
           type="button"
-          className="a-btn a-btn-small a-btn-quiet"
+          className="tl-btn tl-btn--sm tl-btn--quiet"
           onClick={() => {
             onChange(isTheme && reference ? Object.fromEntries(modifiedKeys.map((k) => [k, String(reference[k]).toLowerCase()])) : {});
             setEpoch((n) => n + 1);
@@ -409,11 +409,11 @@ export function LogoPanel({
             <small className="lp-hint">{signature ? t("hintTheme") : t("hintText")}</small>
           )}
           <div className="lc-logo-actions">
-            <button type="button" className="a-btn a-btn-small" data-testid="logo-choose" onClick={onChooseImage}>
+            <button type="button" className="tl-btn tl-btn--sm" data-testid="logo-choose" onClick={onChooseImage}>
               {value.mediaId !== undefined ? t("replaceImage") : t("chooseImage")}
             </button>
             {value.mediaId !== undefined && (
-              <button type="button" className="a-btn a-btn-small a-btn-quiet" data-testid="logo-revert" onClick={() => onChange({ ...value, mediaId: undefined })}>
+              <button type="button" className="tl-btn tl-btn--sm tl-btn--quiet" data-testid="logo-revert" onClick={() => onChange({ ...value, mediaId: undefined })}>
                 {signature ? t("revertTheme") : t("revertText")}
               </button>
             )}
@@ -426,7 +426,7 @@ export function LogoPanel({
         </span>
         <div className="lc-modes-row" role="group" aria-labelledby="lp-logo-size-label" data-testid="logo-size-presets">
           {LOGO_SIZE_PRESETS.map((p) => (
-            <button key={p.label} type="button" className="a-btn a-btn-small" aria-pressed={size === p.size && value.size !== undefined} data-testid={`logo-size-${p.id}`} onClick={() => onChange({ ...value, size: p.size })}>
+            <button key={p.label} type="button" className="tl-btn tl-btn--sm" aria-pressed={size === p.size && value.size !== undefined} data-testid={`logo-size-${p.id}`} onClick={() => onChange({ ...value, size: p.size })}>
               {p.label}
             </button>
           ))}
@@ -450,7 +450,7 @@ export function LogoPanel({
           </output>
         </div>
         {value.size !== undefined && (
-          <button type="button" className="a-btn a-btn-small a-btn-quiet" onClick={() => onChange({ ...value, size: undefined })}>
+          <button type="button" className="tl-btn tl-btn--sm tl-btn--quiet" onClick={() => onChange({ ...value, size: undefined })}>
             {t("backSize")}
           </button>
         )}
@@ -473,7 +473,7 @@ export function LogoPanel({
         </span>
         <div className="lc-modes-row" role="group" aria-labelledby="lp-logo-fit-label">
           {LOGO_FITS.map((f) => (
-            <button key={f} type="button" className="a-btn a-btn-small" aria-pressed={fit === f} data-testid={`logo-fit-${f}`} onClick={() => onChange({ ...value, fit: f === "contain" ? undefined : f })}>
+            <button key={f} type="button" className="tl-btn tl-btn--sm" aria-pressed={fit === f} data-testid={`logo-fit-${f}`} onClick={() => onChange({ ...value, fit: f === "contain" ? undefined : f })}>
               {LOGO_FIT_LABELS[f]}
             </button>
           ))}
@@ -486,7 +486,7 @@ export function LogoPanel({
         </span>
         <div className="lc-modes-row" role="group" aria-labelledby="lp-logo-margin-label">
           {LOGO_MARGINS.map((m) => (
-            <button key={m} type="button" className="a-btn a-btn-small" aria-pressed={margin === m} data-testid={`logo-margin-${m}`} onClick={() => onChange({ ...value, margin: m === "small" ? undefined : m })}>
+            <button key={m} type="button" className="tl-btn tl-btn--sm" aria-pressed={margin === m} data-testid={`logo-margin-${m}`} onClick={() => onChange({ ...value, margin: m === "small" ? undefined : m })}>
               {LOGO_MARGIN_LABELS[m]}
             </button>
           ))}
@@ -499,7 +499,7 @@ export function LogoPanel({
         </span>
         <div className="lc-modes-row" role="group" aria-labelledby="lp-logo-mobile-label">
           {LOGO_MOBILES.map((m) => (
-            <button key={m} type="button" className="a-btn a-btn-small" aria-pressed={mobile === m} data-testid={`logo-mobile-${m}`} onClick={() => onChange({ ...value, mobile: m === "reduced" ? undefined : m })}>
+            <button key={m} type="button" className="tl-btn tl-btn--sm" aria-pressed={mobile === m} data-testid={`logo-mobile-${m}`} onClick={() => onChange({ ...value, mobile: m === "reduced" ? undefined : m })}>
               {LOGO_MOBILE_LABELS[m]}
             </button>
           ))}
@@ -512,7 +512,7 @@ export function LogoPanel({
         </span>
         <div className="lc-modes-row" role="group" aria-labelledby="lp-logo-pos-label">
           {LOGO_ANCHORS.map((a) => (
-            <button key={a} type="button" className="a-btn a-btn-small" aria-pressed={anchor === a} data-testid={`logo-anchor-${a}`} onClick={() => onChange({ ...value, anchor: a === "left" ? undefined : a })}>
+            <button key={a} type="button" className="tl-btn tl-btn--sm" aria-pressed={anchor === a} data-testid={`logo-anchor-${a}`} onClick={() => onChange({ ...value, anchor: a === "left" ? undefined : a })}>
               {LOGO_ANCHOR_LABELS[a]}
             </button>
           ))}
@@ -537,7 +537,7 @@ export function LogoPanel({
         </div>
         <small className="lp-hint">{t("posHint")}</small>
         {(value.x !== undefined || value.anchor !== undefined) && (
-          <button type="button" className="a-btn a-btn-small a-btn-quiet" data-testid="logo-pos-reset" onClick={() => onChange({ ...value, x: undefined, anchor: undefined })}>
+          <button type="button" className="tl-btn tl-btn--sm tl-btn--quiet" data-testid="logo-pos-reset" onClick={() => onChange({ ...value, x: undefined, anchor: undefined })}>
             {t("backLeft")}
           </button>
         )}

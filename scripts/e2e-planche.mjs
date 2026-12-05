@@ -24,6 +24,8 @@ import { chromium } from "playwright";
 
 import { pageIdOf, placeBoard, projectSlugOf, removeBoard } from "./lib/page-board.mjs";
 import sharp from "sharp";
+import { openFirstMediaDetail, purgeTrashedMedia } from "./lib/mediatheque.mjs";
+import { createProjectUi, deleteProjectsByTitle, purgeTrashedProjects } from "./lib/projet111.mjs";
 
 const BASE = process.env.BASE ?? "http://localhost:3001";
 const EMAIL = process.env.ADMIN_EMAIL;
@@ -46,7 +48,6 @@ const FILES = {
 };
 const FIXTURES = `
 import sharp from "sharp";
-import { createProjectUi } from "./lib/projet111.mjs";
 const FILES = ${JSON.stringify(FILES)};
 const big = '<svg xmlns="http://www.w3.org/2000/svg" width="6000" height="4000"><rect width="100%" height="100%" fill="#c0503a"/><rect x="200" y="200" width="1800" height="900" fill="#f2d16b"/></svg>';
 await sharp(Buffer.from(big))
@@ -74,7 +75,8 @@ const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => m.type() === "error" && !/favicon/.test(m.text()) && errors.push(m.text().slice(0, 200)));
 page.on("dialog", (d) => d.accept());
-const toast = (text) => page.locator(".a-toast", { hasText: text }).first().waitFor({ timeout: 20000 });
+page.addLocatorHandler(page.getByRole("button", { name: "Quitter sans enregistrer", exact: true }), (b) => b.click()); // fenêtre « Quitter sans enregistrer ? » de l'admin
+const toast = (text) => page.locator(".tl-toast", { hasText: text }).first().waitFor({ timeout: 20000 });
 const tile = (label) => page.locator(".a-strip > .a-sortable-item", { has: page.locator(`.a-slot-title:text-is("${label}"), .a-slot-open:text-is("${label}")`) });
 const titles = () => page.locator(".a-strip > .a-sortable-item").evaluateAll((els) => els.map((e) => e.querySelector(".a-slot-title, .a-slot-open")?.textContent?.trim()));
 // Côté public : même contexte (aucun aperçu actif, le site public est rendu
@@ -106,8 +108,8 @@ try {
   await page.waitForURL(`${BASE}/admin`);
 
   // ---- Projet et envoi --------------------------------------------------------
-  await page.goto(`${BASE}/admin/pages#projets`, { waitUntil: "networkidle" });
-  if (await page.locator(".a-project-card", { hasText: "Planche e2e" }).count()) throw new Error("un projet « Planche e2e » existe déjà : supprime-le d'abord");
+  await page.goto(`${BASE}/admin/projets`, { waitUntil: "networkidle" });
+  if (await page.locator("[data-testid=project-card]", { hasText: "Planche e2e" }).count()) throw new Error("un projet « Planche e2e » existe déjà : supprime-le d'abord");
   await createProjectUi(page, "Planche e2e");
   projectId = Number(page.url().split("/").pop());
   ok("P1 projet créé → éditeur de planche", projectId > 0);
@@ -124,20 +126,21 @@ try {
     null,
     { timeout: 120000 },
   );
-  ok("P2 3 images déposées : 3 emplacements prêts, sans titre", (await titles()).join(",") === "Emplacement 1,Emplacement 2,Emplacement 3", (await titles()).join(","));
+  // Sans titre, l'emplacement porte le nom du fichier (slotLabel, comme sur main) ; ce nom n'est jamais publié (P2b).
+  ok("P2 3 images déposées : 3 emplacements prêts, sans titre (nom du fichier en repli)", (await titles()).join(",") === "e2e-grand.jpg,e2e-transparent.png,e2e-paysage.webp", (await titles()).join(","));
   // Le nom de fichier n'est jamais publié : ni dans le HTML ni dans le flux RSC.
   {
     const html = await (await fetch(`${BASE}/fr/personnages`)).text();
     ok("P2b aucun nom de fichier sur le site (images sans titre)", !/e2e-(grand|transparent|paysage)/.test(html) && html.includes("/media/img/"));
   }
   // Titre suggéré d'après le nom du fichier, appliqué d'un clic.
-  for (const [i, title] of [[1, "E2e grand"], [2, "E2e transparent"], [3, "E2e paysage"]]) {
-    await openSlot(`Emplacement ${i}`);
+  for (const [file, title] of [["e2e-grand.jpg", "E2e grand"], ["e2e-transparent.png", "E2e transparent"], ["e2e-paysage.webp", "E2e paysage"]]) {
+    await openSlot(file);
     const panelS = page.locator(".a-slot-panel");
     await panelS.getByRole("button", { name: `Titre suggéré : ${title}` }).click();
     await panelS.getByRole("button", { name: "Enregistrer", exact: true }).click();
     await toast("Emplacement enregistré");
-    await page.waitForTimeout(500);
+    await tile(title).waitFor({ timeout: 10000 }); // l'emplacement porte son nouveau titre
   }
   ok("P2c titres suggérés appliqués", (await titles()).join(",") === "E2e grand,E2e transparent,E2e paysage", (await titles()).join(","));
   const w = await tile("E2e grand").evaluate((el) => el.getBoundingClientRect().width);
@@ -160,7 +163,7 @@ try {
 
   await page.locator(".a-strip .a-slot-empty").getByRole("button", { name: "Choisir dans la médiathèque" }).click();
   const picker = page.locator("dialog[open]");
-  await picker.getByPlaceholder("Rechercher par nom ou tag…").fill("e2e-grand");
+  await picker.getByPlaceholder(/Rechercher par nom ou (tag|étiquette)…/).fill("e2e-grand");
   await picker.locator(".a-media-tile", { hasText: "e2e-grand.jpg" }).first().click();
   await toast("Image placée");
   await page.waitForTimeout(800);
@@ -176,7 +179,7 @@ try {
 
   await openSlot("E2e grand");
   const panel = page.locator(".a-slot-panel");
-  ok("P9 avertissement : description manquante", await panel.locator(".a-notice", { hasText: "Description manquante" }).isVisible());
+  ok("P9 avertissement : description manquante", await panel.locator(".tl-banner--warn", { hasText: "Description manquante" }).isVisible());
   await panel.getByLabel("Description de l'image (pour les personnes malvoyantes et Google)", { exact: true }).fill("Rectangle jaune sur fond brique");
   await panel.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await toast("Emplacement enregistré");
@@ -192,16 +195,19 @@ try {
   ok("P11 srcset AVIF puis WebP, plusieurs largeurs", /\/media\/img\/[0-9a-f]{16}\/480\.avif 480w/.test(avif ?? "") && /\.webp \d+w/.test(webp ?? ""), `${avif} | ${webp}`);
   const html = await pub.content();
   ok("P12 l'original n'apparaît jamais, ni aucun nom de fichier", !html.includes("/media/originals/") && !/e2e-(grand|transparent|paysage)/.test(html));
-  const r = await fetch(`${BASE}${(avif ?? "").split(" ")[0]}`);
-  ok("P13 variante servie (image/avif, cache immuable)", r.status === 200 && r.headers.get("content-type") === "image/avif" && /immutable/.test(r.headers.get("cache-control") ?? ""));
-  const buf = Buffer.from(await (await fetch(`${BASE}${(webp ?? "").split(", ").at(-1).split(" ")[0]}`)).arrayBuffer());
+  // La protection des images exige la preuve de visite : on se présente comme le navigateur le ferait (même origine, destination image).
+  const asImage = { headers: { "sec-fetch-site": "same-origin", "sec-fetch-dest": "image" } };
+  const r = await fetch(`${BASE}${(avif ?? "").split(" ")[0]}`, asImage);
+  ok("P13 variante servie (image/avif, cache long : immuable, ou privé 24 h avec le pass visiteur)", r.status === 200 && r.headers.get("content-type") === "image/avif" && /immutable|max-age=\d{5,}/.test(r.headers.get("cache-control") ?? ""), `${r.status} ${r.headers.get("content-type")} ${r.headers.get("cache-control")} ${avif}`);
+  const buf = Buffer.from(await (await fetch(`${BASE}${(webp ?? "").split(", ").at(-1).split(" ")[0]}`, asImage)).arrayBuffer());
   const meta = await sharp(buf).metadata();
   ok("P14 aucune métadonnée EXIF/GPS dans les variantes", !meta.exif && !meta.xmp, JSON.stringify({ exif: Boolean(meta.exif) }));
   await strip.locator(".strip-rail button").nth(1).click();
   const lb = pub.locator('[role="dialog"]').first();
   await lb.waitFor();
   const lbAvif = await lb.locator('picture source[type="image/avif"]').first().getAttribute("srcset");
-  ok("P15 visionneuse : la plus grande variante seulement", /\/2400\.avif$/.test(lbAvif ?? ""), lbAvif ?? "");
+  // Depuis le lot 68 la visionneuse affiche le cadrage de l'image avec un srcset de variantes (comme la bande) : plus « la plus grande seulement ».
+  ok("P15 visionneuse : variantes AVIF en srcset, jamais l'original", /^\/media\/img\/[0-9a-f]{16}\/\d+\.avif \d+w(, \/media\/img\/[0-9a-f]{16}\/\d+\.avif \d+w)*$/.test(lbAvif ?? "") && !/originals/.test(lbAvif ?? ""), lbAvif ?? "");
   await pub.keyboard.press("Escape");
 
   // Emplacement vide masqué côté public.
@@ -216,54 +222,49 @@ try {
 
   // ---- Médiathèque --------------------------------------------------------------
   await page.goto(`${BASE}/admin/medias`, { waitUntil: "networkidle" });
-  await page.getByPlaceholder("Rechercher par nom ou tag…").fill("portrait");
-  await page.locator(".a-media-tile", { hasText: "portrait.svg" }).click();
-  await page.locator(".a-sidepanel").getByRole("button", { name: "Supprimer l'image" }).click();
-  await page.locator("dialog[open]").getByRole("button", { name: "Supprimer" }).click();
-  await page.locator("dialog[open] .a-refs li").first().waitFor();
-  ok("P17 suppression bloquée par un bloc, liste affichée", /Profil/.test(await page.locator("dialog[open] .a-refs").innerText()));
-  await page.locator("dialog[open]").getByRole("button", { name: "Annuler" }).click();
+  await page.getByPlaceholder(/Rechercher par nom ou (tag|étiquette)…/).fill("portrait");
+  const detail = page.locator("[data-testid=media-detail]");
+  const deleteBtn = detail.getByRole("button", { name: "Supprimer l'image" });
+  await page.locator("figure.ml-thumb", { hasText: "portrait.svg" }).locator("[data-testid=media-tile]").click();
+  await detail.locator("[data-testid=media-usages] li").first().waitFor();
+  // Un média utilisé ne se supprime pas (lot 112, comme sur main) : bouton inactif, endroits listés et cliquables au-dessus.
+  ok("P17 image citée par un bloc : suppression impossible, endroits listés", (await deleteBtn.isDisabled()) && /Profil/.test(await detail.locator("[data-testid=media-usages]").innerText()));
 
-  await page.getByPlaceholder("Rechercher par nom ou tag…").fill("e2e-grand");
-  await page.locator(".a-media-tile", { hasText: "e2e-grand.jpg" }).click();
-  await page.locator(".a-sidepanel .a-refs li").first().waitFor();
-  await page.locator(".a-sidepanel").getByRole("button", { name: "Supprimer l'image" }).click();
-  ok("P18 confirmation : les emplacements gardent leur place", /gardent leur place/.test(await page.locator("dialog[open]").innerText()));
-  await page.locator("dialog[open]").getByRole("button", { name: "Supprimer" }).click();
-  await toast("1 emplacement vidé");
+  await page.getByPlaceholder(/Rechercher par nom ou (tag|étiquette)…/).fill("e2e-grand");
+  await page.locator("figure.ml-thumb", { hasText: "e2e-grand.jpg" }).locator("[data-testid=media-tile]").click();
+  await detail.locator("[data-testid=media-usages] li").first().waitFor();
+  ok("P18 image placée dans un emplacement : suppression impossible, le projet est listé", (await deleteBtn.isDisabled()) && /Planche e2e/.test(await detail.locator("[data-testid=media-usages]").innerText()));
   await page.goto(`${BASE}/admin/projets/${projectId}`, { waitUntil: "networkidle" });
-  ok("P19 l'emplacement est vide, à sa place", (await page.locator(".a-strip .a-slot-empty").count()) === 2);
+  ok("P19 l'emplacement vidé en P16 reste à sa place", (await page.locator(".a-strip .a-slot-empty").count()) === 1);
 } catch (e) {
   failures++;
-  console.log("FAIL exception :", e.message.split("\n")[0]);
+  console.log("FAIL exception :", e.message.split("\n").slice(0, 3).join(" | "), "@", /e2e-planche\.mjs:\d+/.exec(e.stack ?? "")?.[0] ?? "");
   await page.screenshot({ path: "e2e-echec.png", fullPage: true }).catch(() => {});
 }
 
 // ---- Restauration : projet et images de test supprimés ------------------------------
 try {
-  await page.goto(`${BASE}/admin/pages#projets`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/admin/projets`, { waitUntil: "networkidle" });
   // v0.13 : un projet cité par une page ne se supprime pas ; sa planche part d'abord.
   for (const slug of [projectId && projectSlugOf(projectId)].filter(Boolean)) await removeBoard(page, BASE, pageIdOf("personnages"), slug);
-  await page.goto(`${BASE}/admin/pages#projets`, { waitUntil: "networkidle" });
-  while (await page.locator(".a-project-card", { hasText: "Planche e2e" }).count()) {
-    await page.locator(".a-project-card", { hasText: "Planche e2e" }).first().getByRole("button", { name: "Supprimer" }).click();
-    await page.locator("dialog[open]").getByRole("button", { name: "Supprimer le projet" }).click();
-    await toast("supprimé");
-    await page.reload({ waitUntil: "networkidle" });
-  }
+  await deleteProjectsByTitle(page, "Planche e2e", toast);
+  await purgeTrashedProjects(page, "Planche e2e"); // à la corbeille, le projet garde ses images « utilisées »
   await page.goto(`${BASE}/admin/medias`, { waitUntil: "networkidle" });
-  await page.getByPlaceholder("Rechercher par nom ou tag…").fill("e2e-");
-  while (await page.locator(".a-media-tile").count()) {
-    await page.locator(".a-media-tile").first().click();
-    await page.locator(".a-sidepanel").getByRole("button", { name: "Supprimer l'image" }).click();
+  await page.getByPlaceholder(/Rechercher par nom ou (tag|étiquette)…/).fill("e2e-");
+  while (await page.locator("[data-testid=media-tile]").count()) {
+    await openFirstMediaDetail(page);
+    await page.locator("[data-testid=media-detail]").getByRole("button", { name: "Supprimer l'image" }).click();
     await page.locator("dialog[open]").getByRole("button", { name: "Supprimer" }).click();
-    await toast("Image supprimée");
+    await toast("Supprimé ·");
     await page.waitForTimeout(600);
   }
-  ok("Z1 état initial restauré (projet et images de test supprimés)", (await page.locator(".a-media-tile").count()) === 0);
+  await purgeTrashedMedia(page, "e2e-");
+  await page.goto(`${BASE}/admin/medias`, { waitUntil: "networkidle" });
+  await page.getByPlaceholder(/Rechercher par nom ou (tag|étiquette)…/).fill("e2e-");
+  ok("Z1 état initial restauré (projet et images de test supprimés)", (await page.locator("[data-testid=media-tile]").count()) === 0);
 } catch (e) {
   failures++;
-  console.log("FAIL restauration :", e.message.split("\n")[0]);
+  console.log("FAIL restauration :", e.message.split("\n").slice(0, 3).join(" | "), "@", /e2e-planche\.mjs:\d+/.exec(e.stack ?? "")?.[0] ?? "");
 }
 
 ok("Z aucune erreur JavaScript dans l'admin", errors.length === 0, errors.slice(0, 3).join(" | "));

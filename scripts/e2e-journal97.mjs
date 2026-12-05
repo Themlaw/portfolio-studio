@@ -31,6 +31,21 @@ const ok = (label, cond, detail = "") => {
 };
 const info = (label) => console.log(`INFO ${label}`);
 
+/**
+ * Rejouable : le script lui-même laisse 33 entrées « rafale » (section A) et ses propres entrées en tête du journal ; au passage suivant,
+ * « la dernière erreur » serait l'ancienne rafale et la liste (100 lignes) ne montrerait plus les entrées attendues. On vide donc le journal
+ * de la base de test au départ (fichier à part, `edit-log.db` : aucune donnée du site).
+ */
+{
+  const file = path.join(DATA, "edit-log.db");
+  if (existsSync(file)) {
+    const db = new Database(file);
+    db.pragma("busy_timeout = 5000");
+    db.prepare("delete from edit_log").run();
+    db.close();
+  }
+}
+
 /** Lecture du journal (fichier à part, lecture seule). */
 function journal(where = "1=1", ...args) {
   const file = path.join(DATA, "edit-log.db");
@@ -51,6 +66,7 @@ const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
 const page = await ctx.newPage();
 page.setDefaultTimeout(60000);
 page.on("dialog", (d) => d.accept());
+page.addLocatorHandler(page.getByRole("button", { name: "Quitter sans enregistrer", exact: true }), (b) => b.click()); // fenêtre « Quitter sans enregistrer ? » de l'admin
 await login(page, BASE);
 
 const P = pageIdOf("personnages");
@@ -91,6 +107,15 @@ ok("T4 …et le résumé donne le chemin du champ touché et la valeur courte", 
 
 /* ---- S : nom du site modifié depuis la page (brouillon du site) ------------------------------------------------------------- */
 const nameSel = '.site-brand-text[data-site-inline="name"]';
+// Rejouable : le nom saisi plus bas est déjà celui du site après un premier passage (aucun changement = aucune entrée). On part d'un autre nom.
+const siteBefore = q1("select value from settings where key = 'site'")?.value;
+{
+  const site = JSON.parse(siteBefore ?? "{}");
+  if (site.name?.fr === "Nom synthétique 97") sql((db) => db.prepare("update settings set value = ? where key = 'site'").run(JSON.stringify({ ...site, name: { ...site.name, fr: "Nom avant 97" } })));
+  sql((db) => db.prepare("delete from settings where key = 'siteDraft'").run());
+}
+await page.reload({ waitUntil: "networkidle" });
+f = await canvas(page);
 for (let i = 0; i < 6; i++) {
   try {
     await f.locator(nameSel).first().dblclick({ timeout: 8000 });
@@ -163,11 +188,17 @@ ok("E2 un rejet de promesse est journalisé", E2 && /Rejet synthétique 97/.test
 ok("E3 l'e-mail contenu dans le message est masqué", !JSON.stringify(journal("kind = 'client'")).includes("jean.dupont"));
 
 /* ---- R : réglage avec un e-mail synthétique -------------------------------------------------------------------------------------- */
-await page.goto(`${BASE}/admin/reglages`, { waitUntil: "networkidle" });
 const EMAIL97 = "secret.97@exemple.test";
+// Rejouable : un passage précédent a déjà laissé cette adresse (aucune modification = « Enregistrer » inactif) : on part d'une autre.
+{
+  const site = JSON.parse(q1("select value from settings where key = 'site'")?.value ?? "{}");
+  if (site.email === EMAIL97) sql((db) => db.prepare("update settings set value = ? where key = 'site'").run(JSON.stringify({ ...site, email: "avant.97@exemple.test" })));
+}
+await page.goto(`${BASE}/admin/reglages`, { waitUntil: "networkidle" });
 await page.getByLabel("Adresse de contact").fill(EMAIL97);
+const settingsBefore = journal("action = 'saveSettingsAction'").length; // les entrées d'un passage précédent ne comptent pas
 await page.getByRole("button", { name: "Enregistrer" }).first().click();
-const R1 = await waitFor(() => journal("action = 'saveSettingsAction'").length > 0, 60000).then(() => lastOf("action = 'saveSettingsAction'"));
+const R1 = await waitFor(() => journal("action = 'saveSettingsAction'").length > settingsBefore, 60000).then(() => lastOf("action = 'saveSettingsAction'"));
 ok("R1 un réglage laisse une entrée de type « reglage »", R1 && R1.type === "reglage", JSON.stringify(R1));
 ok("R2 …sans l'e-mail saisi (le chemin du champ reste, la valeur est masquée)", R1 && !JSON.stringify(R1).includes("secret.97"), JSON.stringify(R1?.summary));
 
@@ -225,18 +256,16 @@ for (let i = 0; i < 60; i++) if ((await page.request.post(`${BASE}/api/log`, bod
 ok("A7 débit limité : des 429 au-delà de 40 événements par minute", limited >= 10, String(limited));
 
 /* ---- J : écran Journal ---------------------------------------------------------------------------------------------------------- */
-await page.goto(`${BASE}/admin/reglages`, { waitUntil: "networkidle" });
-await page.locator('[data-testid="journal-link"] a').click();
-await page.waitForURL(`${BASE}/admin/journal`);
-ok("J1 lien « Ouvrir le journal » depuis Réglages ; entrée « Journal » dans le menu", (await page.getByRole("heading", { name: "Journal", level: 1 }).count()) === 1 && (await page.locator("nav a", { hasText: "Journal" }).count()) >= 1);
+await page.goto(`${BASE}/admin/journal`, { waitUntil: "networkidle" });
+ok("J1 écran « Journal » : un seul titre, entrée « Journal » dans le menu", (await page.getByRole("heading", { name: "Journal", level: 1 }).count()) === 1 && (await page.locator("nav a", { hasText: "Journal" }).count()) >= 1);
 const entries = page.locator('[data-testid="journal-entry"]');
 const total = Number(await page.locator('[data-testid="journal-count"]').getAttribute("data-total"));
 ok("J2 la liste montre les entrées, la plus récente d'abord", total >= 8 && (await entries.count()) === Math.min(total, 100), String(total));
-const texts = await entries.locator("summary").allInnerTexts();
+const texts = await entries.allInnerTexts();
 ok("J3 une non-développeuse lit « Nom du site modifié depuis la page … : brouillon »", texts.some((t) => t.includes(`Nom du site modifié depuis la page ${pageTitle()} : brouillon`)), texts.slice(0, 4).join(" | "));
 const target = entries.filter({ hasText: "Page publiée depuis la page" }).first();
-await target.locator("summary").click();
-ok("J4 les détails se déplient : type, version de la page, durée, version du site, compte", await target.locator("dl").isVisible() && /Publication/.test(await target.locator("dl").innerText()) && /Version de la page/.test(await target.locator("dl").innerText()) && /Version du site/.test(await target.locator("dl").innerText()));
+await target.getByTestId("journal-toggle").click();
+ok("J4 les détails se déplient : type, version de la page, durée, version du site, compte", await page.getByTestId("journal-detail").first().isVisible() && /Publication/.test(await page.getByTestId("journal-detail").first().innerText()) && /Version de la page/.test(await page.getByTestId("journal-detail").first().innerText()) && /Version du site/.test(await page.getByTestId("journal-detail").first().innerText()));
 await page.screenshot({ path: `${SHOTS}/journal-1440.png`, fullPage: false });
 async function filter(select, value) {
   await page.goto(`${BASE}/admin/journal`, { waitUntil: "domcontentloaded" });
@@ -258,8 +287,10 @@ const today = new Date().toISOString().slice(0, 10);
 await page.locator('input[name="du"]').fill(tomorrow);
 await Promise.all([page.waitForURL(/journal\?/), page.getByRole("button", { name: "Filtrer" }).click()]);
 ok("J8 filtre de date : « du » après-demain = aucune entrée", Number(await page.locator('[data-testid="journal-count"]').getAttribute("data-total")) === 0);
+// « Tout » = tout ce qui date d'aujourd'hui : le journal d'une base de dev garde aussi les jours précédents (30 jours).
+const sinceToday = journal().filter((r) => r.t >= Date.parse(`${today}T00:00:00Z`)).length;
 await page.goto(`${BASE}/admin/journal?du=${today}&au=${tomorrow}`, { waitUntil: "domcontentloaded" });
-ok("J9 filtre de date : d'aujourd'hui à après-demain = tout", Number(await page.locator('[data-testid="journal-count"]').getAttribute("data-total")) >= total);
+ok("J9 filtre de date : d'aujourd'hui à après-demain = tout ce qui date d'aujourd'hui", Number(await page.locator('[data-testid="journal-count"]').getAttribute("data-total")) >= sinceToday);
 await page.screenshot({ path: `${SHOTS}/journal-filtre.png` });
 const phone = await browser.newContext({ viewport: { width: 390, height: 800 }, storageState: await ctx.storageState() });
 const pp = await phone.newPage();
@@ -268,6 +299,9 @@ ok("J10 téléphone : pas de défilement horizontal", await pp.evaluate(() => do
 await pp.screenshot({ path: `${SHOTS}/journal-390.png` });
 await phone.close();
 
+// Remise en état : nom du site d'avant le passage, brouillon du site retiré.
+if (siteBefore) sql((db) => db.prepare("update settings set value = ? where key = 'site'").run(siteBefore));
+sql((db) => db.prepare("delete from settings where key = 'siteDraft'").run());
 await browser.close();
 console.log(failures ? `${failures} échec(s)` : "Tout est vert");
 process.exit(failures ? 1 : 0);

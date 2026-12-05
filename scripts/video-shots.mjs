@@ -40,7 +40,7 @@ const shot = async (name, full = false) => {
   await p.screenshot({ path: `${OUT}/${name}.png`, fullPage: full });
   console.log("  ", name);
 };
-const toast = (t) => p.locator(".a-toast", { hasText: t }).first().waitFor({ timeout: 30000 });
+const toast = (t) => p.locator(".tl-toast", { hasText: t }).first().waitFor({ timeout: 30000 });
 
 await p.goto(`${BASE}/admin/connexion`, { waitUntil: "networkidle" });
 await p.fill("#email", EMAIL);

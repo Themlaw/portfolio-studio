@@ -23,8 +23,9 @@ import { checkUserAccess } from "./identity";
 import { sessionTooOld } from "./sessions";
 import { getAuth } from "./index";
 import { maskEmail } from "./mask";
+import { LOGIN_PATH, loginUrl, retourFromRequest } from "./retour";
 
-export const LOGIN_PATH = "/admin/connexion";
+export { LOGIN_PATH };
 
 /** Session de ces en-têtes, vérifiée en base ; une session dont l'accès a été retiré est RÉVOQUÉE (supprimée) et vaut null. */
 async function verifiedSession(requestHeaders: Headers) {
@@ -77,10 +78,18 @@ export async function adminGateAllows(requestHeaders: Headers): Promise<boolean>
   return (await verifiedSession(requestHeaders)) !== null;
 }
 
-/** Pages de l'admin : redirige vers la connexion sans session valide. */
+/**
+ * Pages de l'admin : redirige vers la connexion sans session valide. La page demandée (en-tête `x-admin-path`, posé par le
+ * proxy qui écrase toute valeur du client) est gardée dans `?retour=` après validation stricte (src/lib/auth/retour.ts) ; le
+ * proxy a déjà laissé passer la requête avec un cookie, donc une session absente ici est une session expirée.
+ */
 export async function requireAdmin(): Promise<AdminSession> {
   const session = await getAdminSession();
-  if (!session) redirect(LOGIN_PATH);
+  if (!session) {
+    const asked = (await headers()).get("x-admin-path") ?? "";
+    const cut = asked.indexOf("?");
+    redirect(loginUrl(retourFromRequest(cut < 0 ? asked : asked.slice(0, cut), cut < 0 ? "" : asked.slice(cut)), true));
+  }
   // Lot 130c : messages serveur dans la langue d'interface du compte.
   primeAdminLang(await adminLangFor(session.user.id));
   return session;

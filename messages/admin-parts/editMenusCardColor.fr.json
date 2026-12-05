@@ -3,5 +3,6 @@
   "auto": "Auto : couleur du thème",
   "free": "Couleur libre {value}",
   "default": "Par défaut",
-  "tints": "Teintes douces"
+  "tints": "Teintes douces",
+  "deep": "Fond des blocs"
 }

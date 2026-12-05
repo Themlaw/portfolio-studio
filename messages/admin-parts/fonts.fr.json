@@ -9,6 +9,12 @@
   "delete": "Supprimer",
   "deleteTitle": "Supprimer la police « {name} » ?",
   "connectionLost": "Connexion perdue : réessaie.",
-  "deleted": "« {name} » supprimée",
-  "deleteBody": "Ses fichiers sont effacés du site. Tu pourras la choisir à nouveau dans l'éditeur (elle sera retéléchargée)."
+  "pageTitle": "Polices",
+  "pageIntro": "Les polices que ton site télécharge quand tu en choisis une dans l'éditeur de thème ou de page : où chacune sert, ce qu'elle pèse, et lesquelles tu peux retirer.",
+  "deleteBody": "Elle ira à la Corbeille, restaurable pendant 30 jours. Le site continue de l'afficher tant qu'elle n'est pas supprimée définitivement ; elle n'est plus proposée dans l'éditeur.",
+  "toTrash": "Mettre à la corbeille",
+  "emptyTitle": "Aucune police téléchargée",
+  "chooseInEditor": "Choisir une police dans l'éditeur de thème",
+  "trashed": "{count, plural, one {# police à la corbeille} other {# polices à la corbeille}}",
+  "restored": "Restaurée · « {name} »"
 }

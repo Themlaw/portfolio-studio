@@ -50,6 +50,15 @@ const q = (sql, ...args) => {
 };
 const setting = (key) => JSON.parse(q("select value from settings where key = ?", key)[0]?.value ?? "null");
 const siteDraftStyles = () => setting("siteDraft")?.snap?.styles;
+// Rejouable : les réglages du site (publiés et brouillon) repartent vides ; d'autres suites en laissent (couleurs de fond, encre).
+{
+  const wdb = new Database(DB);
+  try {
+    wdb.prepare("delete from settings where key in ('styles', 'siteDraft')").run();
+  } finally {
+    wdb.close();
+  }
+}
 const activeThemeRow = () => q("select data from themes where id = ?", setting("activeThemeId"))[0]?.data;
 
 /* ---- Couleurs ------------------------------------------------------------------------------ */
@@ -215,14 +224,14 @@ if (run("P")) {
   await page.screenshot({ path: `${SHOTS}/P-selecteur-fond-1440.png` });
   await settled();
   ok("P3c brouillon du site : palette.bg enregistrée", await waitFor(() => nearHex(siteDraftStyles()?.palette?.bg, NEW_BG)), JSON.stringify(siteDraftStyles()));
-  ok("P3d état de l'éditeur : brouillon enregistré, rien en ligne", /Brouillon|Modifications non publiées/.test((await page.locator(".ve-status").textContent()) ?? "") && setting("styles") === null);
+  ok("P3d état de l'éditeur : brouillon enregistré, rien en ligne", /Brouillon|Modifications non publiées/.test((await page.locator(".ve-status").textContent()) ?? "") && setting("styles") === null, `${await page.locator(".ve-status").textContent().catch(() => "")} | styles=${String(setting("styles")).slice(0, 80)}`);
   ok("P3e le thème n'est jamais modifié", activeThemeRow() === themeRow);
   ok("P3f le rôle est marqué « modifiée »", /modifiée|personnalisée/.test((await role("Fond de page").locator(".lc-state").textContent()) ?? ""));
   ok("P3g toile après acquittement du serveur : même couleur (pas de retour à l'ancienne)", nearRgbStr(await bodyBg(f), NEW_BG));
 
   /* P3''. Fond trop teinté : le défaut vient d'une NUANCE (fond profond), l'avertissement et l'ajustement la voient */
   await pickColor("Fond de page", TOO_TINTED_BG);
-  ok("P3m fond trop teinté : avertissement sur « Fond de page » (fond des blocs nommé)", await waitFor(async () => /Lisibilité insuffisante.*fond des blocs/i.test((await page.locator('[data-testid="contrast-status"]').textContent().catch(() => "")) ?? "")));
+  ok("P3m fond trop teinté : avertissement sur « Fond de page » (fond des blocs nommé)", await waitFor(async () => /Lisibilité insuffisante.*fond des blocs/i.test((await page.locator('[data-testid="contrast-status"]').textContent().catch(() => "")) ?? "")), await page.locator('[data-testid="contrast-status"]').allTextContents().then((t) => t.join(" | "), () => "(absent)"));
   await page.getByTestId("contrast-fix").click();
   ok("P3n « Ajuster automatiquement » : contraste suffisant, nuances comprises", await waitFor(async () => /Lisibilité : (bonne|juste)/.test((await page.locator('[data-testid="contrast-status"]').textContent().catch(() => "")) ?? "")));
   await pickColor("Fond de page", NEW_BG);

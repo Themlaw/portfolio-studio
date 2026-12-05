@@ -187,7 +187,7 @@ export function BlockLookPanel({ type, look, inCell, onChange }: { type: string;
             {crops.map((k) => (
               <li key={k}>
                 {CROP_KEYS.has(k) ? t(`crop_${k}`) : k} · {look.crop![k as "mediaId"]!.rect ? t("cropFree") : t("cropZoom", { percent: Math.round((look.crop![k as "mediaId"]!.zoom ?? 1) * 100) })}
-                <button type="button" className="a-btn a-btn-small a-btn-quiet" onClick={() => { const crop = { ...look.crop }; delete crop[k as "mediaId"]; set({ crop }); }}>
+                <button type="button" className="tl-btn tl-btn--sm tl-btn--quiet" onClick={() => { const crop = { ...look.crop }; delete crop[k as "mediaId"]; set({ crop }); }}>
                   {look.crop![k as "mediaId"]!.rect ? t("wholeImage") : t("recenter")}
                 </button>
               </li>
@@ -195,7 +195,7 @@ export function BlockLookPanel({ type, look, inCell, onChange }: { type: string;
             {tileCrops.map((k) => (
               <li key={`tile-${k}`}>
                 {t("tile", { name: t(`tile_${k}`) })} · {look.tileCrop![k]!.rect ? t("cropFree") : t("cropZoom", { percent: Math.round((look.tileCrop![k]!.zoom ?? 1) * 100) })}
-                <button type="button" className="a-btn a-btn-small a-btn-quiet" onClick={() => { const tileCrop = { ...look.tileCrop }; delete tileCrop[k]; set({ tileCrop }); }}>
+                <button type="button" className="tl-btn tl-btn--sm tl-btn--quiet" onClick={() => { const tileCrop = { ...look.tileCrop }; delete tileCrop[k]; set({ tileCrop }); }}>
                   {look.tileCrop![k]!.rect ? t("wholeImage") : t("recenter")}
                 </button>
               </li>
@@ -210,7 +210,7 @@ export function BlockLookPanel({ type, look, inCell, onChange }: { type: string;
             {texts.map((k) => (
               <li key={k}>
                 {textLabel(t, k)}
-                <button type="button" className="a-btn a-btn-small a-btn-quiet" onClick={() => { const text = { ...look.text }; delete text[k]; set({ text }); }}>
+                <button type="button" className="tl-btn tl-btn--sm tl-btn--quiet" onClick={() => { const text = { ...look.text }; delete text[k]; set({ text }); }}>
                   {t("backGlobal")}
                 </button>
               </li>

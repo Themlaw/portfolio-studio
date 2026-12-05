@@ -59,21 +59,21 @@ const empty = path.join(DIR, "vide.psd");
 writeFileSync(empty, Buffer.alloc(0));
 
 const kitPage = `${BASE}/admin/themes/${THEME}/kit`;
-const dropError = () => page.locator(".a-kit-drop [role=alert]").textContent({ timeout: 60000 });
+const dropError = () => page.locator(".th-kitdrop [role=alert]").textContent({ timeout: 60000 });
 
 /* ---- K2 / K1 : revue valide, puis envoi tronqué ------------------------------------------------------------------------ */
 await page.goto(kitPage, { waitUntil: "networkidle" });
 await page.setInputFiles('[data-testid="kit-file"]', iconsPsd);
 await page.waitForURL(/\/kit\?import=/, { timeout: 180000 });
-await page.locator(".a-kit-card").first().waitFor({ timeout: 240000 });
-ok("K2a revue du premier envoi affichée", (await page.locator(".a-kit-card").count()) > 0);
+await page.locator(".th-kitcard").first().waitFor({ timeout: 240000 });
+ok("K2a revue du premier envoi affichée", (await page.locator(".th-kitcard").count()) > 0);
 const importUrl = page.url();
 
 await page.setInputFiles('[data-testid="kit-file"]', truncated);
 const msg = await dropError();
 ok("K1 fichier tronqué : « Le fichier semble abîmé ou incomplet »", /Le fichier semble abîmé ou incomplet/.test(msg ?? "") && !/espace disque/.test(msg ?? ""), msg ?? "");
 await sleep(1500);
-ok("K2b l'ancienne revue a disparu (aucune carte, pas de titre « Revue de »)", (await page.locator(".a-kit-card").count()) === 0 && (await page.locator("#kit-review").count()) === 0, page.url());
+ok("K2b l'ancienne revue a disparu (aucune carte, pas de titre « Revue de »)", (await page.locator(".th-kitcard").count()) === 0 && (await page.locator("#kit-review").count()) === 0, page.url());
 await page.screenshot({ path: path.join(SHOTS, "K2-erreur-sans-revue.png"), fullPage: true });
 
 /* ---- K3 : fichier vide ---------------------------------------------------------------------------------------------- */
@@ -104,7 +104,7 @@ await page.unroute(`**/admin/api/theme-kit/${THEME}`);
 
 /* ---- K5 : Appliquer au thème ------------------------------------------------------------------------------------------ */
 await page.goto(importUrl, { waitUntil: "networkidle" });
-await page.locator(".a-kit-card").first().waitFor({ timeout: 60000 });
+await page.locator(".th-kitcard").first().waitFor({ timeout: 60000 });
 let applies = 0;
 await page.route("**/admin/themes/**", async (route) => {
   const req = route.request();
@@ -118,9 +118,9 @@ const apply = page.getByRole("button", { name: /Appliquer à mon thème|Créatio
 if (await apply.isEnabled()) {
   await apply.click();
   await sleep(500);
-  ok("K5a bouton bloqué dès le clic", await page.locator(".a-kit-apply button.a-btn-primary").isDisabled());
+  ok("K5a bouton bloqué dès le clic", await page.locator(".th-kitapply .th-kitapply__go").isDisabled());
   ok("K5b indicateur « Création de la version »", /Création de la version/.test((await page.locator('[data-testid="kit-apply-status"]').textContent({ timeout: 3000 }).catch(() => "")) ?? ""));
-  await page.locator(".a-kit-apply button.a-btn-primary").click({ force: true, timeout: 1500 }).catch(() => {});
+  await page.locator(".th-kitapply .th-kitapply__go").click({ force: true, timeout: 1500 }).catch(() => {});
   await page.waitForURL((u) => u.pathname === "/admin/themes" && /nouvelle=\d+&via=kit/.test(u.search), { timeout: 90000 });
   ok("K5c un seul clic envoyé, retour à l'écran Thèmes avec l'encart « Version N de Mon thème créée »", applies === 1 && (await page.locator('[data-testid="new-version-notice"]').count()) === 1, `applies=${applies}`);
   await page.unroute("**/admin/themes/**");

@@ -92,6 +92,6 @@ await go("/admin/themes");
 await p.locator(`.a-theme-card:has(#theme-${themeId})`).getByRole("button", { name: "Supprimer" }).click();
 await shot("theme-suppression-1440", false);
 await p.locator("dialog[open]").getByRole("button", { name: "Supprimer" }).click();
-await p.locator(".a-toast", { hasText: "supprimé" }).first().waitFor();
+await p.locator(".tl-toast", { hasText: "supprimé" }).first().waitFor();
 await b.close();
 console.log("captures :", OUT);

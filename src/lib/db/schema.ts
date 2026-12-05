@@ -489,6 +489,8 @@ export const messages = sqliteTable(
     replyTo: text("reply_to"),
     ipHash: text("ip_hash").notNull(),
     createdAt: integer("created_at", { mode: "timestamp" }).notNull().default(sql`(unixepoch())`),
+    /** Ouverture du message (NULL = non lu). */
+    readAt: integer("read_at", { mode: "timestamp" }),
   },
   (t) => [index("messages_created_idx").on(t.createdAt), index("messages_ip_idx").on(t.ipHash, t.createdAt)],
 );

@@ -34,6 +34,7 @@ import { PASS_COOKIE, makePass, passFromCookieHeader, passIsFresh, passCookieOpt
 import { readProtection } from "./lib/protection/store";
 import { routing } from "./i18n/routing";
 import { adminGateAllows, isAdminRequest } from "./lib/auth/guard";
+import { loginUrl, retourFromRequest } from "./lib/auth/retour";
 import { isDevMode } from "./lib/dev-mode";
 import { readRedirectConfig, redirectionFor } from "./lib/domain";
 import { NOT_FOUND_SLUG, publishedSlugExists, redirectedSlug } from "./lib/pages-index";
@@ -149,15 +150,22 @@ async function canPreviewDrafts(request: NextRequest): Promise<boolean> {
  * unique par navigateur, il ne convient pas. Le proxy ajoute donc, SEULEMENT à CETTE requête et pour une session admin vérifiée en
  * base, les cookies d'aperçu (draft mode + thème) ; rien n'est posé dans le navigateur, le trafic public n'est pas concerné.
  */
-/** Développement : l'identifiant du draft mode du serveur dev est écrit dans .next/dev/prerender-manifest.json (le cookie doit le porter). */
+/**
+ * Développement : l'identifiant du draft mode du serveur dev (le cookie doit le porter). Next 16.4 l'écrit dans
+ * .next/dev/server/preview-props.json (son prerender-manifest.json de dev n'a plus de clé `preview`) ; les versions
+ * précédentes le mettaient dans .next/dev/prerender-manifest.json, gardé en repli.
+ */
 function devDraftCookie(): string | null {
   if (process.env.NODE_ENV === "production") return null;
-  try {
-    const manifest = JSON.parse(readFileSync(path.join(process.cwd(), ".next/dev/prerender-manifest.json"), "utf8"));
-    return typeof manifest?.preview?.previewModeId === "string" ? manifest.preview.previewModeId : null;
-  } catch {
-    return null;
-  }
+  const read = (file: string, pick: (json: { previewModeId?: unknown; preview?: { previewModeId?: unknown } }) => unknown): string | null => {
+    try {
+      const id = pick(JSON.parse(readFileSync(path.join(process.cwd(), file), "utf8")));
+      return typeof id === "string" ? id : null;
+    } catch {
+      return null;
+    }
+  };
+  return read(".next/dev/server/preview-props.json", (j) => j.previewModeId) ?? read(".next/dev/prerender-manifest.json", (j) => j.preview?.previewModeId);
 }
 const VIGNETTE = /^[a-z0-9-]{1,80}(?:@\d{1,6})?$/;
 const PREVIEW_COOKIES = /^(__prerender_bypass|theme-preview|theme-preview-banner)=/;
@@ -222,7 +230,11 @@ async function adminGate(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
   // Cookie absent : redirection sans requête en base ; cookie présent : session vérifiée en base (un cookie inventé ne suffit pas).
   if (pathname !== ADMIN_LOGIN && (!getSessionCookie(request) || !(await adminGateAllows(request.headers)))) {
-    return NextResponse.redirect(new URL(ADMIN_LOGIN, request.url));
+    // Retour à la page demandée (B19) : seulement pour une navigation (GET/HEAD), chemin validé par retourFromRequest. Un cookie
+    // présent mais refusé = session expirée (ou révoquée) : la connexion l'annonce (`expiree`).
+    const navigation = request.method === "GET" || request.method === "HEAD";
+    const retour = navigation ? retourFromRequest(pathname, request.nextUrl.search) : null;
+    return NextResponse.redirect(new URL(loginUrl(retour, Boolean(getSessionCookie(request))), request.url));
   }
   if (foreignDeepLink(request)) {
     const away = NextResponse.redirect(new URL("/admin", request.url));
@@ -234,6 +246,8 @@ async function adminGate(request: NextRequest): Promise<NextResponse> {
   const csp = adminCsp(nonce);
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
+  // Page demandée, pour requireAdmin (retour après connexion) ; `set` écrase tout `x-admin-path` envoyé par le client.
+  requestHeaders.set("x-admin-path", request.nextUrl.pathname + request.nextUrl.search);
   requestHeaders.set("Content-Security-Policy", csp);
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", csp);

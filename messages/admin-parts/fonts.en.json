@@ -9,6 +9,12 @@
   "delete": "Delete",
   "deleteTitle": "Delete the font “{name}”?",
   "connectionLost": "Connection lost: try again.",
-  "deleted": "“{name}” deleted",
-  "deleteBody": "Its files are erased from the site. You will be able to choose it again in the editor (it will be downloaded again)."
+  "pageTitle": "Fonts",
+  "pageIntro": "The fonts your site downloads when you pick one in the theme or page editor: where each one is used, what it weighs, and which ones you can remove.",
+  "deleteBody": "It will go to the trash, and can be restored for 30 days. The site keeps showing it until it is permanently deleted; it is no longer offered in the editor.",
+  "toTrash": "Move to the trash",
+  "emptyTitle": "No downloaded fonts",
+  "chooseInEditor": "Pick a font in the theme editor",
+  "trashed": "{count, plural, one {# font in the trash} other {# fonts in the trash}}",
+  "restored": "Restored · “{name}”"
 }

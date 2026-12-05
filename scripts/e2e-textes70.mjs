@@ -449,7 +449,7 @@ try {
       const tsx = (code) => execFileSync(process.execPath, ["--import", "tsx", "--input-type=module", "-e", code], { encoding: "utf8", env: { ...process.env, DATA_DIR: process.env.DATA_DIR } });
       const themeId = JSON.parse(tsx('import { duplicateTheme } from "./src/lib/edit/themes.ts"; console.log(JSON.stringify(duplicateTheme("galerie-lumineuse").data.id));').trim().split("\n").pop());
       await gotoIdle(page, `${BASE}/admin/themes/${encodeURIComponent(themeId)}?etape=textes`);
-      await page.locator(".a-guide-head").waitFor();
+      await page.locator(".th-ed__head").waitFor();
       const gRecent = async () => {
         // La liste vient du serveur (requête après l'affichage) : on attend qu'elle arrive.
         await waitFor(async () => (await page.locator('[data-testid="font-recent-display"] [data-font-recent]').count()) > 0, 8000);
@@ -460,7 +460,7 @@ try {
       await page.locator('[data-font-role="display"] input[type=radio]:not(:checked)').first().check({ force: true });
       await sleep(1200);
       await gotoIdle(page, `${BASE}/admin/themes/${encodeURIComponent(themeId)}?etape=textes`);
-      await page.locator(".a-guide-head").waitFor();
+      await page.locator(".th-ed__head").waitFor();
       const after = await gRecent();
       const stored2 = JSON.parse(sql((db) => db.prepare("select value from settings where key = 'recentFonts'").get()).value);
       ok("F11 …un choix fait ici passe en tête (mémorisé par le serveur, comme sur la toile)", after[0] === stored2[0].replace("embed:", "") && stored2[0] !== "embed:courier-prime", JSON.stringify({ after, stored2 }));

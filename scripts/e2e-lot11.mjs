@@ -84,6 +84,7 @@ const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("dialog", (d) => d.accept());
+page.addLocatorHandler(page.getByRole("button", { name: "Quitter sans enregistrer", exact: true }), (b) => b.click()); // fenêtre « Quitter sans enregistrer ? » de l'admin
 
 await page.goto(`${BASE}/admin/connexion`, { waitUntil: "networkidle" });
 await page.fill("#email", EMAIL);
@@ -316,7 +317,7 @@ if (run("C")) {
   await h2.getByLabel("Casse").selectOption("upper");
   await h2.getByLabel("Espacement des lettres").fill("0.12");
   // Aperçu en direct (postMessage) : la feuille du thème porte la règle.
-  const frame = page.frameLocator("iframe.a-preview-frame");
+  const frame = page.frameLocator("iframe.th-previewframe");
   ok("C2 aperçu en direct : <style id=theme> porte les règles de h2", await waitFor(async () => {
     const css = await page.frames().find((fr) => fr !== page.mainFrame() && fr.name().startsWith("apercu-"))?.evaluate(() => document.getElementById("theme")?.textContent ?? "").catch(() => "");
     return /font-family:var\(--t-font-caption\)/.test(css ?? "") && /text-transform:uppercase/.test(css) && /letter-spacing:0\.12em/.test(css) && /font-weight:300/.test(css);
@@ -367,7 +368,7 @@ if (run("C")) {
       await olds.locator("summary").click();
       await sleep(400);
     }
-    await page.locator("section[data-old]", { has: page.locator(`h2#theme-${importedId}`) }).getByRole("button", { name: /Plus d'actions/ }).click();
+    await page.locator("section[data-old]", { has: page.locator(`h3#theme-${importedId}`) }).getByRole("button", { name: /Plus d'actions/ }).click();
     await page.getByTestId("old-delete").click();
     await page.locator("dialog[open]").getByRole("button", { name: "Supprimer", exact: true }).click();
     await page.locator("dialog[open]").waitFor({ state: "detached" });

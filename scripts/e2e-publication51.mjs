@@ -82,9 +82,9 @@ async function canvas() {
 /** Attend un toast ; en cas d'échec, montre ce que la barre d'enregistrement disait. */
 async function toastOf(text) {
   try {
-    await page.locator(".a-toast", { hasText: text }).first().waitFor({ timeout: 20000 });
+    await page.locator(".tl-toast", { hasText: text }).first().waitFor({ timeout: 20000 });
   } catch (e) {
-    console.log("TOAST ABSENT :", text, "|", (await page.locator(".a-savebar, .a-alert, .a-toast").allTextContents()).join(" / "));
+    console.log("TOAST ABSENT :", text, "|", (await page.locator(".tl-savebar, .a-alert, .tl-toast").allTextContents()).join(" / "));
     await page.screenshot({ path: `${SHOTS}/echec-toast.png` });
     throw e;
   }
@@ -124,7 +124,7 @@ ok("A3 annuler : toujours 404, rien n'est publié", (await anon("/fr/carnets-51"
 await publishBtn.click();
 await page.locator("dialog[open]").getByRole("button", { name: "Mettre en ligne" }).click();
 ok("A4 en-tête : « En ligne » juste après", await waitFor(async () => /^En ligne/.test(await status()), 120000), await status());
-ok("A5 toast : la page est en ligne", (await page.locator(".a-toast", { hasText: "la page est en ligne" }).count()) >= 1);
+ok("A5 toast : la page est en ligne", (await page.locator(".tl-toast", { hasText: "la page est en ligne" }).count()) >= 1);
 ok("A6 public : 200 avec le contenu", await waitFor(async () => { const r = await anon("/fr/carnets-51"); return r.status === 200 && r.html.includes("Titre de base"); }));
 ok("A7 le bouton Publier se grise (rien à publier)", await publishBtn.isDisabled());
 await page.screenshot({ path: `${SHOTS}/A7-apres.png` });
@@ -134,7 +134,9 @@ ok("A8 liste : « En ligne », pas « Pas encore en ligne »", await waitFor(asy
 await page.screenshot({ path: `${SHOTS}/A8-liste.png` });
 
 console.log("== B. Retirer du site");
-await tr().getByRole("button", { name: "Retirer du site" }).click();
+// « Retirer du site » est dans le menu ⋯ de la ligne (planche Pages).
+await tr().getByRole("button", { name: /^Plus d.actions pour/ }).click();
+await page.getByRole("menuitem", { name: "Retirer du site" }).click();
 await toastOf("retirée du site");
 ok("B1 public : 404", await waitFor(async () => (await anon("/fr/carnets-51")).status === 404));
 ok("B2 liste : « Pas encore en ligne » et bouton « Mettre en ligne »", await waitFor(async () => (await tr().getByText("Pas encore en ligne").count()) === 1 && (await tr().getByRole("button", { name: "Mettre en ligne" }).count()) === 1, 15000));
@@ -184,7 +186,7 @@ ok("D3 nouvelle adresse : 200", (await anon("/fr/croquis-51")).status === 200);
 // Deuxième changement, case décochée : l'adresse précédente n'est pas gardée, la première suit la page (chaîne).
 await page.goto(`${BASE}/admin/pages/${id}`, { waitUntil: "networkidle" });
 await page.getByLabel("Adresse en français").fill("croquis-51b");
-await page.locator("label.a-toggle", { hasText: "Garder l'ancienne adresse" }).click();
+await page.locator("label.tl-switch", { hasText: "Garder l'ancienne adresse" }).click();
 await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
 await toastOf("ne marcheront plus");
 ok("D4 case décochée : l'adresse quittée répond 404", (await anon("/fr/croquis-51")).status === 404);

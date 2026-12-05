@@ -8,5 +8,6 @@
   "moveDown": "Descendre {label}",
   "remove": "Retirer {label}",
   "cancel": "Annuler",
-  "add": "+ Réseau"
+  "addLabel": "Réseau",
+  "count": "{n} sur {max} au plus"
 }

@@ -32,7 +32,7 @@ export default function TopMore({
   if (!devices && !onDiscard) return null;
   return (
     <div ref={root} className="ve-more">
-      <button type="button" className="a-btn ve-more-btn" aria-haspopup="menu" aria-expanded={open} aria-label={t("label")} title={t("label")} onClick={() => setOpen((o) => !o)}>
+      <button type="button" className="tl-btn ve-more-btn" aria-haspopup="menu" aria-expanded={open} aria-label={t("label")} title={t("label")} onClick={() => setOpen((o) => !o)}>
         <span aria-hidden="true">⋯</span>
       </button>
       {open && (

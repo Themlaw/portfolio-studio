@@ -244,7 +244,9 @@ const ADMIN_ACTIONS = [
   "importThemeLogoAction",
   "saveSettingsAction",
   "saveSeoAction",
-  "markMessagesSeenAction",
+  "markMessageReadAction",
+  "markAllMessagesReadAction",
+  "restoreMessageAction",
   "setOnboardingHiddenAction",
   "createPageAction",
   "savePageInfoAction",
@@ -256,7 +258,8 @@ const ADMIN_ACTIONS = [
   "siteDraftAction",
   "discardSiteDraftAction",
   "installFontAction",
-  "deleteFontAction",
+  "trashFontAction",
+  "restoreFontAction",
   "deleteMessageAction",
   "deleteAllMessagesAction",
   "createDraftProjectAction",
@@ -666,7 +669,7 @@ r = await http("/admin/connexion?error=%3Cscript%3Ealert(1)%3C%2Fscript%3E&error
 const rendered = (await r.text()).replace(/<script\b[\s\S]*?<\/script>/g, "");
 ok(
   "A2g code d'erreur inconnu → message générique, aucun reflet dans le rendu",
-  /<p class="a-alert">La connexion a échoué\. Réessaie, ou utilise l(&#x27;|')autre méthode\.<\/p>/.test(rendered) &&
+  /<b>La connexion a échoué\. Réessaie, ou utilise l(&#x27;|')autre méthode\.<\/b>/.test(rendered) &&
     !rendered.includes("PIRATE") &&
     !rendered.includes("alert(1)"),
 );
@@ -773,7 +776,7 @@ for (const name of ADMIN_ACTIONS.filter((n) => n !== "signOutAction")) {
     name === "applyKitImportAction" ? "/admin/themes/galerie-lumineuse/kit"
     : name === "saveThemeAction" || name === "importThemeLogoAction" ? "/admin/themes/galerie-lumineuse"
     : name === "savePageInfoAction" ? "/admin/pages/1"
-    : name === "deleteFontAction" ? "/admin/reglages"
+    : name === "trashFontAction" || name === "restoreFontAction" ? "/admin/polices"
     : name === "resetSiteColorsAction" ? "/admin/themes"
     : name === "closeEditSessionAction" || name === "duplicateThemeAction" ? "/admin/themes/galerie-lumineuse"
     : /[vV]ersion/.test(name) ? "/admin/themes/mon-theme/versions"
@@ -970,10 +973,10 @@ await sleep(500);
   ok("FT2 /fonts/<hors empreinte> → 404", r.status === 404, String(r.status));
   r = await http("/fonts/0123456789abcdef.woff2");
   ok("FT2b /fonts/<empreinte inconnue> → 404", r.status === 404, String(r.status));
-  // Suppression d'une police (Réglages) : famille absente ou charge invalide → refus propre, rien d'écrit.
+  // Mise à la corbeille d'une police (page Polices) : famille absente ou charge invalide → refus propre, rien d'écrit.
   for (const arg of ["Inexistante", { constructor: 1 }, "x".repeat(500)]) {
-    const del = await callActionJson(jar, ids.deleteFontAction, [arg], "/admin/reglages");
-    ok(`FT3 deleteFontAction(${JSON.stringify(arg).slice(0, 20)}) → refus, pas d'erreur 500`, del.status === 200 && del.text.includes('"ok":false'), `${del.status} ${del.text.slice(0, 120)}`);
+    const del = await callActionJson(jar, ids.trashFontAction, [arg], "/admin/polices");
+    ok(`FT3 trashFontAction(${JSON.stringify(arg).slice(0, 20)}) → refus, pas d'erreur 500`, del.status === 200 && del.text.includes('"ok":false'), `${del.status} ${del.text.slice(0, 120)}`);
   }
 
   await restartA("ED5");
@@ -2857,7 +2860,7 @@ let r;
 r = await act("setMediaTagsAction", [mA, ["x".repeat(41)]]);
 ok("TAG1 libellé de 41 caractères refusé (40 au plus)", !good(r) && /40 caractères/.test(r.text), r.text.slice(0, 160));
 r = await act("setMediaTagsAction", [mA, Array.from({ length: 21 }, (_, i) => `tag ${i}`)]);
-ok("TAG2 21 tags sur un média refusés (20 au plus)", !good(r) && /20 tags au plus/.test(r.text), r.text.slice(0, 160));
+ok("TAG2 21 tags sur un média refusés (20 au plus)", !good(r) && /20 étiquettes au plus/.test(r.text), r.text.slice(0, 160));
 r = await act("setMediaTagsAction", [mA, Array.from({ length: 20 }, (_, i) => `tag ${i}`)]);
 ok("TAG2b 20 tags acceptés", good(r) && tagsOf(mA).length === 20);
 // Équivalences Unicode : un seul tag ; clé vide refusée.
@@ -2947,7 +2950,7 @@ ok("TAG11 ingestion refusée (415) : le tag demandé n'est pas créé", wavT.sta
   const img = await pngT("#a0a0a0");
   const first = await simple(JSON.stringify(Array.from({ length: 20 }, (_, i) => `plein ${i}`)), img, "plein.png");
   const again = await simple(JSON.stringify(["vingt et unième"]), img, "plein-bis.png");
-  ok("TAG12 dédoublonnage vers un média à 20 tags : envoi accepté, tagWarning, tags inchangés", first.status === 200 && again.status === 200 && again.body.media.id === first.body.media.id && /20 tags au plus/.test(again.body.media.tagWarning ?? "") && tagsOf(first.body.media.id).length === 20, JSON.stringify(again.body).slice(0, 160));
+  ok("TAG12 dédoublonnage vers un média à 20 tags : envoi accepté, tagWarning, tags inchangés", first.status === 200 && again.status === 200 && again.body.media.id === first.body.media.id && /20 étiquettes au plus/.test(again.body.media.tagWarning ?? "") && tagsOf(first.body.media.id).length === 20, JSON.stringify(again.body).slice(0, 160));
 }
 // Ajout / retrait : ids inexistants, mélangés, au-delà de 1000 ; lot sur plusieurs médias.
 {
@@ -2959,7 +2962,7 @@ ok("TAG11 ingestion refusée (415) : le tag demandé n'est pas créé", wavT.sta
   // Lot : A a 20 tags, C en a peu → refus global (rollback), C intact.
   const cBefore = tagsOf(mC);
   const batch = await act("addMediaTagsAction", [[mC, mA], ["lot 1", "lot 2"]]);
-  ok("TAG14 ajout par lot dépassant 20 sur un média : refus global, aucun média modifié", !good(batch) && /20 tags au plus/.test(batch.text) && JSON.stringify(tagsOf(mC)) === JSON.stringify(cBefore) && !query(dirT, "select id from tags where key = 'lot 1'"), batch.text.slice(0, 120));
+  ok("TAG14 ajout par lot dépassant 20 sur un média : refus global, aucun média modifié", !good(batch) && /20 étiquettes au plus/.test(batch.text) && JSON.stringify(tagsOf(mC)) === JSON.stringify(cBefore) && !query(dirT, "select id from tags where key = 'lot 1'"), batch.text.slice(0, 120));
 }
 // Fusion, suppression, renommage : intégrité.
 {

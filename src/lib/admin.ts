@@ -25,6 +25,8 @@ import { own } from "./own";
 import { isSpecialPage, isSpecialSlug } from "./special-pages";
 import { allBlocks, findMediaUsages, findWallpaperUsages, LOGO_USAGE_TYPE, mediaUsagesByMedia, wallpaperUsages } from "./references";
 import { listWallpaperChoices } from "./wallpapers";
+import { trashedFontCount } from "./fonts/library";
+import { readTrashRow } from "./edit/frame-store";
 import { readCardWallpaper, readPagePaper, type CardWallpaper, type PagePaper } from "@/themes/wallpaper";
 import { tagsByMedia, type MediaTag } from "./tags";
 import type { FaviconInput } from "./favicon-spec";
@@ -263,7 +265,7 @@ export const listProjectsForAdmin = (): AdminProjectRow[] => projectRows(false);
 export const listTrashedProjects = (): AdminProjectRow[] => projectRows(true);
 
 /** Ce que « Vider la corbeille » supprimerait : de quoi nommer ce qui sera perdu. */
-export type TrashSummary = { pages: number; projects: number; media: number; slots: number; total: number };
+export type TrashSummary = { pages: number; projects: number; media: number; slots: number; total: number; wallpapers: number; frames: number; fonts: number };
 
 export function getTrashSummary(): TrashSummary {
   const db = getDb();
@@ -271,7 +273,10 @@ export function getTrashSummary(): TrashSummary {
   const media = db.select({ n: count() }).from(schema.media).where(isNotNull(schema.media.deletedAt)).get()?.n ?? 0;
   const trashedProjects = db.select({ id: schema.projects.id }).from(schema.projects).where(isNotNull(schema.projects.deletedAt)).all().map((p) => p.id);
   const slots = db.select({ p: schema.slots.projectId }).from(schema.slots).all().filter((s) => trashedProjects.includes(s.p)).length;
-  return { pages, projects: trashedProjects.length, media, slots, total: pages + media + trashedProjects.length };
+  const wallpapers = db.select({ n: count() }).from(schema.wallpapers).where(isNotNull(schema.wallpapers.deletedAt)).get()?.n ?? 0;
+  const frames = Object.keys(readTrashRow()).length;
+  const fonts = trashedFontCount();
+  return { pages, projects: trashedProjects.length, media, slots, wallpapers, frames, fonts, total: pages + media + trashedProjects.length + wallpapers + frames + fonts };
 }
 
 /**
@@ -745,7 +750,7 @@ export function overlayProjectSlugs(pageId: number): string[] {
 
 /* ---- Messages du formulaire de contact (v0.13) --------------------------- */
 
-export type AdminMessage = { id: number; subject: string; replyTo: string | null; fields: { label: string; value: string }[]; createdAt: Date; page: string | null };
+export type AdminMessage = { id: number; subject: string; replyTo: string | null; fields: { label: string; value: string }[]; createdAt: Date; page: string | null; /** Ouverture du message ; null = non lu. */ readAt: Date | null };
 
 /** Derniers messages reçus (lecture directe). */
 export function listMessages(limit = 200): AdminMessage[] {
@@ -760,7 +765,7 @@ export function listMessages(limit = 200): AdminMessage[] {
     .map((m) => {
       const parsed = parseJson(m.fields);
       const fields = Array.isArray(parsed) ? parsed.filter((f) => f && typeof f.label === "string" && typeof f.value === "string") : [];
-      return { id: m.id, subject: m.subject, replyTo: m.replyTo, fields, createdAt: m.createdAt, page: m.pageId ? (titles.get(m.pageId) ?? null) : null };
+      return { id: m.id, subject: m.subject, replyTo: m.replyTo, fields, createdAt: m.createdAt, page: m.pageId ? (titles.get(m.pageId) ?? null) : null, readAt: m.readAt };
     });
 }
 
@@ -770,16 +775,9 @@ export function listMessages(limit = 200): AdminMessage[] {
  */
 export const messagesEmailConfigured = (): boolean => false;
 
-/** Numéro du dernier message déjà vu (réglage `messagesSeen`), 0 si jamais. */
-export function lastSeenMessageId(): number {
-  const row = getDb().select().from(schema.settings).where(eq(schema.settings.key, "messagesSeen")).get();
-  const v = row ? parseJson(row.value) : undefined;
-  return Number.isInteger(v) && (v as number) > 0 ? (v as number) : 0;
-}
-
-/** Messages arrivés depuis la dernière visite de la page Messages (pastille du menu, carte du tableau de bord). */
+/** Messages non lus (`read_at` vide) : pastille du menu, carte du tableau de bord. La vérité est la colonne, plus l'ancien repère `messagesSeen`. */
 export function countUnreadMessages(): number {
-  return getDb().select({ n: count() }).from(schema.messages).where(sql`${schema.messages.id} > ${lastSeenMessageId()}`).get()?.n ?? 0;
+  return getDb().select({ n: count() }).from(schema.messages).where(isNull(schema.messages.readAt)).get()?.n ?? 0;
 }
 
 export { MESSAGES_CAP } from "./contact-form";

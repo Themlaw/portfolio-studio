@@ -1,9 +1,6 @@
 {
   "title": "Settings",
-  "intro": "Your site's identity: your name, what you do, the address people can write to you at, and your social links. Here, a change goes live as soon as you save; in the editor, the same fields are published with the page you publish.",
-  "journalAsk": "Need to know what was changed, when, and from which page?",
-  "journalOpen": "Open the journal",
-  "advanced": "Advanced",
+  "intro": "Your site's identity, its networks, how it is shared and how your images are protected. Here, a change goes live as soon as you save; in the editor, the same fields are published with the page you publish.",
   "draftPending": "Site changes are waiting in the editor.",
   "draftBody": " The menu, header, footer or styles have been changed there but are not live yet: they will go live when you publish any page. The fields below already show what is pending for the name, role, email, credit line and social links: saving them here puts them live right away. The other pending changes (menu, styles, logo) stay as they are.",
   "openEditor": "Open the editor",
@@ -20,5 +17,17 @@
   "socials": "Social links",
   "socialsHelp": "Shown in the footer and on the About page, in this order.",
   "headerSocials": "Social icons in the header",
-  "headerSocialsHelp": "Right before the language switch (FR / EN), icons only; on a phone, inside the menu."
+  "headerSocialsHelp": "Right before the language switch (FR / EN), icons only; on a phone, inside the menu.",
+  "sectionsLabel": "Settings sections",
+  "nav": {
+    "identite": "Identity",
+    "reseaux": "Networks",
+    "partage": "Sharing and search",
+    "protection": "Image protection",
+    "avance": "Advanced"
+  },
+  "identityHelp": "The name, job and address shown across the whole site.",
+  "headerSocialsToggle": "Show the icons in the header",
+  "advancedHelp": "Technical settings only. Nothing here changes what your visitors see.",
+  "viewSite": "View site"
 }

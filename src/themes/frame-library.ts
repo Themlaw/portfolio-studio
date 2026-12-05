@@ -3,7 +3,7 @@
  *
  * Un cadre importé = une image (PNG / WebP transparent, ou SVG) découpée en 9 parties comme le cadre du kit (border-image) :
  * `slice` = marges de découpe en px de l'image (haut, droite, bas, gauche) ; `thickness` = épaisseur AFFICHÉE du côté du haut
- * (px CSS), les trois autres côtés suivent proportionnellement. Stockée dans le réglage `frameLibrary` (aucune table, aucun SQL) ;
+ * (px CSS), les trois autres côtés suivent proportionnellement. Stockée dans le réglage `frameLibrary` (aucune table, aucun SQL ; corbeille : réglage à part `frameTrash`) ;
  * les fichiers vivent sous `/media/kit/<hash>.<ext>` comme les dessins du kit (mêmes conversions au plus léger : AVIF + WebP, ou
  * SVG optimisé). Un cadre choisi sur une photo est `frame: { kind: "custom", id }` (src/lib/look.ts).
  *
@@ -47,20 +47,53 @@ export type FrameEntry = z.infer<typeof FrameEntrySchema>;
 
 const LibrarySchema = z.strictObject({ frames: z.array(z.unknown()) });
 
-/** Lecture tolérante du réglage : les entrées invalides sont ignorées (jamais une exception au rendu). */
+/**
+ * Corbeille (A4) : réglage à part `frameTrash`, identifiant → date (ms) de la mise à la corbeille. `FrameEntrySchema` et le réglage
+ * `frameLibrary` gardent EXACTEMENT leur forme d'avant : une version qui ne connaît pas la corbeille (retour arrière, sauvegarde
+ * restaurée) ignore `frameTrash` et revoit simplement tous les cadres actifs, sans en perdre un. Un cadre à la corbeille garde sa
+ * règle CSS (ce qui le porte déjà continue de s'afficher) mais n'est plus proposé au choix.
+ */
+export const FRAME_TRASH_KEY = "frameTrash";
+export type FrameTrash = Record<string, number>;
+
+const isRec = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v === "object" && !Array.isArray(v);
+const validDate = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0;
+
+/**
+ * Lecture tolérante du réglage : les entrées invalides sont ignorées (jamais une exception au rendu). Un champ `deletedAt` posé par une
+ * première forme de la corbeille (avant `frameTrash`) est écarté avant validation : l'entrée reste lue, jamais perdue (voir `readFrameTrash`).
+ */
 export function readFrameLibrary(raw: unknown): FrameEntry[] {
   const lib = LibrarySchema.safeParse(raw);
   if (!lib.success) return [];
   const seen = new Set<string>();
   const out: FrameEntry[] = [];
   for (const e of lib.data.frames) {
-    const p = FrameEntrySchema.safeParse(e);
+    const clean = isRec(e) && "deletedAt" in e ? Object.fromEntries(Object.entries(e).filter(([k]) => k !== "deletedAt")) : e;
+    const p = FrameEntrySchema.safeParse(clean);
     if (!p.success || seen.has(p.data.id) || (!p.data.image.svg && !(p.data.image.avif && p.data.image.webp))) continue;
     seen.add(p.data.id);
     out.push(p.data);
   }
   return out;
 }
+
+/**
+ * Cadres à la corbeille : le réglage `frameTrash`, complété par les anciens champs `deletedAt` des entrées (conversion à la lecture :
+ * la première écriture de la bibliothèque les range dans `frameTrash`). Les identifiants absents de la bibliothèque sont écartés.
+ */
+export function readFrameTrash(rawTrash: unknown, rawLibrary: unknown): FrameTrash {
+  const ids = new Set(readFrameLibrary(rawLibrary).map((e) => e.id));
+  const out: FrameTrash = {};
+  if (isRec(rawLibrary) && Array.isArray(rawLibrary.frames)) {
+    for (const e of rawLibrary.frames) if (isRec(e) && typeof e.id === "string" && ids.has(e.id) && validDate(e.deletedAt)) out[e.id] = e.deletedAt;
+  }
+  if (isRec(rawTrash)) for (const [id, at] of Object.entries(rawTrash)) if (ids.has(id) && validDate(at)) out[id] = at;
+  return out;
+}
+
+/** Cadres proposés au choix (menu de la toile, admin) : ceux qui ne sont pas à la corbeille. */
+export const activeFrames = <T extends Pick<FrameEntry, "id">>(list: readonly T[], trash: FrameTrash): T[] => list.filter((e) => !Object.hasOwn(trash, e.id));
 
 /** Épaisseur affichée par côté (px CSS) : [haut, droite, bas, gauche], proportionnelle à la découpe. */
 export function frameWidths(e: Pick<FrameEntry, "slice" | "thickness">): [number, number, number, number] {

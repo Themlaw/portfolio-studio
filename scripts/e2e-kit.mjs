@@ -70,12 +70,12 @@ async function sendAndReview(files, count) {
   await gotoIdle(page, `${BASE}/admin/themes/galerie-lumineuse/kit`);
   await page.setInputFiles('[data-testid="kit-file"]', files);
   await page.waitForURL(/\/kit\?import=/, { timeout: 180000 });
-  await page.locator(".a-kit-card").nth(count - 1).waitFor({ timeout: 240000 });
+  await page.locator(".th-kitcard").nth(count - 1).waitFor({ timeout: 240000 });
   await page.waitForLoadState("networkidle");
-  await page.waitForFunction(() => [...document.querySelectorAll(".a-kit-card img")].every((i) => i.complete), null, { timeout: 30000 });
-  const cards = await page.$$eval(".a-kit-card", (els) => els.map((e) => ({ slot: e.dataset.slot, change: e.dataset.change, status: e.dataset.status, title: e.querySelector("h3")?.textContent ?? "" })));
-  const imgs = await page.$$eval('.a-kit-card[data-slot="icones/fleche-droite"] img', (els) => els.map((i) => ({ alt: i.alt, w: i.naturalWidth })));
-  const sections = await page.$$eval(".a-kit-file", (els) => els.map((e) => ({ file: e.dataset.file, received: e.dataset.received, title: e.querySelector("h3")?.textContent ?? "", cards: e.querySelectorAll(".a-kit-card").length })));
+  await page.waitForFunction(() => [...document.querySelectorAll(".th-kitcard img")].every((i) => i.complete), null, { timeout: 30000 });
+  const cards = await page.$$eval(".th-kitcard", (els) => els.map((e) => ({ slot: e.dataset.slot, change: e.dataset.change, status: e.dataset.status, title: e.querySelector("h3")?.textContent ?? "" })));
+  const imgs = await page.$$eval('.th-kitcard[data-slot="icones/fleche-droite"] img', (els) => els.map((i) => ({ alt: i.alt, w: i.naturalWidth })));
+  const sections = await page.$$eval(".th-kitfile", (els) => els.map((e) => ({ file: e.dataset.file, received: e.dataset.received, title: e.querySelector("h3")?.textContent ?? "", cards: e.querySelectorAll(".th-kitcard").length })));
   return { cards, imgs, sections };
 }
 
@@ -124,14 +124,14 @@ ok("trois PSD dans l'archive, sous leurs noms d'export", ["1-decor-accueil.psd",
 
 await gotoIdle(page, `${BASE}/admin/themes/galerie-lumineuse/kit`);
 await page.setInputFiles('[data-testid="kit-file"]', NOT_PSD);
-const refusal = await page.locator(".a-kit-drop [role=alert]").textContent({ timeout: 30000 });
+const refusal = await page.locator(".th-kitdrop [role=alert]").textContent({ timeout: 30000 });
 ok("fichier qui n'est pas un PSD : refusé, message clair", /pas un fichier Photoshop/.test(refusal ?? ""), refusal ?? "");
 
 // A1. L'archive entière (icônes retouchées dedans) : 17 éléments, un seul redessiné.
 const a = await sendAndReview(zipEdited, 16);
 const changedA = a.cards.filter((c) => c.change !== "unchanged");
 ok("archive : seule « Flèche droite » redessinée (dessin en grand, réduit par le site)", changedA.length === 1 && changedA[0].slot === "icones/fleche-droite" && /Flèche droite : redessinée/.test(changedA[0].title), JSON.stringify(changedA));
-ok("archive : 24 inchangés sur 25 (reconnus par l'identifiant d'export), curseurs compris", a.cards.length === 25 && a.cards.filter((c) => c.change === "unchanged").length === 24 && /identifiant du fichier/.test(await page.locator(".a-kit-summary").textContent()));
+ok("archive : 24 inchangés sur 25 (reconnus par l'identifiant d'export), curseurs compris", a.cards.length === 25 && a.cards.filter((c) => c.change === "unchanged").length === 24 && /identifiant du fichier/.test(await page.locator(".th-kitsum").textContent()));
 ok("archive : revue groupée par fichier (décor 5, logo 4, icônes 16), tous reçus", a.sections.map((s) => `${s.file}:${s.received}:${s.cards}`).join(",") === "decor:true:5,logo:true:4,icones:true:16", JSON.stringify(a.sections));
 ok("avant / après affichés pour la flèche", a.imgs.length === 2 && a.imgs.every((i) => i.w > 0), JSON.stringify(a.imgs));
 await page.screenshot({ path: `${SHOTS}/revue-archive-1440.png`, fullPage: true });

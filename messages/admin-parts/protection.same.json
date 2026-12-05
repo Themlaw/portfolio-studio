@@ -1,5 +1,7 @@
 {
   "keys": [
-    "level.standard.name"
+    "level.standard.name",
+    "fields.rightsNotice.exampleFr",
+    "fields.rightsNotice.exampleEn"
   ]
 }

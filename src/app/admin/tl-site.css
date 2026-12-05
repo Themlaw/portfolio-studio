@@ -1,0 +1,74 @@
+/* Écrans du bloc « Site » (Réglages, Sauvegardes, Journal, Compte, Corbeille) : seulement ce qui n'est pas dans tl.css. */
+
+.tl-site-head { display: block; }
+.tl-site-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.tl-site-fieldset > legend { margin-bottom: var(--space-2); padding: 0; }
+
+/* Navigation de section : sous 56 rem, une rangée qui défile à l'horizontale. */
+@media (max-width: 56rem) {
+  .tl-site-subnav { display: flex; overflow-x: auto; gap: var(--space-1); border-bottom: 1px solid var(--border); padding-bottom: var(--space-2); }
+  .tl-site-subnav a { min-height: var(--touch, 2.75rem); white-space: nowrap; }
+}
+
+/* Choix du niveau de protection : des cartes en radio (comme tl-choice, mais en boutons à flèches). */
+.tl-site-levels { display: grid; gap: var(--space-2); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 40rem) { .tl-site-levels { grid-template-columns: minmax(0, 1fr); } }
+.tl-site-level { display: flex; gap: var(--space-3); align-items: flex-start; text-align: left; padding: var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.tl-site-level:hover { border-color: var(--text-2); }
+.tl-site-level.is-selected { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.tl-site-level[aria-disabled="true"] { cursor: default; }
+.tl-site-level b { display: flex; gap: var(--space-2); align-items: center; font-weight: 600; }
+.tl-site-level small { display: block; color: var(--text-2); font-size: var(--step--1); }
+.tl-site-level small.tl-meta { margin-top: var(--space-1); }
+.tl-site-level__radio { flex: none; width: 1rem; height: 1rem; margin-top: 0.2rem; border: 1.5px solid var(--border-strong); border-radius: var(--radius-pill); background: var(--surface); }
+.tl-site-level.is-selected .tl-site-level__radio { border-color: var(--accent); box-shadow: inset 0 0 0 3px var(--surface); background: var(--accent); }
+
+/* Dialogues plus larges (tableau, liste de robots). */
+.tl-dialog:has(.tl-site-wide) { max-width: 44rem; width: calc(100vw - var(--space-6)); }
+
+/* Partage : image choisie, aperçu du lien, icône de l'onglet. */
+.tl-site-pick { gap: var(--space-3); }
+.tl-site-pick__thumb { width: 6rem; aspect-ratio: 1200 / 630; overflow: hidden; border-radius: var(--radius-xs); flex: none; display: grid; place-items: center; background: var(--surface-2); text-align: center; }
+.tl-site-pick__thumb img { width: 100%; height: 100%; object-fit: cover; }
+.tl-site-card { max-width: 26rem; }
+.tl-site-card__art { display: grid; place-items: center; aspect-ratio: 1200 / 630; width: 100%; overflow: hidden; border-radius: var(--radius-xs); background: var(--surface-2); text-align: center; padding: var(--space-2); }
+.tl-site-card__art img { width: 100%; height: 100%; object-fit: cover; }
+.tl-site-tab { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.tl-site-tab__dot { min-width: 1rem; height: 1rem; padding: 0 0.15rem; border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-size: var(--step--1); line-height: 1; }
+
+/* Réseaux : le panneau de choix d'un réseau s'ouvre sous la ligne. */
+.tl-socials__row .a-sp-panel { margin: 0; border-radius: 0; border-width: 1px 0 0; }
+
+/* Sauvegardes : blocs espacés, commande à copier. */
+.tl-site-block { margin-top: var(--space-6); }
+.tl-site-code { white-space: pre-wrap; word-break: break-all; margin: var(--space-2) 0; padding: var(--space-3); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: var(--step--1); }
+
+/* Journal : filtres en grille, compteur, colonne « Type » masquée sur mobile. */
+.tl-site-filters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) auto; gap: var(--space-4); align-items: end; }
+.tl-site-filters .tl-field + .tl-field { margin-top: 0; }
+.tl-site-filters__go { align-self: end; }
+.tl-site-count { margin: var(--space-4) 0 var(--space-3); }
+@media (max-width: 56rem) {
+  .tl-site-filters { grid-template-columns: minmax(0, 1fr); }
+  .tl-site-hide-sm { display: none; }
+}
+.tl-chip { text-decoration: none; }
+.tl-btn[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
+
+/* Compte : mot de passe avec bouton œil dans le champ (comme à la connexion). */
+.tl-site-pw { position: relative; display: flex; align-items: center; }
+.tl-site-pw .tl-input { padding-right: calc(var(--control-h) + var(--space-1)); }
+.tl-site-pw__eye { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
+
+/* Corbeille unique */
+.tc-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tc-art { display: grid; place-items: center; background: var(--surface-2); flex: none; }
+.tc-aa { font-family: var(--font-serif, serif); font-size: var(--step-1); color: var(--text-2); }
+@media (max-width: 56rem) {
+  /* Mobile : type et date côte à côte (le tableau en cartes de tl-contenu.css les empile sinon). */
+  .tc-table tr { grid-template-columns: 1fr 1fr; align-items: start; }
+  .tc-table td:first-child, .tc-table td.tl-actions { grid-column: 1 / -1; }
+}
+@media (max-width: 40rem) {
+  .tl-danger:has(#tc-danger) .tl-danger__row { flex-direction: column; align-items: stretch; }
+}

@@ -113,12 +113,15 @@ const adminCookie = async () => cookieHeader(ctx);
 
 /** Réglage de la protection par l'admin (interface), puis attend l'enregistrement. */
 async function openSettings() {
-  await page.goto(`${BASE}/admin/reglages`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE}/admin/reglages?section=protection`, { waitUntil: "networkidle" });
   await page.getByTestId("protection-form").waitFor();
 }
 async function saveProtection() {
   const form = page.getByTestId("protection-form");
   await form.getByRole("button", { name: /Enregistrer/ }).click();
+  // Le niveau « Ouvert » (plus aucune protection) se confirme dans une fenêtre.
+  const confirm = page.getByRole("dialog").getByRole("button", { name: "Enregistrer le niveau Ouvert" });
+  if (await confirm.waitFor({ state: "visible", timeout: 1500 }).then(() => true, () => false)) await confirm.click();
   await page.getByText("protection appliquée", { exact: false }).first().waitFor();
 }
 const stored = () => JSON.parse(sql((db) => db.prepare("select value from settings where key = 'protection'").get())?.value ?? "null");
@@ -523,11 +526,11 @@ try {
   if (run("M")) await section("M", async () => {
     await openSettings();
     const form = page.getByTestId("protection-form");
-    ok("M1 section « Protection des images » dans Réglages", (await form.getByRole("heading", { name: "Protection des images" }).count()) === 1);
+    ok("M1 section « Protection des images » dans Réglages", (await page.getByRole("heading", { name: "Protection des images", level: 2 }).count()) === 1);
     ok("M2 encadré honnête (capture d'écran, Glaze)", /Une capture d'écran reste toujours possible\./.test((await page.getByTestId("protection-honest").textContent()) ?? "") && /Glaze/.test((await page.getByTestId("protection-honest").textContent()) ?? ""));
     const checked = async (l) => (await page.getByTestId(`protection-level-${l}`).getAttribute("aria-checked")) === "true";
     ok("M3 niveau affiché : Renforcé", (await checked("reinforced")) && !(await checked("open")) && !(await checked("custom")));
-    const widthOptions = await page.getByTestId("protection-maxwidth").locator("option").evaluateAll((o) => o.map((x) => x.value));
+    const widthOptions = await page.getByTestId("protection-maxwidth").locator("button").evaluateAll((o) => o.map((x) => x.textContent?.replace(/\D/g, "")));
     ok("M3b tailles proposées : 960, 1600, 2400 (variantes réellement produites)", JSON.stringify(widthOptions) === JSON.stringify(["960", "1600", "2400"]), widthOptions.join(","));
     ok("M3c un seul arrêt de tabulation dans les niveaux (roving tabindex)", (await page.locator('[role="radio"][tabindex="0"]').count()) === 1 && (await page.getByTestId("protection-level-reinforced").getAttribute("tabindex")) === "0");
     await page.getByTestId("protection-level-reinforced").focus();
@@ -535,11 +538,11 @@ try {
     ok("M3d flèche gauche : Standard est choisi et reçoit le focus", (await checked("standard")) && (await page.evaluate(() => document.activeElement?.getAttribute("data-testid"))) === "protection-level-standard");
     await page.keyboard.press("ArrowRight");
     ok("M3e flèche droite : retour à Renforcé", await checked("reinforced"));
-    ok("M4 chaque réglage a sa phrase d'aide", (await form.locator(".a-protection-row .a-help").count()) === 9);
+    ok("M4 chaque réglage a sa phrase d'aide", (await form.locator(".tl-setting__help").count()) === 9);
     await page.screenshot({ path: path.join(SHOTS, "admin-reglages.png"), fullPage: true }).catch(() => {});
     // Niveau Ouvert : effet immédiat.
     await page.getByTestId("protection-level-open").click();
-    ok("M5 clic sur Ouvert : le niveau change et les interrupteurs suivent", (await checked("open")) && (await page.getByTestId("protection-switch-visitorPass").getAttribute("aria-checked")) === "false" && (await page.getByTestId("protection-maxwidth").inputValue()) === "2400");
+    ok("M5 clic sur Ouvert : le niveau change et les interrupteurs suivent", (await checked("open")) && !(await page.getByTestId("protection-switch-visitorPass").isChecked()) && (await page.getByTestId("protection-maxwidth-2400").getAttribute("aria-checked")) === "true");
     await saveProtection();
     ok("M6 enregistré : réglage en base", stored()?.visitorPass === false && stored()?.maxWidth === 2400 && stored()?.allowEmbedding === true);
     const url = urls.find((u) => /\/480\.webp$/.test(u)) ?? urls[0];
