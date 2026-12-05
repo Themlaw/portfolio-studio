@@ -38,6 +38,28 @@ import sharp from "sharp";
 import { createOnCanvas } from "./lib/projet111.mjs";
 
 import { sharedOk } from "./lib/parts.mjs";
+import { publishBlocks } from "./lib/page-draft.mjs";
+import { resetThemes } from "./lib/theme-reset.mjs";
+import { activateThemeUi } from "./lib/theme-live.mjs";
+import { resetSeedPages } from "./lib/seed-pages.mjs";
+
+// Rejouable : les six pages du jeu de départ repartent de leur contenu d'origine (d'autres suites les réécrivent).
+resetSeedPages();
+// Menu et réseaux publiés d'un passage précédent (liens ajoutés, entrée renommée) : retour au jeu de départ.
+{
+  const db = new Database(path.join(process.env.DATA_DIR ?? "data", "portfolio.db"));
+  db.pragma("busy_timeout = 5000");
+  const put = db.prepare("insert into settings (key, value) values (?, ?) on conflict(key) do update set value = excluded.value");
+  // Nom du site : le passage Q le change en « Atelier Camille » (et le publie) ; un second passage partirait d'un nom déjà identique.
+  const site = JSON.parse(db.prepare("select value from settings where key = 'site'").get()?.value ?? "{}");
+  if (site.name?.fr === "Atelier Camille") {
+    site.name = { fr: "Nom synthétique 97", en: "" };
+    put.run("site", JSON.stringify(site));
+  }
+  put.run("nav", JSON.stringify([2, 3, 4, 5].map((pageId) => ({ kind: "page", pageId }))));
+  put.run("socials", JSON.stringify(["Instagram", "Tumblr", "LinkedIn"].map((label) => ({ label, href: "#" }))));
+  db.close();
+}
 
 const BASE = process.env.BASE ?? "http://localhost:3001";
 const EMAIL = process.env.ADMIN_EMAIL;
@@ -49,6 +71,17 @@ const ONLY = process.env.ONLY ?? "";
 const ENGINE = process.env.BROWSER === "firefox" ? firefox : chromium;
 mkdirSync(SHOTS, { recursive: true });
 const PROJECT = "Atelier des brumes";
+// Les projets créés sur la toile par un passage précédent (même nom) ne doivent pas être confondus avec celui de ce passage.
+{
+  const db = new Database(DB);
+  db.pragma("busy_timeout = 5000");
+  const ids = db.prepare("select id from projects where json_extract(title, '$.fr') = ?").all(PROJECT).map((r) => r.id);
+  for (const id of ids) {
+    db.prepare("delete from slots where project_id = ?").run(id);
+    db.prepare("delete from projects where id = ?").run(id);
+  }
+  db.close();
+}
 
 let failures = 0;
 function ok(label, cond, detail = "") {
@@ -123,6 +156,14 @@ await page.goto(`${BASE}/admin/connexion`, { waitUntil: "networkidle" });
 await page.fill("#email", EMAIL);
 await page.fill("#password", PASSWORD);
 await Promise.all([page.waitForURL((u) => !u.pathname.startsWith("/admin/connexion"), { timeout: 90000 }), page.click("button[type=submit]")]);
+
+// Thème en ligne : celui du jeu de départ (hero « parallax-layers », avec accroche et étiquette modifiables sur la toile). Une autre suite
+// peut avoir laissé « Mon thème » en ligne avec un autre hero : remise à zéro puis publication par l'interface (le cache suit).
+resetThemes();
+await activateThemeUi(page, BASE, "galerie-lumineuse");
+// La remise à zéro des pages (écrite en base) ne vide pas le cache du site : on republie l'Accueil et Personnages par l'éditeur
+// (revalidation du produit) pour que la toile et le site montrent bien le contenu d'origine.
+for (const id of [1, 2]) await publishBlocks(page, BASE, id, (blocks) => blocks, () => q("select draft from pages where id = ?", id)[0]?.draft === null);
 
 /* ---- Aides ------------------------------------------------------------------ */
 
@@ -295,7 +336,7 @@ if (run("B")) {
   ok("B3 projet créé : la planche apparaît", await until(f, (s) => Boolean(document.querySelector(s)), sel.board));
   await settled();
   const created = q("select id, slug, draft_page_id p from projects where json_extract(title,'$.fr') = ?", PROJECT)[0];
-  ok("B4 projet en brouillon de la page, cité par la planche", created?.p === 1 && findIn(draftOf().blocks, (b) => b.type === "project-board")?.props.project === created.slug, JSON.stringify(created));
+  ok("B4 projet en brouillon de la page, cité par la planche", created?.p === 1 && Boolean(findIn(draftOf().blocks, (b) => b.type === "project-board" && b.props.project === created.slug)), JSON.stringify(created)); // l'accueil du jeu de départ a déjà deux planches : on cherche celle du projet créé
   // Titre (raccourci glissé) juste au-dessus de la planche, puis lié à ce projet depuis le panneau « Réglages ».
   await center(f, sel.board);
   const above = await framePoint(f, sel.board, "top");
@@ -305,7 +346,7 @@ if (run("B")) {
   await page.keyboard.press("Enter");
   await settled();
   const top = draftOf().blocks;
-  const bi = top.findIndex((b) => b.type === "project-board");
+  const bi = top.findIndex((b) => b.type === "project-board" && b.props.project === created.slug);
   ok("B5 Titre posé juste avant la planche, sur la page (pas dans un conteneur)", top[bi - 1]?.type === "section-title", JSON.stringify(top.map((b) => b.type)));
   const titleUid = top[bi - 1].uid;
   await f.locator(`[data-edit-block="${titleUid}"] h2`).first().click();
@@ -505,7 +546,8 @@ if (run("G")) {
   // La sélection de l'en-tête peut se perdre si un rendu du serveur remplace le DOM entre le clic et son traitement : on reclique.
   let g1 = false;
   for (let i = 0; i < 3 && !g1; i++) {
-    await f.locator(".site-header .site-header-bar").click({ position: { x: 600, y: 20 } });
+    // Haut de la barre (marge intérieure) : au milieu, le survol d'un lien du menu ouvre sa barre d'outils, qui recevrait le clic.
+    await f.locator(".site-header .site-header-bar").click({ position: { x: 600, y: 3 } });
     g1 = await until(f, () => /commun à toutes les pages/.test(document.querySelector(".pe-selected.pe-global .pe-tag")?.textContent ?? ""), undefined, 10000);
   }
   const siteEditors = await page
@@ -590,17 +632,17 @@ if (run("I")) {
   if (grid && video) {
     await page.getByRole("button", { name: "Publier" }).click();
     ok("I0 publication refusée tant qu'une vidéo est à choisir (bloc signalé)", await until(page, () => /Publication impossible|corrige/.test(document.querySelector(".ve-alert")?.textContent ?? ""), null, 30000));
-    for (let n = 0; n < 2; n++) {
+    for (let n = 0; n < 4; n++) {
       if (!(await f.locator(`[data-edit-block="${grid.uid}"] .pe-media-video`).count())) break;
       await center(f, `[data-edit-block="${grid.uid}"] .pe-media-video`);
       const target = await framePoint(f, `[data-edit-block="${grid.uid}"] .pe-media-video`);
       await dragMedia(video, target);
       await settled();
     }
-    ok("I0b vidéos placées dans les cellules restantes", videoGrid().props.children.every((c) => c.props.mediaId));
+    ok("I0b vidéos placées dans les cellules restantes", videoGrid().props.children.every((c) => c.props.mediaId), JSON.stringify(videoGrid().props.children.map((c) => [c.type, c.props.mediaId])));
   }
   await page.getByRole("button", { name: "Publier" }).click();
-  ok("I1 publication acceptée", await published());
+  ok("I1 publication acceptée", await published(), await page.locator(".ve-alert").first().innerText().catch(() => "aucune alerte"));
   const pub = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const pp = await pub.newPage();
   await pp.goto(`${BASE}/fr`, { waitUntil: "networkidle" });
@@ -963,13 +1005,14 @@ if (run("Q")) {
   const rp = await ctx.newPage();
   await rp.goto(`${BASE}/admin/reglages`, { waitUntil: "domcontentloaded" });
   await rp.getByText("Nom affiché").first().waitFor({ timeout: 60000 });
-  const tabs = rp.getByRole("tablist", { name: /Nom affiché/ });
-  const field = tabs.locator("xpath=..").locator("input");
+  // Réglages (Table lumineuse) : groupe de boutons « FR / EN » (aria-pressed) au-dessus d'un seul champ.
+  const tabs = rp.getByRole("group", { name: /Nom affiché/ });
+  const field = rp.getByRole("textbox", { name: "Nom affiché" });
   const frValue = await field.inputValue();
   // Page chargée à « domcontentloaded » : le clic peut précéder l'hydratation, on le rejoue jusqu'à ce que l'onglet réponde.
   let enValue = frValue;
   for (let essai = 0; essai < 8 && enValue === frValue; essai++) {
-    await tabs.getByRole("tab", { name: /EN|Anglais/ }).click();
+    await tabs.getByRole("button", { name: /^EN/ }).click();
     await sleep(600);
     enValue = await field.inputValue();
   }
