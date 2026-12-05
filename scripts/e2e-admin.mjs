@@ -12,7 +12,7 @@
  *     supprimer une page référencée → bloqué avec la liste ; ordre du menu.
  *  C. Réglages : URL javascript: refusée, mention de pied modifiée → le pied
  *     de page public change.
- *  D. Polices téléchargées (Réglages) : bibliothèque semée en base + fichiers
+ *  D. Polices téléchargées (page Polices, plus dans Réglages) : bibliothèque semée en base + fichiers
  *     factices (aucun accès à Google) ; liste, styles, quota, police utilisée
  *     sans bouton « Supprimer », suppression d'une police inutilisée.
  * L'état initial est restauré à la fin (page supprimée, mention et ordre du
@@ -25,6 +25,7 @@ import path from "node:path";
 import { chromium } from "playwright";
 
 import { publishBlocks } from "./lib/page-draft.mjs";
+import { resetThemes } from "./lib/theme-reset.mjs";
 import { gotoThemesPage } from "./lib/theme-live.mjs";
 import { gotoIdle } from "./lib/idle.mjs";
 
@@ -113,6 +114,8 @@ try {
   await page.waitForURL(`${BASE}/admin`);
 
   // ---- A. Thème (lot 60 : Mon thème et ses versions) ----------------------------------------------------
+  // La section suppose une base sans « Mon thème » (un passage précédent ou une autre suite peut l'avoir créé) : remise à zéro.
+  resetThemes();
   await gotoThemesPage(page, BASE);
   const source = page.locator("section[data-model]", { has: page.locator("h3#theme-galerie-lumineuse") });
   // Le modèle déjà en ligne : « Utiliser ce modèle » crée Mon thème (version 1) et le publie aussitôt (même rendu).
@@ -180,7 +183,7 @@ try {
   await page.reload({ waitUntil: "networkidle" });
   await page.getByTestId("mine-publish").click();
   const dlg = page.locator("dialog[open]");
-  ok("A9 confirmation « En ligne : v1 → Mon thème : v2 »", /En ligne : v1\s*→\s*Mon thème : v2/.test(await dlg.locator(".a-swap").innerText()));
+  ok("A9 confirmation « En ligne : v1 → Mon thème : v2 »", /En ligne : v1\s*→\s*Mon thème : v2/.test(await dlg.getByTestId("activate-swap").innerText()));
   ok("A9b la confirmation propose « Prévisualiser d'abord »", await dlg.getByRole("button", { name: /Prévisualiser d'abord/ }).isVisible());
   await dlg.getByRole("button", { name: "Publier", exact: true }).click();
   await toast("mis en ligne");
@@ -327,7 +330,7 @@ try {
 
   // ---- C. Réglages ---------------------------------------------------------
   await page.goto(`${BASE}/admin/reglages`, { waitUntil: "networkidle" });
-  const credit = page.getByLabel("Mention en pied de page");
+  const credit = page.getByRole("textbox", { name: "Mention en pied de page" }).first();
   const originalCredit = await credit.inputValue();
   await credit.fill("Mention modifiée par le test");
   await page.getByRole("button", { name: "Enregistrer", exact: true }).first().click();
@@ -381,33 +384,36 @@ try {
   const sdb = new Database(path.join(DATA, "portfolio.db"));
   const getSet = (k) => sdb.prepare("select value from settings where key = ?").get(k)?.value ?? null;
   const putSet = (k, v) => (v === null ? sdb.prepare("delete from settings where key = ?").run(k) : sdb.prepare("insert into settings (key, value) values (?, ?) on conflict(key) do update set value = excluded.value").run(k, v));
-  const saved = { fontLibrary: getSet("fontLibrary"), styles: getSet("styles"), fontLeases: getSet("fontLeases") };
+  const saved = { fontLibrary: getSet("fontLibrary"), styles: getSet("styles"), fontLeases: getSet("fontLeases"), fontTrash: getSet("fontTrash") };
   mkdirSync(fontDir, { recursive: true });
   for (const f of Object.values(lib).flat()) writeFileSync(path.join(fontDir, f.file), Buffer.concat([Buffer.from("wOF2"), Buffer.alloc(60)]));
   putSet("fontLibrary", JSON.stringify(lib));
   putSet("fontLeases", null);
+  putSet("fontTrash", null);
   putSet("styles", JSON.stringify({ roles: { h1: { font: "g:Lora" } } }));
   try {
-    await page.goto(`${BASE}/admin/reglages`, { waitUntil: "networkidle" });
+    await page.goto(`${BASE}/admin/polices`, { waitUntil: "networkidle" });
     const panel = page.getByTestId("font-library");
     const lora = panel.locator('li[data-font="Lora"]');
     const merri = panel.locator('li[data-font="Merriweather"]');
     ok("D1 liste : les deux polices semées", (await lora.count()) === 1 && (await merri.count()) === 1);
     ok("D2 poids : Lora 2 styles (400 et 700), Merriweather 1 style", /2 styles/.test(await lora.innerText()) && /1 style(?!s)/.test(await merri.innerText()));
-    ok("D3 quota affiché (2 / 12 polices)", /2 \/ 12 polices/.test(await panel.locator(".a-help").first().innerText()));
+    ok("D3 quota affiché (2 / 12 polices)", /2 \/ 12 polices/.test(await panel.locator(".ap-fontsum").first().innerText()));
     ok("D4 police utilisée : usage affiché, aucun bouton Supprimer", /Utilisée : styles du site/.test(await lora.innerText()) && (await lora.getByRole("button", { name: "Supprimer" }).count()) === 0);
     ok("D5 police inutilisée : « Inutilisée » et bouton Supprimer", /Inutilisée/.test(await merri.innerText()) && (await merri.getByRole("button", { name: "Supprimer" }).count()) === 1);
     await merri.getByRole("button", { name: "Supprimer" }).click();
-    await page.locator("dialog[open]").getByRole("button", { name: "Supprimer" }).click();
-    await toast("supprimée");
+    await page.locator("dialog[open]").getByRole("button", { name: "Mettre à la corbeille" }).click();
+    await toast("Supprimé");
     await panel.locator('li[data-font="Merriweather"]').waitFor({ state: "detached", timeout: 15000 });
-    ok("D6 suppression : ligne retirée, fichier effacé du volume, bibliothèque à jour", !existsSync(path.join(fontDir, "bbbbbbbbbbbbbbb1.woff2")) && existsSync(path.join(fontDir, "aaaaaaaaaaaaaaa1.woff2")) && Object.keys(JSON.parse(getSet("fontLibrary"))).join() === "Lora");
-    ok("D7 quota mis à jour (1 / 12 polices)", /1 \/ 12 polices/.test(await panel.locator(".a-help").first().innerText()));
+    // Refonte (A4) : « Supprimer » envoie la police à la Corbeille ; fichier et bibliothèque ne changent qu'à la suppression définitive.
+    ok("D6 suppression : ligne retirée, police à la corbeille (réglage fontTrash), fichiers gardés jusqu'à la suppression définitive", (await panel.locator('li[data-font="Merriweather"]').count()) === 0 && existsSync(path.join(fontDir, "bbbbbbbbbbbbbbb1.woff2")) && existsSync(path.join(fontDir, "aaaaaaaaaaaaaaa1.woff2")) && Object.keys(JSON.parse(getSet("fontLibrary"))).sort().join() === "Lora,Merriweather" && Object.keys(JSON.parse(getSet("fontTrash") ?? "{}")).join() === "Merriweather");
+    ok("D7 quota mis à jour (1 / 12 polices)", /1 \/ 12 polices/.test(await panel.locator(".ap-fontsum").first().innerText()));
     // Côté serveur, la police utilisée est aussi protégée (action appelée sans passer par l'interface : voir test-integ-units).
   } finally {
     putSet("fontLibrary", saved.fontLibrary);
     putSet("styles", saved.styles);
     putSet("fontLeases", saved.fontLeases);
+    putSet("fontTrash", saved.fontTrash);
     sdb.close();
     for (const f of Object.values(lib).flat()) rmSync(path.join(fontDir, f.file), { force: true });
   }
