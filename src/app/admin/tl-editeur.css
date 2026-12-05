@@ -154,3 +154,10 @@
 .ve .ve-loading { color: var(--text-2); font-size: var(--step--1); }
 .ve .ve-preparing { padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--warning); background: var(--warning-soft); color: var(--text); font-size: var(--step-0); }
 .ve .ve-site-chip { font-size: var(--step--1); }
+
+/* Téléphone : la barre passe sur deux lignes (page, thème, langue / historique, état, boutons) */
+@media (max-width: 819px) {
+  .ve .ve-top { flex-wrap: wrap; row-gap: var(--space-1); }
+  .ve .ve-page .tl-select { min-width: 5rem; max-width: 7rem; }
+  .ve .ve-top > .ve-theme-btn { min-width: 0; max-width: 9rem; }
+}
