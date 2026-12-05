@@ -149,7 +149,7 @@ export async function purgeTrash(now: number = Date.now(), onFramesPurged?: (tou
   for (const m of db.select({ id: schema.media.id }).from(schema.media).where(and(isNotNull(schema.media.deletedAt), lt(schema.media.deletedAt, cutoff))).all()) {
     if (await purgeMedia(m.id)) report.media++;
   }
-  // Cadres et polices (A4) : même délai. Une police re-citée depuis (ou un cadre) n'est pas un cas particulier ici : voir deleteFont / purgeFrame.
+  // Cadres et polices (A4) : même délai. Une police re-citée depuis (ou un cadre) n'est pas un cas particulier ici : voir deleteFont / purgeTrashedFrames (un cadre ou une police encore utilisé reste à la corbeille).
   const frames = await purgeTrashedFrames(TRASH_DAYS * 86_400_000, now);
   report.frames = frames.purged;
   if (frames.purged) onFramesPurged?.(frames.touched);
@@ -214,6 +214,7 @@ export async function emptyTrash(): Promise<PurgeReport & { kept: number; touche
     db.select({ id: schema.projects.id }).from(schema.projects).where(isNotNull(schema.projects.deletedAt)).all().length +
     db.select({ id: schema.wallpapers.id }).from(schema.wallpapers).where(isNotNull(schema.wallpapers.deletedAt)).all().length +
     db.select({ id: schema.media.id }).from(schema.media).where(isNotNull(schema.media.deletedAt)).all().length +
-    fonts.kept.length;
+    fonts.kept.length +
+    frames.kept;
   return { ...report, kept, touched: frames.touched };
 }

@@ -8,7 +8,9 @@
  *  2. lecture tolérante : un réglage d'avant se lit à l'identique ; un ancien champ `deletedAt` (première forme de la corbeille,
  *     base de dev) est converti sans perdre d'entrée ;
  *  3. RETOUR ARRIÈRE : le lecteur de `main` (instantané du schéma d'avant, copié ici) relit un état écrit par cette version avec TOUS
- *     les cadres, corbeille comprise, et la même feuille CSS ; une réécriture par `main` ne perd donc rien ;
+ *     les cadres, corbeille comprise, et la même feuille CSS ; une réécriture par `main` ne perd donc rien. Quand git est disponible,
+ *     le lecteur est le VRAI `src/themes/frame-library.ts` de `main` (`git show`), et la copie recopiée ici est comparée à lui ;
+ *     une base au format de la première corbeille (champ `deletedAt`) est convertie une seule fois au démarrage (idempotent) ;
  *  4. un cadre à la corbeille garde sa règle CSS mais n'est plus proposé ; vrai réimport du même dessin (SVG réel) : il ressort de la
  *     corbeille sous son ancien nom, sans doublon ;
  *  5. cadre posé dans un bloc, un brouillon de page (`pages.draft`) et un brouillon de planche (`projects.draft_layout`) : compté,
@@ -16,7 +18,10 @@
  *  6. concurrence : import et suppression définitive simultanés (les deux ordres) ne laissent jamais une entrée sans fichier ;
  *  7. polices : à la corbeille, jamais ramassées ni supprimées si utilisées (version publiée du thème, versions enregistrées, planches
  *     comprises), suppression définitive qui n'efface que les fichiers de la famille, entrées fantômes de `fontTrash` nettoyées ;
- *  8. suppression définitive, « Vider la corbeille » et purge à 30 jours (fichiers compris).
+ *     une installation ne renvoie jamais une police à la corbeille ;
+ *  8. suppression définitive, « Vider la corbeille » et purge à 30 jours : un cadre encore posé sur une image n'est jamais retiré par
+ *     la purge ni par « Vider » (il reste à la corbeille, compté « conservé ») ; les fichiers du kit ne sont jamais effacés.
+ * Le dossier temporaire est supprimé à la fin.
  * Usage : node --import tsx scripts/test-migration-corbeille-apparence.mjs   (inclus dans npm test)
  */
 import assert from "node:assert/strict";
@@ -32,6 +37,7 @@ import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 const ROOT = new URL("..", import.meta.url).pathname;
 const TMP = mkdtempSync(path.join(process.env.TEST_TMP ?? tmpdir(), "pf-migration-apparence-"));
 let passed = 0;
+process.on("exit", () => rmSync(TMP, { recursive: true, force: true }));
 const test = async (name, fn) => {
   await fn();
   passed++;
@@ -178,7 +184,7 @@ const MainEntry = z.strictObject({
   detected: z.boolean(),
   createdAt: z.number().int().nonnegative(),
 });
-const mainRead = (raw) => {
+const mainReadCopy = (raw) => {
   const lib = z.strictObject({ frames: z.array(z.unknown()) }).safeParse(raw);
   if (!lib.success) return [];
   const seen = new Set();
@@ -191,8 +197,43 @@ const mainRead = (raw) => {
   }
   return out;
 };
+/** Le vrai lecteur de `main` (git show), s'il est disponible ; sinon la copie ci-dessus. */
+const loadMainReader = async () => {
+  try {
+    const { execFileSync } = await import("node:child_process");
+    const src = execFileSync("git", ["show", "main:src/themes/frame-library.ts"], { cwd: ROOT, stdio: ["ignore", "pipe", "ignore"], encoding: "utf8" });
+    // Sous node_modules/.cache : `zod` se résout depuis là ; supprimé aussitôt chargé.
+    const dirCache = path.join(ROOT, "node_modules", ".cache");
+    mkdirSync(dirCache, { recursive: true });
+    const file = path.join(dirCache, `pf-main-frame-library-${process.pid}.ts`);
+    writeFileSync(file, src);
+    try {
+      return (await import(file)).readFrameLibrary;
+    } finally {
+      rmSync(file, { force: true });
+    }
+  } catch {
+    return null;
+  }
+};
+const realMainRead = await loadMainReader();
+const mainRead = realMainRead ?? mainReadCopy;
+console.log(realMainRead ? "(lecteur de main : git show main:src/themes/frame-library.ts)" : "(git indisponible : lecteur de main = copie du test)");
 
-await test("RETOUR ARRIÈRE : le lecteur de main relit tous les cadres d'un état écrit ici (corbeille comprise), même CSS ; sauvegarde restaurée idem", () => {
+await test("le lecteur de main recopié ici est fidèle au vrai (git show main), quand git est disponible", () => {
+  if (!realMainRead) return;
+  const samples = [
+    OLD_FRAMES,
+    { frames: [{ ...OLD_FRAMES.frames[0], deletedAt: 5 }, OLD_FRAMES.frames[1]] },
+    { frames: [OLD_FRAMES.frames[0], { ...OLD_FRAMES.frames[1], id: OLD_FRAMES.frames[0].id }, { ...OLD_FRAMES.frames[2], thickness: 500 }, 3, null] },
+    { frames: [{ ...OLD_FRAMES.frames[0], image: { w: 100, h: 100 } }] },
+    { frames: [], extra: 1 },
+    null,
+  ];
+  for (const raw of samples) assert.deepEqual(mainReadCopy(raw), realMainRead(raw));
+});
+
+await test("RETOUR ARRIÈRE : le lecteur de main relit tous les cadres d'un état écrit ici (corbeille comprise), même CSS ; lecteur réel de main", () => {
   setSetting(FRAME_LIBRARY_KEY, OLD_FRAMES);
   db.delete(schema.settings).where(eq(schema.settings.key, FRAME_TRASH_KEY)).run();
   assert.equal(frames.trashFrame("bois").ok, true);
@@ -264,7 +305,7 @@ await test("cadre : vrai réimport du même dessin (SVG) — sorti de la corbeil
   assert.ok(await hasFile(a.data.entry.image) && (await hasFile(b.data.entry.image)));
 });
 
-await test("cadre : suppression définitive refusée hors corbeille ; efface fichiers, repasse les images à « Aucun », garde un fichier cité par un thème", async () => {
+await test("cadre : suppression définitive refusée hors corbeille ; garde les fichiers du kit, repasse les images à « Aucun », garde un fichier cité par un thème", async () => {
   setSetting(FRAME_LIBRARY_KEY, OLD_FRAMES);
   for (const e of OLD_FRAMES.frames) for (const f of Object.values(e.image)) if (typeof f === "string") await put(f.slice("/media/".length));
   // Une page publiée dont un bloc porte le cadre « bois », et un thème qui cite le webp de « filet »... (svg).
@@ -280,12 +321,12 @@ await test("cadre : suppression définitive refusée hors corbeille ; efface fic
   assert.equal(r1.ok, true);
   assert.deepEqual(r1.touched.pages, [page.id]);
   assert.equal(frames.readLibraryRow().some((e) => e.id === "bois"), false);
-  assert.equal(await hasKey(`kit/${hash(32)}.avif`), false, "fichier AVIF effacé");
-  assert.equal(await hasKey(`kit/${hash(33)}.webp`), false, "fichier WebP effacé");
+  assert.equal(await hasKey(`kit/${hash(32)}.avif`), true, "fichier AVIF gardé sur disque (comme main : jamais effacé, évite la course avec le kit)");
+  assert.equal(await hasKey(`kit/${hash(33)}.webp`), true, "fichier WebP gardé sur disque");
   assert.deepEqual(JSON.parse(db.select().from(schema.blocks).where(eq(schema.blocks.pageId, page.id)).get().props), { look: { frame: { kind: "none" } } }, "l'image repasse à « Aucun »");
   const r2 = await purgeOne("frame", "filet");
   assert.equal(r2.ok, true);
-  assert.equal(await hasKey(`kit/${hash(48)}.svg`), true, "fichier encore cité par un thème : gardé");
+  assert.equal(await hasKey(`kit/${hash(48)}.svg`), true, "fichier du kit : gardé");
   assert.equal(await hasKey(`kit/${hash(16)}.avif`), true, "cadre resté dans la bibliothèque : fichiers intacts");
   assert.equal((await purgeOne("frame", "bois")).ok, false, "déjà parti");
 });
@@ -375,6 +416,13 @@ await test("police : corbeille (reste servie, jamais ramassée, plus proposée),
   const again = await fl.installGoogleFont("Caveat", 400, false);
   assert.equal(again.ok && again.data.installed, false);
   assert.deepEqual(fl.readFontTrash(), {}, "re-choix : plus à la corbeille");
+  // Une installation ne renvoie pas à l'éditeur les AUTRES polices à la corbeille (sinon elles réapparaîtraient dans la liste).
+  await fl.trashFont("Lora");
+  const other = await fl.installGoogleFont("Caveat", 400, false);
+  assert.ok(other.ok);
+  assert.deepEqual(Object.keys(other.data.library).sort(), ["Caveat", "Inter"], "« Lora » (à la corbeille) n'est pas renvoyée");
+  assert.deepEqual(Object.keys(fl.readFontTrash()), ["Lora"], "toujours à la corbeille");
+  assert.equal((await fl.restoreFont("Lora")).ok, true);
 });
 
 await test("police : suppression définitive refusée hors corbeille ; refusée si utilisée ; efface la famille et ses fichiers", async () => {
@@ -456,6 +504,66 @@ await test("police : entrées fantômes de fontTrash (famille absente de la bibl
   setSetting("fontTrash", { Fantome: 1_000 });
   await fl.purgeTrashedFonts(30 * DAY);
   assert.equal(getSetting("fontTrash"), undefined);
+});
+
+/* ---- Cadre encore utilisé : la purge ne le retire jamais ; conversion unique au démarrage -------------------------------------- */
+await test("purge à 30 jours et « Vider » : un cadre encore posé sur une image reste à la corbeille (conservé), un cadre libre part", async () => {
+  setSetting(FRAME_LIBRARY_KEY, OLD_FRAMES);
+  db.delete(schema.settings).where(eq(schema.settings.key, FRAME_TRASH_KEY)).run();
+  for (const e of OLD_FRAMES.frames) for (const f of Object.values(e.image)) if (typeof f === "string") await put(f.slice("/media/".length));
+  const page = db.insert(schema.pages).values({ slug: { fr: "usage", en: "usage" }, title: { fr: "Usage", en: "Usage" } }).returning().get();
+  const props = JSON.stringify({ look: { frame: { kind: "custom", id: "bois" } } });
+  const blockId = db.insert(schema.blocks).values({ pageId: page.id, type: "image", position: 0, props }).returning().get().id;
+  // « bois » à la corbeille depuis 40 jours, puis reposé sur une image (retour arrière puis nouvelle mise à jour, page restaurée…).
+  setSetting(FRAME_TRASH_KEY, { bois: Date.now() - 40 * DAY, filet: Date.now() - 40 * DAY });
+  const r = await frames.purgeTrashedFrames(30 * DAY);
+  assert.equal(r.purged, 1, "« filet », libre, est supprimé");
+  assert.equal(r.kept, 1, "« bois » est conservé");
+  assert.deepEqual(r.touched, { pages: [], projects: [] });
+  assert.deepEqual(frames.readLibraryRow().map((e) => e.id), ["passe-partout", "bois"]);
+  assert.ok(frames.readTrashRow().bois, "« bois » reste à la corbeille");
+  assert.equal(db.select().from(schema.blocks).where(eq(schema.blocks.id, blockId)).get().props, props, "le bloc publié garde son cadre");
+  assert.equal(await hasKey(`kit/${hash(32)}.avif`), true, "fichier intact");
+  // Même chose par la purge du worker complète et par « Vider la corbeille » (qui compte les cadres conservés).
+  const job = await purgeTrash(Date.now() + 31 * DAY);
+  assert.equal(job.frames, 0);
+  assert.equal(db.select().from(schema.blocks).where(eq(schema.blocks.id, blockId)).get().props, props);
+  const rep = await emptyTrash();
+  assert.equal(rep.frames, 0);
+  assert.equal(rep.kept >= 1, true, "« bois » compte parmi les éléments conservés");
+  assert.equal(db.select().from(schema.blocks).where(eq(schema.blocks.id, blockId)).get().props, props);
+  // L'image libère le cadre : la purge suivante le supprime.
+  db.update(schema.blocks).set({ props: JSON.stringify({ look: { frame: { kind: "none" } } }) }).where(eq(schema.blocks.id, blockId)).run();
+  assert.equal((await emptyTrash()).frames, 1);
+  assert.deepEqual(frames.readLibraryRow().map((e) => e.id), ["passe-partout"]);
+  db.delete(schema.blocks).where(eq(schema.blocks.id, blockId)).run();
+  db.delete(schema.pages).where(eq(schema.pages.id, page.id)).run();
+});
+
+await test("conversion unique au démarrage : un champ deletedAt passe dans frameTrash, la bibliothèque reprend la forme d'avant (main la relit en entier), idempotent", () => {
+  const at = 1_800_000_000_000;
+  setSetting(FRAME_LIBRARY_KEY, { frames: [OLD_FRAMES.frames[0], { ...OLD_FRAMES.frames[1], deletedAt: at }, OLD_FRAMES.frames[2], { id: "invalide" }] });
+  db.delete(schema.settings).where(eq(schema.settings.key, FRAME_TRASH_KEY)).run();
+  // Avant : main lirait « bois » comme invalide (schéma strict) et le perdrait à sa prochaine écriture.
+  assert.deepEqual(mainRead(JSON.parse(getSetting(FRAME_LIBRARY_KEY))).map((e) => e.id), ["passe-partout", "filet"]);
+  assert.equal(frames.convertFrameTrash(), 1);
+  const raw = JSON.parse(getSetting(FRAME_LIBRARY_KEY));
+  assert.deepEqual(mainRead(raw).map((e) => e.id), ["passe-partout", "bois", "filet"], "main relit les trois cadres");
+  assert.ok(raw.frames.every((e) => !("deletedAt" in e)));
+  assert.equal(raw.frames.length, 4, "même une entrée invalide n'est pas perdue à la conversion");
+  assert.deepEqual(JSON.parse(getSetting(FRAME_TRASH_KEY)), { bois: at });
+  assert.deepEqual(frames.readTrashRow(), { bois: at });
+  const snapshot = [getSetting(FRAME_LIBRARY_KEY), getSetting(FRAME_TRASH_KEY)];
+  assert.equal(frames.convertFrameTrash(), 0, "seconde passe : rien à faire");
+  assert.deepEqual([getSetting(FRAME_LIBRARY_KEY), getSetting(FRAME_TRASH_KEY)], snapshot, "réglages identiques");
+  // Sans réglage, ou au format d'avant : rien ne bouge.
+  setSetting(FRAME_LIBRARY_KEY, OLD_FRAMES);
+  db.delete(schema.settings).where(eq(schema.settings.key, FRAME_TRASH_KEY)).run();
+  assert.equal(frames.convertFrameTrash(), 0);
+  assert.deepEqual(JSON.parse(getSetting(FRAME_LIBRARY_KEY)), OLD_FRAMES);
+  assert.equal(getSetting(FRAME_TRASH_KEY), undefined);
+  db.delete(schema.settings).where(eq(schema.settings.key, FRAME_LIBRARY_KEY)).run();
+  assert.equal(frames.convertFrameTrash(), 0);
 });
 
 /* ---- 5. Vider la corbeille, purge à 30 jours, résumé ------------------------------------------------------------------------- */

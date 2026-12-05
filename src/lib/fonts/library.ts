@@ -409,7 +409,7 @@ async function installUnlocked(familyIn: unknown, weightIn: unknown, italicIn: u
   if (hasFace(lib, g.family, weight, italic)) {
     // Re-choix d'une police déjà là : le bail repart (elle n'est pas encore dans un brouillon).
     getSqlite().transaction(() => lease(g.family)).immediate();
-    return done({ family: g.family, weight, italic, library: lib, installed: false });
+    return done({ family: g.family, weight, italic, library: activeFontLibrary(), installed: false });
   }
   // Quota : seules les polices utilisées comptent ; les autres sont retirées d'abord.
   if (!lib[g.family] && Object.keys(lib).length >= FONT_LIMITS.families) {
@@ -464,7 +464,7 @@ async function installUnlocked(familyIn: unknown, weightIn: unknown, italicIn: u
     await cleanup();
     return fail(fullMessage(outcome.refused === "families" ? `${FONT_LIMITS.families} polices téléchargées au plus` : "Place réservée aux polices pleine"));
   }
-  return done({ family: g.family, weight, italic, library: outcome.library, installed: true });
+  return done({ family: g.family, weight, italic, library: activeFontLibrary(), installed: true });
 }
 
 /** Fichier d'une police téléchargée (nom contrôlé), ou null. */

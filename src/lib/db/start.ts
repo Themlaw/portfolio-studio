@@ -53,6 +53,14 @@ export async function start(): Promise<void> {
     const { cleanupDraftProjects } = await import("../edit/draft-cleanup");
     const cleaned = cleanupDraftProjects();
     if (cleaned) console.log(`[db] ${cleaned} projet(s) en brouillon oublié(s) supprimé(s)`);
+    // Cadres : conversion unique d'une corbeille au premier format (champ `deletedAt` dans la bibliothèque) vers `frameTrash`. Jamais fatal.
+    try {
+      const { convertFrameTrash } = await import("../edit/frame-store");
+      const converted = convertFrameTrash();
+      if (converted) console.log(`[db] ${converted} cadre(s) à la corbeille converti(s) vers le réglage frameTrash`);
+    } catch (error) {
+      console.error("[db] conversion de la corbeille des cadres en échec (le site démarre quand même) :", error);
+    }
     const { ensureFirstAdmin } = await import("../auth/seed-admin");
     await ensureFirstAdmin();
     // Worker des traitements (images) : un job à la fois, reprise des orphelins.

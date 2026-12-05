@@ -7,7 +7,6 @@ import { eq, sql } from "drizzle-orm";
 
 import { getDb, getSqlite, schema } from "@/lib/db";
 import { parseJson } from "@/lib/json";
-import { getStorage } from "@/lib/storage";
 import { FRAME_LIBRARY_KEY, FRAME_TRASH_KEY, readFrameLibrary, readFrameTrash, visitCustomFrames, type FrameEntry, type FrameTrash } from "@/themes/frame-library";
 
 import { done, fail, type ActionResult } from "./result";
@@ -42,15 +41,37 @@ export function writeState(frames: FrameEntry[], trash: FrameTrash): void {
   putSetting(FRAME_TRASH_KEY, Object.keys(kept).length ? JSON.stringify(kept) : null);
 }
 
+/**
+ * Conversion UNIQUE au démarrage : une bibliothèque au format de la première corbeille (champ `deletedAt` dans les entrées) passe au
+ * format d'avant (entrées sans `deletedAt`) + réglage `frameTrash`. Sans cela, un retour arrière lirait ces entrées comme invalides
+ * (schéma strict) et en perdrait à la prochaine écriture. Les entrées sont réécrites telles quelles, `deletedAt` seul retiré ;
+ * idempotent (rien à faire sans `deletedAt`). Rend le nombre d'entrées converties.
+ */
+export function convertFrameTrash(): number {
+  return getSqlite()
+    .transaction(() => {
+      const raw = settingRow(FRAME_LIBRARY_KEY) as { frames?: unknown } | null;
+      if (!raw || typeof raw !== "object" || !Array.isArray(raw.frames)) return 0;
+      const has = (e: unknown) => Boolean(e) && typeof e === "object" && !Array.isArray(e) && "deletedAt" in (e as object);
+      const old = raw.frames.filter(has).length;
+      if (!old) return 0;
+      const trash = readTrashRow();
+      const frames = raw.frames.map((e) => (has(e) ? Object.fromEntries(Object.entries(e as object).filter(([k]) => k !== "deletedAt")) : e));
+      putSetting(FRAME_LIBRARY_KEY, JSON.stringify({ ...raw, frames }));
+      putSetting(FRAME_TRASH_KEY, Object.keys(trash).length ? JSON.stringify(trash) : null);
+      return old;
+    })
+    .immediate();
+}
+
 /** Écrit la bibliothèque seule (renommer, épaisseur, ajout) : la corbeille suit (identifiants disparus écartés). */
 export function writeLibrary(frames: FrameEntry[]): void {
   writeState(frames, readTrashRow());
 }
 
 /**
- * Verrou du processus : import, suppression définitive et fichiers du kit passent l'un après l'autre (un fichier écrit par un import
- * n'est jamais effacé par une suppression qui passe au même moment). Sur `globalThis` : Next charge ce module plusieurs fois
- * (instrumentation du worker, routes).
+ * Verrou du processus : import et suppression définitive passent l'un après l'autre (une liste lue avant un import n'est jamais
+ * réécrite après lui). Sur `globalThis` : Next charge ce module plusieurs fois (instrumentation du worker, routes).
  */
 const LOCK_KEY = Symbol.for("pf.frameLock");
 type LockHolder = { [LOCK_KEY]?: Promise<unknown> };
@@ -164,18 +185,10 @@ export function restoreFrame(id: string): ActionResult<{ name: string }> {
   return entry ? done({ name: entry.name }) : fail("Ce cadre n'est pas dans la corbeille.");
 }
 
-/** Un chemin /media/kit/… est-il cité par un thème (en cours, publié, versions) ou par un cadre de la bibliothèque ? */
-function kitPathInUse(file: string): boolean {
-  const sqlite = getSqlite();
-  const like = `%${file}%`;
-  if (sqlite.prepare("select 1 from themes where data like ? or live_data like ? limit 1").get(like, like)) return true;
-  if (sqlite.prepare("select 1 from theme_versions where data like ? limit 1").get(like)) return true;
-  return readLibraryRow().some((e) => Object.values(e.image).some((v) => v === file));
-}
-
 /**
  * Suppression DÉFINITIVE d'un cadre À LA CORBEILLE : les images qui le portent repassent à « Aucun » (publié, brouillons, planches), il
- * quitte la bibliothèque, puis ses fichiers sont effacés (sauf ceux qu'un thème ou un autre cadre cite : partagés par hash avec le kit).
+ * quitte la bibliothèque. Ses fichiers `kit/<hash>` restent sur disque (quelques Ko, comme avant la corbeille) : le kit, les thèmes
+ * et les imports les écrivent hors du verrou et sautent l'écriture d'un fichier déjà présent, les effacer ouvrirait une course.
  * Lecture, contrôle et écriture dans UNE transaction ; le tout sous le verrou des cadres (un import ne réécrit pas une liste périmée).
  */
 export function purgeFrame(id: string): Promise<ActionResult<{ name: string; images: number; touched: FrameTouched }>> {
@@ -205,27 +218,30 @@ export function purgeFrame(id: string): Promise<ActionResult<{ name: string; ima
       .immediate();
     if ("error" in outcome) return fail(outcome.error);
     const { entry, images } = outcome;
-    const storage = getStorage();
-    for (const file of new Set([entry.image.svg, entry.image.avif, entry.image.webp])) {
-      // Relu après le retrait de l'entrée : un autre cadre (même fichier) ou un thème qui le cite le garde.
-      if (!file || !file.startsWith("/media/kit/") || kitPathInUse(file)) continue;
-      await storage.delete(file.slice("/media/".length)).catch((e) => console.error(`[cadres] suppression de ${file} impossible`, e));
-    }
     return done({ name: entry.name, images, touched });
   });
 }
 
-/** Cadres à la corbeille depuis plus de `maxAgeMs` (0 = tous) : suppression définitive. */
-export async function purgeTrashedFrames(maxAgeMs: number, now = Date.now()): Promise<{ purged: number; touched: FrameTouched }> {
+/**
+ * Cadres à la corbeille depuis plus de `maxAgeMs` (0 = tous) : suppression définitive. Un cadre que des images portent encore
+ * (repris depuis la mise à la corbeille : retour arrière, page restaurée, copie, version de thème) n'est PAS supprimé : il reste à la
+ * corbeille et compte dans `kept`. Seule la suppression explicite d'un élément (`purgeFrame`, qui avertit) le retire des images.
+ */
+export async function purgeTrashedFrames(maxAgeMs: number, now = Date.now()): Promise<{ purged: number; kept: number; touched: FrameTouched }> {
   const touched: FrameTouched = { pages: [], projects: [] };
   let purged = 0;
+  let kept = 0;
   for (const [id, at] of Object.entries(readTrashRow())) {
     if (now - at < maxAgeMs) continue;
+    if ((frameUseCounts().get(id) ?? 0) > 0) {
+      kept++;
+      continue;
+    }
     const r = await purgeFrame(id);
     if (!r.ok) continue;
     purged++;
     touched.pages.push(...r.data.touched.pages);
     touched.projects.push(...r.data.touched.projects);
   }
-  return { purged, touched };
+  return { purged, kept, touched };
 }
