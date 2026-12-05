@@ -58,16 +58,16 @@ function GridContent({ props, onChange, context }: { props: Props; onChange: (ne
               <span className="a-media-field-thumb">{m?.thumb ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={m.thumb} alt="" /> : <span className="muted">{t("empty")}</span>}</span>
               <span className="a-media-field-name">{m?.name ?? (k.type === "video-single" ? t("videoToPick") : t("imageToPick"))}</span>
               <div className="ve-board-kid-tools" role="group" aria-label={t("cell", { n: i + 1 })}>
-                <button type="button" className="a-btn a-btn-small" data-testid={`board-grid-replace-${i}`} onClick={() => setPicking({ index: i, kind: k.type === "video-single" ? "video" : "image" })}>
+                <button type="button" className="tl-btn tl-btn--sm" data-testid={`board-grid-replace-${i}`} onClick={() => setPicking({ index: i, kind: k.type === "video-single" ? "video" : "image" })}>
                   {t("replace")}
                 </button>
-                <button type="button" className="a-icon-btn" aria-label={t("up")} disabled={i === 0} onClick={() => apply({ op: "move", from: i, to: i - 1 })}>
+                <button type="button" className="tl-iconbtn tl-iconbtn--sm" aria-label={t("up")} disabled={i === 0} onClick={() => apply({ op: "move", from: i, to: i - 1 })}>
                   ↑
                 </button>
-                <button type="button" className="a-icon-btn" aria-label={t("down")} disabled={i === kids.length - 1} onClick={() => apply({ op: "move", from: i, to: i + 1 })}>
+                <button type="button" className="tl-iconbtn tl-iconbtn--sm" aria-label={t("down")} disabled={i === kids.length - 1} onClick={() => apply({ op: "move", from: i, to: i + 1 })}>
                   ↓
                 </button>
-                <button type="button" className="a-icon-btn a-danger-text" aria-label={t("remove")} onClick={() => apply({ op: "remove", index: i })}>
+                <button type="button" className="tl-iconbtn tl-iconbtn--sm ve-danger" aria-label={t("remove")} onClick={() => apply({ op: "remove", index: i })}>
                   ✕
                 </button>
               </div>
@@ -114,10 +114,10 @@ function GridContent({ props, onChange, context }: { props: Props; onChange: (ne
         })}
       </ol>
       <div className="ve-board-kid-add">
-        <button type="button" className="a-btn" disabled={kids.length >= MAX_GRID_CHILDREN} data-testid="board-grid-add-image" onClick={() => setPicking({ index: kids.length, kind: "image" })}>
+        <button type="button" className="tl-btn" disabled={kids.length >= MAX_GRID_CHILDREN} data-testid="board-grid-add-image" onClick={() => setPicking({ index: kids.length, kind: "image" })}>
           {t("addImage")}
         </button>
-        <button type="button" className="a-btn" disabled={kids.length >= MAX_GRID_CHILDREN} data-testid="board-grid-add-video" onClick={() => setPicking({ index: kids.length, kind: "video" })}>
+        <button type="button" className="tl-btn" disabled={kids.length >= MAX_GRID_CHILDREN} data-testid="board-grid-add-video" onClick={() => setPicking({ index: kids.length, kind: "video" })}>
           {t("addVideo")}
         </button>
       </div>
@@ -171,7 +171,7 @@ function BoxField({ box, onChange }: { box: BoardBox | undefined; onChange: (nex
       <h3 className="a-subhead">{t("boxTitle")}</h3>
       <div className="ve-box-presets" role="radiogroup" aria-label={t("width")}>
         {BOX_PRESETS.map((p) => (
-          <button key={p.id} type="button" role="radio" aria-checked={width === p.width} data-preset={p.id} className="a-btn a-btn-small" onClick={() => apply(p.width)}>
+          <button key={p.id} type="button" role="radio" aria-checked={width === p.width} data-preset={p.id} className="tl-btn tl-btn--sm" onClick={() => apply(p.width)}>
             {tl(`boxPreset.${p.id}`)}
           </button>
         ))}
@@ -182,7 +182,7 @@ function BoxField({ box, onChange }: { box: BoardBox | undefined; onChange: (nex
       </label>
       <div className="ve-box-aligns" role="radiogroup" aria-label={t("alignment")}>
         {BOX_ALIGNS.map((a) => (
-          <button key={a} type="button" role="radio" aria-checked={align === a} aria-label={t(ALIGN_KEYS[a])} title={t(ALIGN_KEYS[a])} data-align={a} className="a-icon-btn" onClick={() => apply(width, a)}>
+          <button key={a} type="button" role="radio" aria-checked={align === a} aria-label={t(ALIGN_KEYS[a])} title={t(ALIGN_KEYS[a])} data-align={a} className="tl-iconbtn tl-iconbtn--sm" onClick={() => apply(width, a)}>
             <AlignIcon align={a} />
           </button>
         ))}
@@ -222,13 +222,13 @@ function RailContent({ props, onChange, context }: { props: Props; onChange: (ne
               <span className="a-media-field-thumb">{id === null ? <span className="muted">{t("empty")}</span> : m?.thumb ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={m.thumb} alt="" /> : <span className="muted">{t("mediaNo", { id })}</span>}</span>
               <span className="a-media-field-name">{id === null ? t("keptPlace") : (m?.name ?? t("mediaFallback", { id }))}</span>
               <div className="ve-board-kid-tools" role="group" aria-label={t("element", { n: i + 1 })}>
-                <button type="button" className="a-icon-btn" aria-label={t("up")} disabled={i === 0} onClick={() => move(i, -1)}>
+                <button type="button" className="tl-iconbtn tl-iconbtn--sm" aria-label={t("up")} disabled={i === 0} onClick={() => move(i, -1)}>
                   ↑
                 </button>
-                <button type="button" className="a-icon-btn" aria-label={t("down")} disabled={i === ids.length - 1} onClick={() => move(i, 1)}>
+                <button type="button" className="tl-iconbtn tl-iconbtn--sm" aria-label={t("down")} disabled={i === ids.length - 1} onClick={() => move(i, 1)}>
                   ↓
                 </button>
-                <button type="button" className="a-icon-btn a-danger-text" aria-label={t("remove")} onClick={() => set(ids.filter((_, j) => j !== i), keys.filter((_, j) => j !== i))}>
+                <button type="button" className="tl-iconbtn tl-iconbtn--sm ve-danger" aria-label={t("remove")} onClick={() => set(ids.filter((_, j) => j !== i), keys.filter((_, j) => j !== i))}>
                   ✕
                 </button>
               </div>
@@ -237,10 +237,10 @@ function RailContent({ props, onChange, context }: { props: Props; onChange: (ne
         })}
       </ol>
       <div className="ve-board-kid-add">
-        <button type="button" className="a-btn" disabled={ids.length >= MAX_RAIL_MEDIA} data-testid="board-rail-add-image" onClick={() => setAdding("image")}>
+        <button type="button" className="tl-btn" disabled={ids.length >= MAX_RAIL_MEDIA} data-testid="board-rail-add-image" onClick={() => setAdding("image")}>
           {t("addImage")}
         </button>
-        <button type="button" className="a-btn" disabled={ids.length >= MAX_RAIL_MEDIA} data-testid="board-rail-add-video" onClick={() => setAdding("video")}>
+        <button type="button" className="tl-btn" disabled={ids.length >= MAX_RAIL_MEDIA} data-testid="board-rail-add-video" onClick={() => setAdding("video")}>
           {t("addVideo")}
         </button>
       </div>
@@ -274,7 +274,7 @@ function ConvertField({ type, onConvert }: { type: BoardItemType; onConvert: (to
             ["strip", t("convertStrip")],
           ] as const
         ).map(([to, label]) => (
-          <button key={to} type="button" role="radio" aria-checked={type === to} data-convert={to} className="a-btn a-btn-small" onClick={() => type !== to && onConvert(to)}>
+          <button key={to} type="button" role="radio" aria-checked={type === to} data-convert={to} className="tl-btn tl-btn--sm" onClick={() => type !== to && onConvert(to)}>
             {label}
           </button>
         ))}

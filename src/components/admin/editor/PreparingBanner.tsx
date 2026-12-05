@@ -128,10 +128,10 @@ export default function PreparingBanner({ preparing, flush }: { preparing: Prepa
     <div className="ve-preparing" role="status" data-testid="preparing-banner" data-kind={preparing.kind}>
       <span>{sentence}</span>
       <span className="ve-preparing-actions">
-        <button type="button" className="a-btn a-btn-small a-btn-primary" disabled={busy} onClick={primary} data-testid="preparing-publish">
+        <button type="button" className="tl-btn tl-btn--sm tl-btn--primary" disabled={busy} onClick={primary} data-testid="preparing-publish">
           {label}
         </button>
-        <button type="button" className="a-btn a-btn-small" disabled={busy} onClick={() => void stop()} data-testid="preparing-stop">
+        <button type="button" className="tl-btn tl-btn--sm" disabled={busy} onClick={() => void stop()} data-testid="preparing-stop">
           {t("stop")}
         </button>
       </span>
@@ -144,7 +144,7 @@ export default function PreparingBanner({ preparing, flush }: { preparing: Prepa
         onClose={() => setDialog(null)}
         onConfirm={() => void applyThisModel("replace")}
         extra={
-          <button type="button" className="a-btn" onClick={() => void applyThisModel("second")} disabled={busy} data-testid="replace-second">
+          <button type="button" className="tl-btn" onClick={() => void applyThisModel("second")} disabled={busy} data-testid="replace-second">
             {t("second")}
           </button>
         }

@@ -116,7 +116,7 @@ export default function AddSectionDialog({
             </section>
           ))}
           <div className="a-dialog-actions">
-            <button type="button" className="a-btn" onClick={onClose}>
+            <button type="button" className="tl-btn" onClick={onClose}>
               {t("close")}
             </button>
           </div>

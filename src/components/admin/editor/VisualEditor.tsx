@@ -3322,7 +3322,7 @@ export default function VisualEditor({
             <p className="ve-hint">{mobile ? tv("hintTouch") : tv("hintDrag")}</p>
             <input
               type="search"
-              className="a-input ve-search"
+              className="tl-input ve-search"
               placeholder={tv("searchBlock")}
               aria-label={tv("searchBlock")}
               value={addQuery}
@@ -3447,7 +3447,7 @@ export default function VisualEditor({
             <Uploader origin={`editeur-${pageId}`} libraryLabel={tv("seeInLibrary")} />
             <label className="ve-media-search">
               <span className="sr-only">{tv("searchMedia")}</span>
-              <input className="a-input" type="search" placeholder={tv("searchMediaPh")} value={mediaQuery} onChange={(e) => setMediaQuery(e.target.value)} />
+              <input className="tl-input" type="search" placeholder={tv("searchMediaPh")} value={mediaQuery} onChange={(e) => setMediaQuery(e.target.value)} />
             </label>
             <MediaSortMenu
               className="ve-media-sort"
@@ -3554,15 +3554,15 @@ export default function VisualEditor({
               editor={own(editors, itemSel.type)}
               head={
                 <div className="ve-settings-tools" role="group" aria-label={tv("projectBlock")}>
-                  <button type="button" className="a-icon-btn" aria-label={tv("moveUp")} onClick={() => void itemOp(itemSel.board, itemSel.uid, "up")}>
+                  <button type="button" className="tl-iconbtn tl-iconbtn--sm" aria-label={tv("moveUp")} onClick={() => void itemOp(itemSel.board, itemSel.uid, "up")}>
                     ↑
                   </button>
-                  <button type="button" className="a-icon-btn" aria-label={tv("moveDown")} onClick={() => void itemOp(itemSel.board, itemSel.uid, "down")}>
+                  <button type="button" className="tl-iconbtn tl-iconbtn--sm" aria-label={tv("moveDown")} onClick={() => void itemOp(itemSel.board, itemSel.uid, "down")}>
                     ↓
                   </button>
                   <button
                     type="button"
-                    className="a-icon-btn a-danger-text"
+                    className="tl-iconbtn tl-iconbtn--sm ve-danger"
                     aria-label={tv("delete")}
                     onClick={() => {
                       const { board, uid } = itemSel;
@@ -3619,33 +3619,33 @@ export default function VisualEditor({
               <header className="ve-settings-head">
                 <h2>{selDef.label}</h2>
                 <div className="ve-settings-tools" role="group" aria-label={tv("selectedBlock")}>
-                  <button type="button" className="a-icon-btn" aria-label={tv("moveUp")} disabled={selAt?.index === 0} onClick={() => op("up", selBlock.uid)}>
+                  <button type="button" className="tl-iconbtn tl-iconbtn--sm" aria-label={tv("moveUp")} disabled={selAt?.index === 0} onClick={() => op("up", selBlock.uid)}>
                     ↑
                   </button>
-                  <button type="button" className="a-icon-btn" aria-label={tv("moveDown")} disabled={selAt?.index === selSiblings.length - 1} onClick={() => op("down", selBlock.uid)}>
+                  <button type="button" className="tl-iconbtn tl-iconbtn--sm" aria-label={tv("moveDown")} disabled={selAt?.index === selSiblings.length - 1} onClick={() => op("down", selBlock.uid)}>
                     ↓
                   </button>
                   {selAt?.parent && (
-                    <button type="button" className="a-icon-btn" aria-label={tv("moveOutOfBlock")} title={tv("moveOutOfBlock")} onClick={() => op("out", selBlock.uid)}>
+                    <button type="button" className="tl-iconbtn tl-iconbtn--sm" aria-label={tv("moveOutOfBlock")} title={tv("moveOutOfBlock")} onClick={() => op("out", selBlock.uid)}>
                       ⇱
                     </button>
                   )}
-                  <button type="button" className="a-icon-btn" aria-label={tv("copyBlock")} title={tv("copyBlockTitle")} disabled={Boolean(selDef.locked)} data-testid="block-copy" onClick={() => copyBlock(selBlock.uid)}>
+                  <button type="button" className="tl-iconbtn tl-iconbtn--sm" aria-label={tv("copyBlock")} title={tv("copyBlockTitle")} disabled={Boolean(selDef.locked)} data-testid="block-copy" onClick={() => copyBlock(selBlock.uid)}>
                     ⎘
                   </button>
-                  <button type="button" className="a-icon-btn" aria-label={tv("pasteBlock")} title={tv("pasteBlockTitle")} disabled={clipKind !== "blocks"} data-testid="block-paste" onClick={() => void pasteBlock()}>
+                  <button type="button" className="tl-iconbtn tl-iconbtn--sm" aria-label={tv("pasteBlock")} title={tv("pasteBlockTitle")} disabled={clipKind !== "blocks"} data-testid="block-paste" onClick={() => void pasteBlock()}>
                     ⎗
                   </button>
-                  <button type="button" className="a-icon-btn" aria-label={tv("copyStyle")} title={tv("copyStyleTitle")} data-testid="style-copy" onClick={() => copyStyle(selBlock.uid)}>
+                  <button type="button" className="tl-iconbtn tl-iconbtn--sm" aria-label={tv("copyStyle")} title={tv("copyStyleTitle")} data-testid="style-copy" onClick={() => copyStyle(selBlock.uid)}>
                     ✎
                   </button>
-                  <button type="button" className="a-icon-btn" aria-label={tv("pasteStyle")} title={tv("pasteStyleTitle")} disabled={clipKind === null} data-testid="style-paste" onClick={() => void pasteStyleOn(selBlock.uid)}>
+                  <button type="button" className="tl-iconbtn tl-iconbtn--sm" aria-label={tv("pasteStyle")} title={tv("pasteStyleTitle")} disabled={clipKind === null} data-testid="style-paste" onClick={() => void pasteStyleOn(selBlock.uid)}>
                     ⬚
                   </button>
-                  <button type="button" className="a-icon-btn" aria-label={tv("duplicate")} disabled={Boolean(selDef.locked)} title={selDef.locked ? tv("onlyOnce") : undefined} onClick={() => op("duplicate", selBlock.uid)}>
+                  <button type="button" className="tl-iconbtn tl-iconbtn--sm" aria-label={tv("duplicate")} disabled={Boolean(selDef.locked)} title={selDef.locked ? tv("onlyOnce") : undefined} onClick={() => op("duplicate", selBlock.uid)}>
                     ⧉
                   </button>
-                  <button type="button" className="a-icon-btn a-danger-text" aria-label={tv("delete")} disabled={Boolean(selDef.locked)} title={selDef.locked} data-locked={selDef.locked ? "" : undefined} onClick={() => op("delete", selBlock.uid)}>
+                  <button type="button" className="tl-iconbtn tl-iconbtn--sm ve-danger" aria-label={tv("delete")} disabled={Boolean(selDef.locked)} title={selDef.locked} data-locked={selDef.locked ? "" : undefined} onClick={() => op("delete", selBlock.uid)}>
                     ✕
                   </button>
                 </div>
@@ -3904,7 +3904,7 @@ export default function VisualEditor({
                 {publishWarn.notInMenu && (
                   <li data-testid="warn-menu">
                     {tv("warnNotInMenu")}{" "}
-                    <button type="button" className="a-btn a-btn-small" onClick={() => void addToMenu()}>
+                    <button type="button" className="tl-btn tl-btn--sm" onClick={() => void addToMenu()}>
                       {tv("addToMenu")}
                     </button>
                   </li>
@@ -3925,7 +3925,7 @@ export default function VisualEditor({
                 )}
               </ul>
               <div className="ve-alert-actions">
-                <button type="button" className="a-btn a-btn-small" onClick={() => setPublishWarn(null)}>
+                <button type="button" className="tl-btn tl-btn--sm" onClick={() => setPublishWarn(null)}>
                   {tv("close")}
                 </button>
               </div>
@@ -3937,10 +3937,10 @@ export default function VisualEditor({
                 <strong>{tv("conflictTitle")}</strong> {tv("conflictBody")}
               </p>
               <div className="ve-alert-actions">
-                <button type="button" className="a-btn a-btn-small" onClick={() => void copyTexts()}>
+                <button type="button" className="tl-btn tl-btn--sm" onClick={() => void copyTexts()}>
                   {tv("copyTexts")}
                 </button>
-                <button type="button" className="a-btn a-btn-small a-btn-primary" onClick={() => window.location.reload()}>
+                <button type="button" className="tl-btn tl-btn--sm tl-btn--primary" onClick={() => window.location.reload()}>
                   {tv("reload")}
                 </button>
               </div>
@@ -3956,7 +3956,7 @@ export default function VisualEditor({
                 <strong>{tv("corruptTitle")}</strong> {tv("corruptBody")}
               </p>
               <div className="ve-alert-actions">
-                <button type="button" className="a-btn a-btn-small a-btn-primary" onClick={() => setResetting(true)}>
+                <button type="button" className="tl-btn tl-btn--sm tl-btn--primary" onClick={() => setResetting(true)}>
                   {tv("startFromPublished")}
                 </button>
               </div>
@@ -3965,7 +3965,7 @@ export default function VisualEditor({
           {sitePending && mode === "edit" && (
             <div className="ve-site-chip" role="note">
               <strong>{tv("siteChipHead")}</strong> {tv.rich("siteChipBody", { strong: (chunks) => <strong>{chunks}</strong> })}{" "}
-              <button type="button" className="a-btn a-btn-small" data-testid="site-discard" onClick={() => setDiscardingSite(true)}>
+              <button type="button" className="tl-btn tl-btn--sm" data-testid="site-discard" onClick={() => setDiscardingSite(true)}>
                 {tv("discardSiteChanges")}
               </button>
             </div>
@@ -3973,7 +3973,7 @@ export default function VisualEditor({
           {foreign && mode === "edit" && (
             <div className="ve-alert" role="status">
               {tv("foreignPage")}{" "}
-              <button type="button" className="a-btn a-btn-small" onClick={() => frameRef.current && (frameRef.current.src = frameSrc)}>
+              <button type="button" className="tl-btn tl-btn--sm" onClick={() => frameRef.current && (frameRef.current.src = frameSrc)}>
                 {tv("backToThisPage")}
               </button>
             </div>

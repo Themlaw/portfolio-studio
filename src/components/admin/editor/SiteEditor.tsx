@@ -146,7 +146,7 @@ function Text({ label, value, onCommit, placeholder, help, type = "text" }: { la
         id={id}
         key={value}
         type={type}
-        className="a-input"
+        className="tl-input"
         defaultValue={value}
         placeholder={placeholder}
         onBlur={(e) => e.target.value !== value && onCommit(e.target.value)}
@@ -213,13 +213,13 @@ export default function SiteEditor({
                 />
               </span>
               <span className="ve-list-tools">
-                <button type="button" className="a-icon-btn" aria-label={t("up")} disabled={i === 0} onClick={() => set((s) => void (s.nav = moved(s.nav, i, i - 1) ?? s.nav))}>
+                <button type="button" className="tl-iconbtn tl-iconbtn--sm" aria-label={t("up")} disabled={i === 0} onClick={() => set((s) => void (s.nav = moved(s.nav, i, i - 1) ?? s.nav))}>
                   ↑
                 </button>
-                <button type="button" className="a-icon-btn" aria-label={t("down")} disabled={i === snap.nav.length - 1} onClick={() => set((s) => void (s.nav = moved(s.nav, i, i + 1) ?? s.nav))}>
+                <button type="button" className="tl-iconbtn tl-iconbtn--sm" aria-label={t("down")} disabled={i === snap.nav.length - 1} onClick={() => set((s) => void (s.nav = moved(s.nav, i, i + 1) ?? s.nav))}>
                   ↓
                 </button>
-                <button type="button" className="a-icon-btn a-danger-text" aria-label={t("removeFromMenu")} onClick={() => set((s) => void s.nav.splice(i, 1))}>
+                <button type="button" className="tl-iconbtn tl-iconbtn--sm ve-danger" aria-label={t("removeFromMenu")} onClick={() => set((s) => void s.nav.splice(i, 1))}>
                   ✕
                 </button>
               </span>
@@ -231,7 +231,7 @@ export default function SiteEditor({
             <label className="a-label" htmlFor="ve-nav-add">
               {t("addPage")}
             </label>
-            <select id="ve-nav-add" className="a-input a-select" value="" onChange={(e) => e.target.value && set((s) => void s.nav.push({ kind: "page", pageId: Number(e.target.value) }))}>
+            <select id="ve-nav-add" className="tl-select" value="" onChange={(e) => e.target.value && set((s) => void s.nav.push({ kind: "page", pageId: Number(e.target.value) }))}>
               <option value="">{t("choosePage")}</option>
               {free.map((p) => (
                 <option key={p.id} value={p.id}>

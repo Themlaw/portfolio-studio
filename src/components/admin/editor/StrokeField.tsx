@@ -39,7 +39,7 @@ export function StrokeField({ title, help, value, onChange, testid }: { title: s
             onChange={(e) => tint && onChange({ color: tint.color, opacity: Number(e.target.value) })}
           />
         </label>
-        <button type="button" className="a-btn a-btn-small" disabled={!tint} data-testid={`${testid}-reset`} onClick={() => onChange(undefined)}>
+        <button type="button" className="tl-btn tl-btn--sm" disabled={!tint} data-testid={`${testid}-reset`} onClick={() => onChange(undefined)}>
           {t("reset")}
         </button>
       </div>

@@ -77,7 +77,7 @@ export default function MediaPickerDialog({
         <>
           <h2 id={titleId}>{kind === "video" ? t("titleVideo") : kind === "image" ? t("titleImage") : t("titleAny")}</h2>
           <div className="a-dialog-body">
-            <label className="a-btn ve-picker-file" htmlFor={inputId}>
+            <label className="tl-btn ve-picker-file" htmlFor={inputId}>
               {t("sendFile")}
             </label>
             <input
@@ -92,7 +92,7 @@ export default function MediaPickerDialog({
             />
             <label className="ve-picker-search">
               <span className="sr-only">{t("search")}</span>
-              <input className="a-input" type="search" placeholder={t("searchPlaceholder")} value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input className="tl-input" type="search" placeholder={t("searchPlaceholder")} value={query} onChange={(e) => setQuery(e.target.value)} />
             </label>
             {options.length > 0 && (
               <div className="ve-chips" role="group" aria-label={t("filterTags")}>
@@ -132,7 +132,7 @@ export default function MediaPickerDialog({
             {page.more && <div ref={sentinelRef} className="ve-media-more" aria-hidden="true" />}
           </div>
           <div className="a-dialog-actions">
-            <button type="button" className="a-btn" onClick={onClose}>
+            <button type="button" className="tl-btn" onClick={onClose}>
               {t("close")}
             </button>
           </div>
