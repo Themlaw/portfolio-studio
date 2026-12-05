@@ -79,7 +79,7 @@ const gotoThemes = async (query = "") => {
   await page.locator('[data-testid="mine-section"]').waitFor();
   await sleep(700);
 };
-const model = (id) => page.locator("section[data-model]", { has: page.locator(`h2#theme-${id}`) });
+const model = (id) => page.locator("section[data-model]", { has: page.locator(`h3#theme-${id}`) });
 const state = async () => ((await page.locator('[data-testid="mine-state"]').textContent()) ?? "").replace(/\s+/g, " ").trim();
 const dialog = () => page.locator("dialog[open]");
 
@@ -300,7 +300,7 @@ try {
     const saveBtn = page.locator('[data-testid="da-save"]');
     ok("F1b un seul « Enregistrer » (pas « Enregistrer et publier… » : Mon thème s'enregistre en brouillon)", (await saveBtn.count()) === 1 && /^Enregistrer$/.test(((await saveBtn.textContent()) ?? "").trim()), (await saveBtn.textContent()) ?? "");
     // couleur d'accent changée, enregistrée
-    const item = page.locator('.a-da .lc-role-item[data-role="secondary"]');
+    const item = page.locator('[data-testid="da-section"] .lc-role-item[data-role="secondary"]');
     await item.locator(".lc-role").click();
     await item.locator(".cp-hex").fill("#7a2e4d");
     await item.locator(".cp-hex").press("Enter");
@@ -350,7 +350,7 @@ try {
     ok("G1 « Mes anciens thèmes » : section repliée par défaut, avec le nombre", (await olds.count()) === 1 && (await olds.getAttribute("open")) === null && /Mes anciens thèmes \(\d+\)/.test((await olds.locator("summary").textContent()) ?? ""));
     await olds.locator("summary").click();
     ok("G2 ouverte : les « (kit) », « (copie) », « (importé) » et les thèmes à part sont là, rien n'a été supprimé", (await olds.locator("section[data-old]").count()) >= 5 && ["Studio (kit)", "Studio (copie)", "Studio (importé)"].every((n) => q1("select id from themes where name = ?", n)), String(await olds.locator("section[data-old]").count()));
-    const oldCard = olds.locator("section[data-old]", { has: page.locator("h2#theme-studio-copie") });
+    const oldCard = olds.locator("section[data-old]", { has: page.locator("h3#theme-studio-copie") });
     ok("G3 chaque ancien thème : [Prévisualiser] [En faire mon thème (nouvelle version)] [Supprimer], vignette réelle", (await oldCard.getByRole("button", { name: /Prévisualiser/ }).count()) === 1 && (await oldCard.getByTestId("old-adopt").count()) === 1 && (await oldCard.locator(".a-btn-danger").count()) === 0 && (await oldCard.getByTestId("live-thumb").count()) === 1);
     await oldCard.getByRole("button", { name: /Plus d'actions/ }).click();
     ok("G3a « Supprimer » est dans le menu « … » de l'ancien thème (pas en gros bouton rouge)", (await page.getByTestId("old-delete").count()) === 1);
@@ -366,7 +366,7 @@ try {
       await page.locator('[data-testid="olds-section"] summary').click();
       await sleep(500);
     }
-    const delCard = page.locator('[data-testid="olds-section"] section[data-old]', { has: page.locator("h2#theme-studio-importe") });
+    const delCard = page.locator('[data-testid="olds-section"] section[data-old]', { has: page.locator("h3#theme-studio-importe") });
     await delCard.getByRole("button", { name: /Plus d'actions/ }).click();
     await page.getByTestId("old-delete").click();
     await dialog().waitFor();

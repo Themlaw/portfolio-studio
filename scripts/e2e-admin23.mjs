@@ -376,7 +376,7 @@ try {
 
   /* ======================= E. Réglages ======================= */
   await goto("/admin/reglages");
-  const adv = page.locator("details.a-advanced");
+  const adv = page.locator("details.a-adv");
   ok("E1 « Avancé » est replié par défaut, le diagnostic réseau y est caché", (await adv.count()) === 1 && (await adv.getAttribute("open")) === null && !(await page.locator("#diagnostic").isVisible()));
   await adv.locator("summary").click();
   ok("E1b ouvert : le diagnostic apparaît", await page.locator("#diagnostic").isVisible());

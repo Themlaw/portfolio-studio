@@ -84,9 +84,9 @@ await field("primaryHover").getByRole("button", { name: /Revenir à auto/ }).cli
 const autoHover = await hex("primaryHover");
 ok(`« Revenir à auto » : survol dérivé (${autoHover})`, (await field("primaryHover").getAttribute("data-auto")) === "true" && /^#[0-9a-f]{6}$/.test(autoHover) && autoHover !== "#24408a");
 // La couleur de base se règle dans le panneau « Couleurs » (un seul bloc) ; la nuance auto la suit sous « Affiner ».
-await page.locator('.a-da .lc-role-item[data-role="primary"] .lc-role').click();
-await page.locator('.a-da .lc-role-item[data-role="primary"] .cp-hex').fill("#1d6b4f");
-await page.locator('.a-da .lc-role-item[data-role="primary"] .cp-hex').press("Enter");
+await page.locator('[data-testid="da-section"] .lc-role-item[data-role="primary"] .lc-role').click();
+await page.locator('[data-testid="da-section"] .lc-role-item[data-role="primary"] .cp-hex').fill("#1d6b4f");
+await page.locator('[data-testid="da-section"] .lc-role-item[data-role="primary"] .cp-hex').press("Enter");
 await sleep(300);
 const followed = await hex("primaryHover");
 ok(`base changée : la nuance auto suit (${autoHover} → ${followed})`, followed !== autoHover && (await field("primaryHover").getAttribute("data-auto")) === "true");

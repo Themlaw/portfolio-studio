@@ -149,7 +149,7 @@ const openReglages = async () => {
 };
 const openGuide = async (id) => {
   await gotoIdle(page, `${BASE}/admin/themes/${encodeURIComponent(id)}?etape=logo`);
-  await page.locator(".a-guide-head").waitFor();
+  await page.locator(".th-ed__head").waitFor();
   await settingZone("guide").waitFor();
 };
 const previewReady = async (zone) => zone.getByTestId("fav-tab-light").waitFor({ timeout: 60000 });
@@ -206,7 +206,7 @@ if (run("A"))
 /* ---- B. Le thème en ligne change ---------------------------------------------------------------------------------------- */
 const publishTheme = async (id, name) => {
   await gotoIdle(page, `${BASE}/admin/themes/${encodeURIComponent(id)}?etape=logo`);
-  await page.locator(".a-guide-head").waitFor();
+  await page.locator(".th-ed__head").waitFor();
   await page.locator("#theme-name").fill(name);
   await page.locator('[data-testid="step-publish"]').click();
   const dlg = page.locator("dialog[open]");

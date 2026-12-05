@@ -102,10 +102,10 @@ async function section(name, fn) {
 }
 const open = async (id, etape = "") => {
   await gotoIdle(page, `${BASE}/admin/themes/${encodeURIComponent(id)}${etape ? `?etape=${etape}` : ""}`);
-  await page.locator(".a-guide-head").waitFor();
+  await page.locator(".th-ed__head").waitFor();
 };
 const stepTab = (id) => page.locator(`[data-testid="step-tab-${id}"]`);
-const openBodies = () => page.locator(".a-step-body:not([hidden])");
+const openBodies = () => page.locator(".tl-step__body:not([hidden])");
 const dirty = async () => (await page.locator(".tl-savebar").getAttribute("data-dirty")) === "true";
 const saveNow = async (label) => {
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
@@ -121,7 +121,7 @@ if (run("A"))
     COPY = duplicate("galerie-lumineuse");
     created.push(COPY);
     await open(COPY);
-    ok("A1 cinq étapes nommées dans l'ordre", JSON.stringify(await page.locator(".a-step-title").allTextContents()) === JSON.stringify(["Couleurs", "Textes", "Cartes et cadres", "Papier et motifs", "Logo"]));
+    ok("A1 cinq étapes nommées dans l'ordre", JSON.stringify(await page.locator(".tl-step__title").allTextContents()) === JSON.stringify(["Couleurs", "Textes", "Cartes et cadres", "Papier et motifs", "Logo"]));
     ok("A2 une seule étape ouverte à la fois (la première à l'arrivée)", (await openBodies().count()) === 1 && (await stepTab("couleurs").getAttribute("aria-expanded")) === "true");
     for (const id of STEP_IDS) {
       await stepTab(id).click();
@@ -132,32 +132,32 @@ if (run("A"))
     await open(COPY);
     ok("A5 UN seul bouton Enregistrer (pas d'« Enregistrer les couleurs », pas d'« Enregistrer et publier… »)", (await page.getByRole("button", { name: /^Enregistrer/ }).count()) === 1 && (await page.getByRole("button", { name: /Enregistrer les couleurs|Enregistrer et publier…/ }).count()) === 0);
     ok("A6 aucune barre « ✓ Enregistré » trompeuse : bouton grisé tant que rien n'a changé", (await page.getByRole("button", { name: "Enregistrer", exact: true }).isDisabled()) && !(await dirty()));
-    ok("A7 « Dessiner dans Photoshop » en haut (menu de l'en-tête)", (await page.locator('.a-guide-head [data-testid="kit-menu"] summary').textContent())?.includes("Dessiner dans Photoshop") === true);
-    await page.locator('.a-guide-head [data-testid="kit-menu"] summary').click();
-    ok("A7b … avec « Télécharger le kit Photoshop » et « Renvoyer le kit rempli… »", (await page.locator('.a-guide-head [data-testid="kit-download"]').count()) === 1 && (await page.locator(".a-guide-head").getByRole("link", { name: /Renvoyer le kit rempli/ }).count()) === 1);
-    await page.locator('.a-guide-head [data-testid="kit-menu"] summary').click();
+    ok("A7 « Dessiner dans Photoshop » en haut (menu de l'en-tête)", (await page.locator('.th-ed__head [data-testid="kit-menu"] summary').textContent())?.includes("Dessiner dans Photoshop") === true);
+    await page.locator('.th-ed__head [data-testid="kit-menu"] summary').click();
+    ok("A7b … avec « Télécharger le kit Photoshop » et « Renvoyer le kit rempli… »", (await page.locator('.th-ed__head [data-testid="kit-download"]').count()) === 1 && (await page.locator(".th-ed__head").getByRole("link", { name: /Renvoyer le kit rempli/ }).count()) === 1);
+    await page.locator('.th-ed__head [data-testid="kit-menu"] summary').click();
     ok("A8 en-tête : nom du thème, état « Brouillon · pas en ligne »", (await page.locator("#theme-name").inputValue()).includes("copie") && /Brouillon/.test((await page.locator('[data-testid="guide-status"]').textContent()) ?? ""));
     // En-tête collant : après défilement il reste en haut de la fenêtre.
     await stepTab("cartes").click();
     await page.mouse.wheel(0, 1400);
     await sleep(400);
-    const top = await page.locator(".a-guide-head").evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    const top = await page.locator(".th-ed__head").evaluate((el) => Math.round(el.getBoundingClientRect().top));
     ok("A9 en-tête collant : toujours visible en bas de page", top >= 0 && top <= 60, String(top));
     // Précédent / Suivant, « Publier » à la dernière étape.
     await stepTab("couleurs").click();
-    ok("A10 première étape : « Suivant : Textes », pas de « Précédent »", (await page.locator('.a-step[data-open] [data-testid="step-next"]').textContent())?.includes("Suivant : Textes") === true && (await page.locator('.a-step[data-open] [data-testid="step-prev"]').count()) === 0);
+    ok("A10 première étape : « Suivant : Textes », pas de « Précédent »", (await page.locator('.tl-step[data-open] [data-testid="step-next"]').textContent())?.includes("Suivant : Textes") === true && (await page.locator('.tl-step[data-open] [data-testid="step-prev"]').count()) === 0);
     for (const id of STEP_IDS.slice(1)) {
-      await page.locator('.a-step[data-open] [data-testid="step-next"]').click();
+      await page.locator('.tl-step[data-open] [data-testid="step-next"]').click();
       ok(`A11 Suivant → « ${id} »`, (await stepTab(id).getAttribute("aria-expanded")) === "true");
     }
-    ok("A12 dernière étape : « Publier », plus de « Suivant »", (await page.locator('.a-step[data-open] [data-testid="step-publish"]').count()) === 1 && (await page.locator('.a-step[data-open] [data-testid="step-next"]').count()) === 0);
-    await page.locator('.a-step[data-open] [data-testid="step-prev"]').click();
+    ok("A12 dernière étape : « Publier », plus de « Suivant »", (await page.locator('.tl-step[data-open] [data-testid="step-publish"]').count()) === 1 && (await page.locator('.tl-step[data-open] [data-testid="step-next"]').count()) === 0);
+    await page.locator('.tl-step[data-open] [data-testid="step-prev"]').click();
     ok("A13 Précédent → étape 4", (await stepTab("papier").getAttribute("aria-expanded")) === "true");
     // Thème livré : étapes 2 à 5 en lecture seule, copie proposée.
     await open("galerie-lumineuse");
     ok("A14 thème livré : pas de nom éditable, pas d'Enregistrer, état « Thème livré »", (await page.locator("#theme-name").count()) === 0 && (await page.locator('[data-testid="da-save"]').count()) === 0 && /Thème livré/.test((await page.locator('[data-testid="guide-status"]').textContent()) ?? ""));
     await stepTab("textes").click();
-    ok("A15 thème livré : « Textes » en lecture seule avec une copie modifiable proposée", (await page.locator('.a-step[data-open] [data-testid="step-locked"]').count()) === 1 && (await page.locator('.a-step[data-open] [data-testid="step-locked-copy"]').count()) === 1);
+    ok("A15 thème livré : « Textes » en lecture seule avec une copie modifiable proposée", (await page.locator('.tl-step[data-open] [data-testid="step-locked"]').count()) === 1 && (await page.locator('.tl-step[data-open] [data-testid="step-locked-copy"]').count()) === 1);
     await page.screenshot({ path: `${SHOTS}/A-theme-livre-textes.png` });
     await open(COPY);
     await page.screenshot({ path: `${SHOTS}/A-etape1-1440.png` });
@@ -173,12 +173,12 @@ if (run("A"))
     const m = await ctx.newPage();
     await m.setViewportSize({ width: 390, height: 844 });
     await gotoIdle(m, `${BASE}/admin/themes/${COPY}`);
-    await m.locator(".a-guide-head").waitFor();
+    await m.locator(".th-ed__head").waitFor();
     const overflow = await m.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     ok("A16 téléphone : pas de défilement horizontal", overflow <= 1, String(overflow));
     await m.screenshot({ path: `${SHOTS}/A-mobile-390.png` });
     await m.getByRole("tab", { name: "Aperçu" }).click();
-    ok("A17 téléphone : l'aperçu passe dans un onglet", await m.locator(".a-theme-preview").isVisible());
+    ok("A17 téléphone : l'aperçu passe dans un onglet", await m.locator(".th-ed__preview").isVisible());
     await m.close();
   });
 
@@ -204,9 +204,9 @@ if (run("B"))
       ok("B7 « Revenir à auto » : le compteur baisse", Number(await page.locator('[data-testid="adv-couleurs-count"]').getAttribute("data-count")) < Number(before), `${before} → ${await page.locator('[data-testid="adv-couleurs-count"]').getAttribute("data-count")}`);
     } else ok("B7 (survol déjà en auto)", true);
     // Une couleur de base choisie : la nuance auto la suit, enregistrement unique.
-    await page.locator('.a-da .lc-role-item[data-role="primary"] .lc-role').click();
-    await page.locator('.a-da .lc-role-item[data-role="primary"] .cp-hex').fill("#1d6b4f");
-    await page.locator('.a-da .lc-role-item[data-role="primary"] .cp-hex').press("Enter");
+    await page.locator('[data-testid="da-section"] .lc-role-item[data-role="primary"] .lc-role').click();
+    await page.locator('[data-testid="da-section"] .lc-role-item[data-role="primary"] .cp-hex').fill("#1d6b4f");
+    await page.locator('[data-testid="da-section"] .lc-role-item[data-role="primary"] .cp-hex').press("Enter");
     await sleep(300);
     ok("B8 couleur de base changée : modifications en attente", await dirty());
     await saveNow("B9 un seul Enregistrer : enregistré");
@@ -255,7 +255,7 @@ if (run("C"))
       await waitFor(
         async () =>
           (await page
-            .frameLocator("iframe.a-preview-frame")
+            .frameLocator("iframe.th-previewframe")
             .locator("html")
             .evaluate((el) => getComputedStyle(el).getPropertyValue("--t-space-section-gap").trim())
             .catch(() => null)) === s2.sectionGap,
@@ -276,7 +276,7 @@ if (run("D"))
     await open(COPY, "papier");
     ok("D1 fond : « Fond uni » et « Papier pointillé » (vignettes) + « Mon papier peint »", JSON.stringify(await page.locator('input[name="variant-texture"] ~ span').allTextContents()) === JSON.stringify(["Fond uni", "Papier pointillé"]) && (await page.locator('[data-testid="wallpaper-hint"]').count()) === 1);
     await page.locator('input[name="variant-texture"][type="radio"]').nth(1).check({ force: true });
-    ok("D2 « Papier pointillé » choisi : aperçu en direct", await waitFor(async () => (await page.frameLocator("iframe.a-preview-frame").locator("html").getAttribute("data-texture")) === "paper-dots", 10000));
+    ok("D2 « Papier pointillé » choisi : aperçu en direct", await waitFor(async () => (await page.frameLocator("iframe.th-previewframe").locator("html").getAttribute("data-texture")) === "paper-dots", 10000));
     await page.locator('[data-testid="paper-tab-wallpapers"]').click();
     ok("D3 onglet « Mes papiers peints » : la bibliothèque est là", await page.locator('[data-testid="wallpaper-library"]').waitFor({ timeout: 20000 }).then(() => true, () => false) && new URL(page.url()).searchParams.get("onglet") === "papiers-peints");
     await page.screenshot({ path: `${SHOTS}/D-papiers-peints-1440.png` });
@@ -357,7 +357,7 @@ if (run("F"))
       await open(t.id);
       for (const id of STEP_IDS) {
         await stepTab(id).click();
-        for (const d of await page.locator(".a-step[data-open] details.a-adv").all()) await d.locator("summary").click();
+        for (const d of await page.locator(".tl-step[data-open] details.a-adv").all()) await d.locator("summary").click();
       }
       await stepTab("papier").click();
       await page.locator('[data-testid="paper-tab-wallpapers"]').click();
@@ -367,7 +367,7 @@ if (run("F"))
       const data = JSON.parse(before.data);
       ok(`F1 ${t.label} : toutes les étapes et tous les « Affiner » ouverts, rien en attente, données identiques`, !(await dirty()) && before.data === after.data && before.updated_at === after.updated_at);
       // Variables de l'aperçu = valeurs enregistrées (rien n'est normalisé à l'ouverture).
-      const vars = await page.frameLocator("iframe.a-preview-frame").locator("html").evaluate((el) => Object.fromEntries(["--t-radius-sm", "--t-radius-md", "--t-radius-lg", "--t-radius-btn", "--t-radius-strip", "--t-space-section-gap", "--t-space-gutter", "--t-space-page-max"].map((k) => [k, getComputedStyle(el).getPropertyValue(k).trim()])));
+      const vars = await page.frameLocator("iframe.th-previewframe").locator("html").evaluate((el) => Object.fromEntries(["--t-radius-sm", "--t-radius-md", "--t-radius-lg", "--t-radius-btn", "--t-radius-strip", "--t-space-section-gap", "--t-space-gutter", "--t-space-page-max"].map((k) => [k, getComputedStyle(el).getPropertyValue(k).trim()])));
       const want = { "--t-radius-sm": data.tokens.radius.sm, "--t-radius-md": data.tokens.radius.md, "--t-radius-lg": data.tokens.radius.lg, "--t-radius-btn": data.tokens.radius.btn, "--t-radius-strip": data.tokens.radius.strip, "--t-space-section-gap": data.tokens.space.sectionGap, "--t-space-gutter": data.tokens.space.gutter, "--t-space-page-max": data.tokens.space.pageMax };
       ok(`F2 ${t.label} : l'aperçu garde les valeurs précises (arrondis, espacements)`, JSON.stringify(vars) === JSON.stringify(want), JSON.stringify({ vars, want }));
       const rExact = (await page.locator('[data-testid="round-block"]').getAttribute("data-exact")) === "true";

@@ -114,7 +114,7 @@ try {
 
   // ---- A. Thème (lot 60 : Mon thème et ses versions) ----------------------------------------------------
   await gotoThemesPage(page, BASE);
-  const source = page.locator("section[data-model]", { has: page.locator("h2#theme-galerie-lumineuse") });
+  const source = page.locator("section[data-model]", { has: page.locator("h3#theme-galerie-lumineuse") });
   // Le modèle déjà en ligne : « Utiliser ce modèle » crée Mon thème (version 1) et le publie aussitôt (même rendu).
   await source.getByTestId("use-model").click();
   await page.getByTestId("mine-card").waitFor({ timeout: 30000 });
@@ -123,7 +123,7 @@ try {
   const themeId = page.url().split("/").pop();
   ok("A1 « Utiliser ce modèle » → Mon thème, éditeur ouvert", themeId === "mon-theme" && dbq("select version from themes where id = ?", themeId)[0]?.version === 1, themeId);
 
-  const frame = page.frameLocator("iframe.a-preview-frame");
+  const frame = page.frameLocator("iframe.th-previewframe");
   await frame.locator("html[data-theme]").waitFor({ timeout: 30000 });
   ok("A2 aperçu en direct chargé (accueil en draft mode)", (await frame.locator("html").getAttribute("data-theme")) === themeId);
 
@@ -146,8 +146,8 @@ try {
 
   const NEW_PRIMARY = "#7a2e8e";
   // Couleur de base « Boutons et liens » : le sélecteur du panneau « Couleurs » (étape 1).
-  await page.locator('.a-da .lc-role-item[data-role="primary"] .lc-role').click();
-  const primaryHex = page.locator('.a-da .lc-role-item[data-role="primary"] .cp-hex');
+  await page.locator('[data-testid="da-section"] .lc-role-item[data-role="primary"] .lc-role').click();
+  const primaryHex = page.locator('[data-testid="da-section"] .lc-role-item[data-role="primary"] .cp-hex');
   await primaryHex.fill(NEW_PRIMARY);
   await primaryHex.press("Enter");
   await page.waitForTimeout(400);

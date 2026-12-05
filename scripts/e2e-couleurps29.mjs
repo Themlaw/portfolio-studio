@@ -169,7 +169,7 @@ const colorVar = (f, name) =>
 async function ensureCopy() {
   if (!themeData("galerie-lumineuse-copie")) {
     await gotoIdle(page, `${BASE}/admin/themes/galerie-lumineuse`);
-    const ink = page.locator('.a-da .lc-role-item[data-role="ink"]');
+    const ink = page.locator('[data-testid="da-section"] .lc-role-item[data-role="ink"]');
     await ink.locator(".lc-role").click();
     await ink.locator(".cp-hex").fill("#eeeeee");
     await ink.locator(".cp-hex").press("Enter");
@@ -345,7 +345,7 @@ if (run("Q")) {
 
   // Couleurs de la DA (page d'un thème) et palette du thème (administration).
   await gotoIdle(page, `${BASE}/admin/themes/galerie-lumineuse`);
-  const inkItem = page.locator('.a-da .lc-role-item[data-role="ink"]');
+  const inkItem = page.locator('[data-testid="da-section"] .lc-role-item[data-role="ink"]');
   await inkItem.locator(".lc-role").click();
   ok("Q3 couleurs de la DA (page du thème) : carré + bande de teinte", (await inkItem.locator(".cp-sv").count()) === 1 && (await inkItem.locator(".cp-hue").count()) === 1);
   await page.screenshot({ path: `${SHOTS}/Q3-da.png` });
@@ -427,14 +427,14 @@ if (run("C")) {
 
   // 3. Thème : enregistrement d'une copie dont le texte est peu contrasté (#eeeeee sur fond clair).
   await ensureCopy();
-  const ink3 = page.locator('.a-da .lc-role-item[data-role="ink"]');
+  const ink3 = page.locator('[data-testid="da-section"] .lc-role-item[data-role="ink"]');
   await ink3.locator(".lc-role").click();
   await ink3.locator(".cp-hex").fill("#eeeeee");
   await ink3.locator(".cp-hex").press("Enter");
   await page.locator('[data-testid="da-save"]').click();
   ok("C3 thème : « Enregistrer » accepté malgré un texte peu contrasté (✓ Enregistré)", await page.locator(".tl-savebar__state", { hasText: /Enregistré/ }).waitFor({ timeout: 90000 }).then(() => true, () => false), await page.locator(".tl-savebar__state").textContent());
   ok("C3b … la couleur est enregistrée dans le thème", themeData("galerie-lumineuse-copie")?.tokens?.color?.ink === "#eeeeee", String(themeData("galerie-lumineuse-copie")?.tokens?.color?.ink));
-  ok("C3c … l'avertissement de lisibilité est affiché (rôle « Texte »)", await waitFor(async () => /Lisibilité[^.]*insuffisante/.test((await page.locator('.a-da .lc-role-item[data-role="ink"]').textContent()) ?? ""), 10000));
+  ok("C3c … l'avertissement de lisibilité est affiché (rôle « Texte »)", await waitFor(async () => /Lisibilité[^.]*insuffisante/.test((await page.locator('[data-testid="da-section"] .lc-role-item[data-role="ink"]').textContent()) ?? ""), 10000));
   await page.screenshot({ path: `${SHOTS}/C3-theme.png`, fullPage: true });
   // Mise en ligne du thème peu contrasté : acceptée.
   // Lot 60 : « En faire mon thème » puis « Publier » (scripts/lib/theme-live.mjs).

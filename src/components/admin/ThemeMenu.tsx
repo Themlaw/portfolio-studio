@@ -245,7 +245,7 @@ export default function ThemeMenu({
       )}
       {open && sheet && (
         <div
-          className="tl-veil tl-veil--sheet"
+          className="tl-veil tl-veil--sheet th-veil"
           onMouseDown={(e) => e.target === e.currentTarget && close()}
         >
           <div className="tl-sheet" id={id} role="menu" aria-label={title}>

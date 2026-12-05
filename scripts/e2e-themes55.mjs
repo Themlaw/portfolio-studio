@@ -65,7 +65,7 @@ const gotoThemes = async () => {
   await page.locator(".th-card").first().waitFor();
 };
 const cardNames = () => page.locator("section[data-model] h2").allTextContents();
-const model = (id) => page.locator("section[data-model]", { has: page.locator(`h2#theme-${id}`) });
+const model = (id) => page.locator("section[data-model]", { has: page.locator(`h3#theme-${id}`) });
 const card = (name) => page.locator(".th-card", { has: page.locator("h3", { hasText: new RegExp(`^${name.replace(/[()]/g, "\\$&")}$`) }) });
 const startPreview = (id) => page.request.post(`${BASE}/admin/apercu`, { form: { id, retour: "/admin/themes" }, headers: { origin: BASE }, maxRedirects: 0 });
 const stopPreview = () => page.request.post(`${BASE}/admin/apercu/quitter`, { form: { retour: "/admin/themes" }, headers: { origin: BASE }, maxRedirects: 0 });
@@ -212,7 +212,7 @@ try {
 
     if (run("J")) {
       await page.locator('[data-testid="da-section"]').waitFor();
-      ok("J1 étape « Couleurs » (plus de « DA »)", /^Couleurs$/.test(((await page.locator('[data-testid="da-section"] .a-step-title').textContent()) ?? "").trim()) && !/\bDA\b/.test(await page.locator("main").innerText()));
+      ok("J1 étape « Couleurs » (plus de « DA »)", /^Couleurs$/.test(((await page.locator('[data-testid="da-section"] .tl-step__title').textContent()) ?? "").trim()) && !/\bDA\b/.test(await page.locator("main").innerText()));
       ok("J2 un seul bouton Enregistrer, pas d'« Enregistrer les couleurs »", (await page.getByRole("button", { name: "Enregistrer les couleurs" }).count()) === 0 && (await page.getByRole("button", { name: /^Enregistrer/ }).count()) === 1);
       ok("J3 un seul bloc de couleurs : pas de seconde liste des couleurs de base, nuances sous « Affiner » replié", (await page.locator('[data-testid="adv-couleurs"]').getAttribute("open")) === null && (await page.locator('.a-color[data-token="primary"]').count()) === 0 && (await page.locator('.a-color[data-token="bgDeep"]').count()) === 1);
       await page.locator('[data-testid="adv-couleurs"] summary').click();
@@ -220,7 +220,7 @@ try {
       ok("J4 la lisibilité est dite simplement (« Lisible » ou « Difficile à lire sur le fond »)", /Lisible|Difficile à lire sur le fond/.test(read), read.slice(0, 200));
       const ratios = await page.locator(".a-ratio").evaluateAll((l) => l.every((e) => e.scrollWidth <= e.clientWidth + 1));
       ok("J5 pastilles de lisibilité non tronquées", ratios);
-      ok("J6 cinq étapes dans la colonne de gauche", (await page.locator(".a-step-btn").count()) === 5);
+      ok("J6 cinq étapes dans la colonne de gauche", (await page.locator(".tl-step__btn").count()) === 5);
       await shot("J-editeur-theme");
     }
 
@@ -241,7 +241,7 @@ try {
       ok("H0 un second thème est créé (rangé dans « Mes anciens thèmes »)", Boolean(oldId));
       await startPreview(oldId);
       await gotoThemes();
-      const oldCard = page.locator("section[data-old]", { has: page.locator(`h2#theme-${oldId}`) });
+      const oldCard = page.locator("section[data-old]", { has: page.locator(`h3#theme-${oldId}`) });
       ok("H1 le thème à part est « En préparation »", (await oldCard.locator('[data-testid="theme-preparing"]').count()) === 1);
       await oldCard.getByRole("button", { name: /Plus d'actions/ }).click();
       await page.getByTestId("old-delete").click();
