@@ -150,15 +150,22 @@ async function canPreviewDrafts(request: NextRequest): Promise<boolean> {
  * unique par navigateur, il ne convient pas. Le proxy ajoute donc, SEULEMENT à CETTE requête et pour une session admin vérifiée en
  * base, les cookies d'aperçu (draft mode + thème) ; rien n'est posé dans le navigateur, le trafic public n'est pas concerné.
  */
-/** Développement : l'identifiant du draft mode du serveur dev est écrit dans .next/dev/prerender-manifest.json (le cookie doit le porter). */
+/**
+ * Développement : l'identifiant du draft mode du serveur dev (le cookie doit le porter). Next 16.4 l'écrit dans
+ * .next/dev/server/preview-props.json (son prerender-manifest.json de dev n'a plus de clé `preview`) ; les versions
+ * précédentes le mettaient dans .next/dev/prerender-manifest.json, gardé en repli.
+ */
 function devDraftCookie(): string | null {
   if (process.env.NODE_ENV === "production") return null;
-  try {
-    const manifest = JSON.parse(readFileSync(path.join(process.cwd(), ".next/dev/prerender-manifest.json"), "utf8"));
-    return typeof manifest?.preview?.previewModeId === "string" ? manifest.preview.previewModeId : null;
-  } catch {
-    return null;
-  }
+  const read = (file: string, pick: (json: { previewModeId?: unknown; preview?: { previewModeId?: unknown } }) => unknown): string | null => {
+    try {
+      const id = pick(JSON.parse(readFileSync(path.join(process.cwd(), file), "utf8")));
+      return typeof id === "string" ? id : null;
+    } catch {
+      return null;
+    }
+  };
+  return read(".next/dev/server/preview-props.json", (j) => j.previewModeId) ?? read(".next/dev/prerender-manifest.json", (j) => j.preview?.previewModeId);
 }
 const VIGNETTE = /^[a-z0-9-]{1,80}(?:@\d{1,6})?$/;
 const PREVIEW_COOKIES = /^(__prerender_bypass|theme-preview|theme-preview-banner)=/;

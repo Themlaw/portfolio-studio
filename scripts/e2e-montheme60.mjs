@@ -22,7 +22,8 @@ import { chromium } from "playwright";
 
 import { sleep, sql } from "./lib/grille31d.mjs";
 import { login, q1, waitFor } from "./lib/medias-setup.mjs";
-import { gotoIdle } from "./lib/idle.mjs";
+import { gotoIdle, idle, reloadIdle } from "./lib/idle.mjs";
+import { resetThemes } from "./lib/theme-reset.mjs";
 
 const BASE = process.env.BASE ?? "http://localhost:3740";
 const ONLY = process.env.BATT_MONTHEME_ONLY ?? process.env.ONLY ?? "";
@@ -56,6 +57,9 @@ async function publicBg() {
   return m ? m[1].toLowerCase() : null;
 }
 
+// Base neuve : les runs précédents (celui-ci ou e2e-themes55) laissent Mon thème et des anciens thèmes.
+resetThemes();
+
 const browser = await chromium.launch({ args: ["--disable-gpu", "--renderer-process-limit=2", "--disable-extensions", "--js-flags=--max-old-space-size=256"] });
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const page = await ctx.newPage();
@@ -76,7 +80,8 @@ const SECOND = JSON.parse(row(SECOND_ID).data);
 
 const gotoThemes = async (query = "") => {
   await page.goto(`${BASE}/admin/themes${query}`, { waitUntil: "load" });
-  await page.locator('[data-testid="mine-section"]').waitFor();
+  // Pendant le flux de la page, React garde une copie masquée de la section : on attend la visible (sinon violation du mode strict).
+  await page.locator('#contenu [data-testid="mine-section"]').waitFor();
   await sleep(700);
 };
 const model = (id) => page.locator("section[data-model]", { has: page.locator(`h3#theme-${id}`) });
@@ -172,7 +177,7 @@ try {
       await page.setInputFiles('[data-testid="kit-file"]', files);
       await page.waitForURL(/\/kit\?import=/, { timeout: 180000 });
       await page.locator(".th-kitcard").nth(cards - 1).waitFor({ timeout: 240000 });
-      await page.waitForLoadState("networkidle");
+      await idle(page);
       const base = ((await page.locator('[data-testid="kit-base"]').textContent()) ?? "").replace(/\s+/g, " ");
       ok(`B${expectVersion} revue : « Le kit s'applique à : Mon thème (version ${expectVersion - 1}) », plus de liste « Kit appliqué sur le thème »`, base.includes(`Le kit s'applique à : Mon thème (version ${expectVersion - 1})`) && (await page.locator('[data-testid="kit-base-select"]').count()) === 0, base);
       const button = page.getByRole("button", { name: `Appliquer à mon thème (crée la version ${expectVersion})` });
@@ -231,7 +236,7 @@ try {
     ok("C4 « Revenir à cette version » : nouvelle version 5 identique à la 2 (rien de perdu), aucun nouveau thème", await waitFor(() => mine().version === 5, 30000));
     const v = versions(M.id);
     ok("C4b la version 5 est identique à la 2, l'historique garde les 4 autres, résumé « Retour à la version 2 »", v.length === 5 && v[4].data === v2.data && v[4].summary === "Retour à la version 2" && count("themes") === nThemes && JSON.parse(mine().data).assets.kit?.icons !== undefined);
-    await page.reload({ waitUntil: "networkidle" });
+    await reloadIdle(page);
     ok("C4c version 5 marquée « en cours », état « brouillon : v5 »", (await page.locator('li[data-version="5"] [data-testid="version-current"]').count()) === 1 && /brouillon : v5/.test((await page.locator('[data-testid="versions-state"]').textContent()) ?? ""));
 
     // garder une copie à part
@@ -317,7 +322,7 @@ try {
     await page.getByRole("link", { name: "Historique des versions" }).click();
     await page.waitForURL(/\/versions$/);
     // La sortie de l'éditeur a clos la séance : l'enregistrement suivant crée une nouvelle version.
-    ok("F4 sortie de l'éditeur : séance close en base", await waitFor(() => sql((db) => db.prepare("select sealed from theme_versions where theme_id = ? and n = ?").get(M.id, afterFirst))?.sealed === 1, 30000));
+    ok("F4 sortie de l'éditeur : séance close en base", await waitFor(() => sql((db) => db.prepare("select sealed from theme_versions where theme_id = ? and n = ?").get(M.id, afterFirst))?.sealed === 1, 30000), JSON.stringify(sql((db) => db.prepare("select n, sealed from theme_versions where theme_id = ?").all(M.id))) + ` afterFirst=${afterFirst} url=${page.url()}`);
     await gotoThemes();
     ok("F5 écran Thèmes : « En ligne : v… · brouillon : v… » et [Publier cette version]", /^En ligne : v\d+ · brouillon : v\d+$/.test(await state()) && (await page.getByTestId("mine-publish").count()) === 1, await state());
     await page.getByTestId("mine-publish").click();
@@ -412,7 +417,16 @@ try {
     const startPreview = (id) => page.request.post(`${BASE}/admin/apercu`, { form: { id, retour: "/admin/themes" }, headers: { origin: BASE }, maxRedirects: 0 });
     const banner = page.locator('[data-testid="preparing-banner"]');
     const editor = async () => {
-      await page.goto(`${BASE}/admin/pages/${homeId}/editer`, { waitUntil: "domcontentloaded" });
+      // Un rafraîchissement client lancé par l'action précédente (publication, nouvelle version) peut avorter la navigation : on la refait.
+      for (let essai = 1; ; essai++) {
+        try {
+          await page.goto(`${BASE}/admin/pages/${homeId}/editer`, { waitUntil: "domcontentloaded" });
+          break;
+        } catch (e) {
+          if (essai >= 3 || !/ERR_ABORTED/.test(String(e))) throw e;
+          await sleep(1500);
+        }
+      }
       await banner.waitFor({ timeout: 120000 });
     };
     sql((db) => db.prepare("insert or replace into themes (id, name, preset, data) values (?, ?, 0, ?)").run("ancien-i", "Ancien de test", JSON.stringify({ ...FIRST, id: "ancien-i", name: "Ancien de test", preset: false })));
@@ -444,7 +458,8 @@ try {
     ok("I3 fenêtre « Remplacer mon thème (version N) par X ? » avec [Remplacer] [Créer un second thème] [Annuler]", new RegExp(`Remplacer mon thème \\(version ${v0}\\)`).test((await dialog().textContent()) ?? "") && (await dialog().getByTestId("replace-second").count()) === 1 && (await dialog().getByRole("button", { name: "Annuler" }).count()) === 1);
     await dialog().getByRole("button", { name: "Remplacer", exact: true }).click();
     await waitFor(() => mine().version === v0 + 1, 60000);
-    await dialog().waitFor();
+    // La fenêtre « Remplacer » se transforme en proposition de publier : on attend ce second état avant de le lire.
+    await dialog().getByTestId("activate-swap").waitFor({ timeout: 60000 }).catch(() => {});
     ok("I4 version N+1 créée (nouveau thème : non), puis on propose de la publier (avant → après)", mine().version === v0 + 1 && JSON.parse(mine().data).name !== undefined && versions(M.id).at(-1).source === "model" && /Version \d+ de Mon thème créée/.test((await dialog().textContent()) ?? "") && (await dialog().getByTestId("activate-swap").count()) === 1, (await dialog().textContent()) ?? "");
     await dialog().getByRole("button", { name: "Annuler" }).click();
     await page.locator('[data-testid="preparing-banner"][data-kind="mine"]').waitFor({ timeout: 120000 });
@@ -487,6 +502,7 @@ try {
 } finally {
   await page.request.post(`${BASE}/admin/apercu/quitter`, { form: { retour: "/admin/themes" }, headers: { origin: BASE }, maxRedirects: 0 }).catch(() => {});
   await browser.close();
+  resetThemes();
 }
 console.log(failures ? `\n${failures} échec(s)` : "\nTout passe");
 process.exit(failures ? 1 : 0);
