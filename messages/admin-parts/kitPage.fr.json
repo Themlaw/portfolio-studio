@@ -64,5 +64,10 @@
   "previous": "Envois précédents",
   "applied": "(appliqué)",
   "pairTip": "{label} : {ratio}:1",
-  "allThemes": "← Tous les thèmes"
+  "allThemes": "← Tous les thèmes",
+  "badgeApply": "À appliquer",
+  "badgeUnchanged": "Inchangé",
+  "badgeWarn": "À vérifier",
+  "badgeError": "À corriger",
+  "exportTitle": "Télécharger le kit"
 }

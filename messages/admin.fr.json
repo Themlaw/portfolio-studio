@@ -2656,7 +2656,12 @@
     "previous": "Envois précédents",
     "applied": "(appliqué)",
     "pairTip": "{label} : {ratio}:1",
-    "allThemes": "← Tous les thèmes"
+    "allThemes": "← Tous les thèmes",
+    "badgeApply": "À appliquer",
+    "badgeUnchanged": "Inchangé",
+    "badgeWarn": "À vérifier",
+    "badgeError": "À corriger",
+    "exportTitle": "Télécharger le kit"
   },
   "kitTutorial": {
     "zoomImage": "Agrandir l'image : {alt}",
@@ -3621,7 +3626,8 @@
     "visitorsSeeVersion": "Tous tes visiteurs verront cette version dès maintenant, sur toutes les pages.",
     "savedFirstVersion": "Tes réglages en cours sont enregistrés d'abord (nouvelle version).",
     "visitorsSeeTheme": "<b>Tes visiteurs verront ce thème</b>{replacing, select, yes { à la place de « {activeName} »} other {}}, sur toutes les pages, dès maintenant.",
-    "savedFirst": "Tes réglages en cours sont enregistrés d'abord."
+    "savedFirst": "Tes réglages en cours sont enregistrés d'abord.",
+    "editTitle": "Modifier un thème"
   },
   "themeImport": {
     "failedStatus": "L'import a échoué (erreur {status}).",
@@ -3651,9 +3657,9 @@
       "wallpapersIntro": "Tes motifs dessinés, à répéter en fond : sur une page entière, derrière un grand bloc, ou sur les cartes. Importe-en autant que tu veux (PNG ou WebP sur fond transparent)."
     },
     "versions": {
-      "metaTitle": "Historique de Mon thème",
-      "title": "Historique de {name}",
-      "intro": "Chaque kit, import, changement de modèle ou séance d'édition ajoute une version. Revenir à une version en crée une nouvelle, identique : rien n'est perdu. Les {count} dernières versions sont gardées, avec celles que tu marques et celles qui ont été en ligne.",
+      "metaTitle": "Historique des versions",
+      "title": "Historique des versions",
+      "intro": "{name}. Chaque kit, import, changement de modèle ou séance d'édition ajoute une version. Revenir à une version en crée une nouvelle, identique : rien n'est perdu. Les {count} dernières versions sont gardées, avec celles que tu marques et celles qui ont été en ligne.",
       "allThemes": "← Tous les thèmes"
     },
     "frames": {

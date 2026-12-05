@@ -171,7 +171,7 @@ try {
       await gotoIdle(page, `${BASE}/admin/themes/${M.id}/kit`);
       await page.setInputFiles('[data-testid="kit-file"]', files);
       await page.waitForURL(/\/kit\?import=/, { timeout: 180000 });
-      await page.locator(".a-kit-card").nth(cards - 1).waitFor({ timeout: 240000 });
+      await page.locator(".th-kitcard").nth(cards - 1).waitFor({ timeout: 240000 });
       await page.waitForLoadState("networkidle");
       const base = ((await page.locator('[data-testid="kit-base"]').textContent()) ?? "").replace(/\s+/g, " ");
       ok(`B${expectVersion} revue : « Le kit s'applique à : Mon thème (version ${expectVersion - 1}) », plus de liste « Kit appliqué sur le thème »`, base.includes(`Le kit s'applique à : Mon thème (version ${expectVersion - 1})`) && (await page.locator('[data-testid="kit-base-select"]').count()) === 0, base);

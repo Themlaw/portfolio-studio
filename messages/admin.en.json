@@ -2656,7 +2656,12 @@
     "previous": "Previous uploads",
     "applied": "(applied)",
     "pairTip": "{label}: {ratio}:1",
-    "allThemes": "← All themes"
+    "allThemes": "← All themes",
+    "badgeApply": "To apply",
+    "badgeUnchanged": "Unchanged",
+    "badgeWarn": "Check",
+    "badgeError": "To fix",
+    "exportTitle": "Download the kit"
   },
   "kitTutorial": {
     "zoomImage": "Enlarge the image: {alt}",
@@ -3621,7 +3626,8 @@
     "visitorsSeeVersion": "All your visitors will see this version right away, on every page.",
     "savedFirstVersion": "Your current settings are saved first (new version).",
     "visitorsSeeTheme": "<b>Your visitors will see this theme</b>{replacing, select, yes { instead of “{activeName}”} other {}}, on every page, right away.",
-    "savedFirst": "Your current settings are saved first."
+    "savedFirst": "Your current settings are saved first.",
+    "editTitle": "Edit a theme"
   },
   "themeImport": {
     "failedStatus": "The import failed (error {status}).",
@@ -3651,9 +3657,9 @@
       "wallpapersIntro": "Your drawn patterns, to repeat as a background: across a whole page, behind a large block, or on the cards. Import as many as you like (PNG or WebP on a transparent background)."
     },
     "versions": {
-      "metaTitle": "History of My theme",
-      "title": "History of {name}",
-      "intro": "Each kit, import, template change or editing session adds a version. Going back to a version creates a new, identical one: nothing is lost. The last {count} versions are kept, along with the ones you star and the ones that have been online.",
+      "metaTitle": "Version history",
+      "title": "Version history",
+      "intro": "{name}. Each kit, import, template change or editing session adds a version. Going back to a version creates a new, identical one: nothing is lost. The last {count} versions are kept, along with the ones you star and the ones that have been online.",
       "allThemes": "← All themes"
     },
     "frames": {

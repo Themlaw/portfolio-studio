@@ -64,5 +64,10 @@
   "previous": "Previous uploads",
   "applied": "(applied)",
   "pairTip": "{label}: {ratio}:1",
-  "allThemes": "← All themes"
+  "allThemes": "← All themes",
+  "badgeApply": "To apply",
+  "badgeUnchanged": "Unchanged",
+  "badgeWarn": "Check",
+  "badgeError": "To fix",
+  "exportTitle": "Download the kit"
 }
