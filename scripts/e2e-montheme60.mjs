@@ -482,7 +482,10 @@ try {
     ok("I6 fenêtre de publication avant → après", (await dialog().getByTestId("activate-swap").count()) === 1 && new RegExp(`v${v0 + 1}`).test((await dialog().getByTestId("activate-swap").textContent()) ?? ""));
     await dialog().getByRole("button", { name: "Publier cette version" }).click();
     ok("I6b version publiée, Mon thème en ligne", await waitFor(() => mine().published_version === v0 + 1 && setting("activeThemeId") === M.id, 60000));
+    // La publication quitte l'aperçu puis recharge la page : on attend ce rechargement (bandeau disparu) avant de rouvrir un aperçu, sinon « quitter » efface le cookie du suivant.
+    await banner.waitFor({ state: "detached", timeout: 60000 }).catch(() => {});
     await page.waitForLoadState("load");
+    await sleep(1500);
 
     // I7 ancien thème en préparation : « En faire mon thème »
     await startPreview("ancien-i");
