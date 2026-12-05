@@ -315,6 +315,9 @@ export default function PagesManager({
     setPageOrder(basePages);
   }
   const pagesDirty = !same(pageOrder.map((p) => p.id), basePages.map((p) => p.id));
+  // L'ordre est local (Monter/Descendre) mais le contenu des lignes (en ligne, brouillon, menu, titre) vient toujours du serveur :
+  // sans cela, la liste resterait périmée après « Retirer du site » ou « Mettre en ligne ».
+  const livePages = pageOrder.map((p) => basePages.find((b) => b.id === p.id) ?? p);
 
   // Liste serveur rafraîchie (router.refresh) : on repart de l'ordre enregistré.
   const serverKey = JSON.stringify(menuSaved.map((p) => p.id));
@@ -465,7 +468,7 @@ export default function PagesManager({
                   </tr>
                 </thead>
                 <tbody>
-                  {pageOrder.map((p) => (
+                  {livePages.map((p) => (
                     <tr key={p.id} data-testid="page-row">
                       <td data-label={t("colPage")}>
                         <span className="tl-table__title">

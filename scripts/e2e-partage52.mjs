@@ -87,7 +87,9 @@ async function upload(name, buffer) {
   if (!body.ok) throw new Error(`envoi refusé : ${JSON.stringify(body)}`);
   return body.media.id;
 }
-const png = (w, h, rgb) => sharp({ create: { width: w, height: h, channels: 3, background: rgb } }).png().toBuffer();
+// Une teinte propre à chaque exécution : le même fichier renvoyé est dédoublonné vers la ligne d'un passage précédent (autre nom).
+const TEINTE = Date.now() % 40;
+const png = (w, h, rgb) => sharp({ create: { width: w, height: h, channels: 3, background: { ...rgb, g: Math.min(255, rgb.g + TEINTE) } } }).png().toBuffer();
 const mediaReady = async (id) => {
   for (const end = Date.now() + 120000; Date.now() < end; await sleep(500)) {
     if (sql((db) => db.prepare("select status from media where id = ?").get(id))?.status === "ready") return true;
@@ -210,14 +212,18 @@ if (run("SM")) await section("SM", async () => {
   // Une page dépubliée disparaît du plan.
   const id = sql((db) => db.prepare("select id from pages where json_extract(slug,'$.fr') = 'animation'").get())?.id;
   await page.goto(`${BASE}/admin/pages`, { waitUntil: "networkidle" });
-  const row = page.locator("tr", { hasText: "/animation" }).first();
-  await row.getByRole("button", { name: /Retirer du site|Dépublier/ }).click();
-  const confirm = page.getByRole("dialog");
-  if (await confirm.count()) await confirm.getByRole("button", { name: /Retirer du site|Dépublier|Confirmer/ }).click();
+  const row = page.locator("[data-testid=page-row]", { hasText: "/animation" }).first();
+  // Table lumineuse : la mise en ligne est une entrée du menu « … » de la ligne.
+  const rowAction = async (name) => {
+    await row.getByRole("button", { name: /^Plus d'actions pour / }).click();
+    await page.getByRole("menuitem", { name }).click();
+  };
+  await rowAction(/Retirer du site|Dépublier/);
   await sleep(1500);
   const sm2 = await html("/sitemap.xml");
   ok("SM2 une page dépubliée n'est plus dans le plan du site", !/\/fr\/animation</.test(sm2.text), `id ${id}`);
-  await row.getByRole("button", { name: /Mettre en ligne|Publier/ }).click();
+  await row.getByText("En ligne", { exact: true }).waitFor({ state: "detached" }); // la liste se rafraîchit après l'action
+  await rowAction(/Mettre en ligne|Publier/);
   await sleep(1200);
   const sm3 = await html("/sitemap.xml");
   ok("SM2 republiée, elle y revient", /\/fr\/animation</.test(sm3.text));
@@ -228,7 +234,8 @@ if (run("SM")) await section("SM", async () => {
 /* ---------------------------------------------------------------- AL */
 if (run("AL") || run("TR")) await section("AL", async () => {
   const a = await upload(`sans-desc-a-${Date.now()}.png`, await png(900, 600, { r: 120, g: 60, b: 160 }));
-  const b = await upload(`sans-desc-b-${Date.now()}.png`, await png(900, 600, { r: 60, g: 160, b: 160 }));
+  const bName = `sans-desc-b-${Date.now()}.png`;
+  const b = await upload(bName, await png(900, 600, { r: 60, g: 160, b: 160 }));
   ok("AL0 images de test prêtes", (await mediaReady(a)) && (await mediaReady(b)));
   const pid = pageIdOf("a-propos");
   // Page : 2 images sans description, un texte français sans traduction.
@@ -277,7 +284,7 @@ if (run("AL") || run("TR")) await section("AL", async () => {
   const form = page.getByTestId("seo-form");
   await form.getByRole("button", { name: /Choisir une image|Changer d'image/ }).first().click();
   const dlg = page.getByRole("dialog");
-  await dlg.locator(".a-media-tile", { hasText: "sans-desc-b" }).click();
+  await dlg.locator(`.a-media-tile[title="${bName}"]`).click();
   ok("AL5 un clic choisit l'image et ferme le sélecteur", await dlg.waitFor({ state: "hidden", timeout: 15000 }).then(() => true, () => false));
   sql((db) => db.prepare("update media set alt = ? where id = ?").run(JSON.stringify({ fr: "Un aplat turquoise", en: "" }), b));
 
