@@ -1538,7 +1538,8 @@
     "auto": "Auto: theme colour",
     "free": "Custom colour {value}",
     "default": "Default",
-    "tints": "Soft tints"
+    "tints": "Soft tints",
+    "deep": "Block background"
   },
   "editMenusColor": {
     "custom": "Custom colour",
@@ -3266,7 +3267,18 @@
     "sampleScrim": "Caption on the background of enlarged images",
     "intro": "Six base colours and their shades. An “auto” shade follows its base colour; change it to pick it yourself. Each text must stay legible on each background (the exact ratio is in the tooltip). A red indicator warns you that a text will be hard to read, without stopping you from saving.",
     "groupScrim": "Enlarged images",
-    "scrimText": "Text on the background of enlarged images"
+    "scrimText": "Text on the background of enlarged images",
+    "nuanceName": {
+      "bgDeep": "Block background",
+      "line": "Fine lines",
+      "inkSoft": "Secondary text (introductions, captions)",
+      "eyebrow": "Small label texts",
+      "shadow": "Shadows",
+      "primaryHover": "On hover",
+      "onPrimary": "Text on buttons",
+      "scrim": "Background of enlarged images",
+      "onScrim": "Text and buttons of enlarged images"
+    }
   },
   "paperSettings": {
     "title": "Drawn paper",

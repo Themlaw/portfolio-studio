@@ -3,5 +3,6 @@
   "auto": "Auto: theme colour",
   "free": "Custom colour {value}",
   "default": "Default",
-  "tints": "Soft tints"
+  "tints": "Soft tints",
+  "deep": "Block background"
 }

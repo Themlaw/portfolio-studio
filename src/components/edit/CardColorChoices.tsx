@@ -47,7 +47,7 @@ export default function CardColorChoices({
   hidden?: ReadonlySet<string>;
 }) {
   const t = useTranslations("editMenusCardColor");
-  const current = !value ? (auto?.label ?? t("auto")) : ((SURFACE_TOKEN_LABELS as Record<string, string>)[value] ?? t("free", { value }));
+  const current = !value ? (auto?.label ?? t("auto")) : (value === "bgDeep" ? t("deep") : ((SURFACE_TOKEN_LABELS as Record<string, string>)[value] ?? t("free", { value })));
   return (
     <div className="cc" data-testid="card-colors">
       <div className="cc-da" role="radiogroup" aria-label={label ?? t("label")}>
@@ -79,11 +79,11 @@ export default function CardColorChoices({
           aria-checked={value === "bgDeep"}
           className="cc-da-item"
           data-token="bgDeep"
-          title={SURFACE_TOKEN_LABELS.bgDeep}
+          title={t("deep")}
           onClick={() => onPick("bgDeep")}
         >
           <span className="cc-chip" style={{ background: cardBackground("bgDeep", palette) }} aria-hidden="true" />
-          <span className="cc-name">{SURFACE_TOKEN_LABELS.bgDeep}</span>
+          <span className="cc-name">{t("deep")}</span>
         </button>}
       </div>
       <p className="cc-sub" id="cc-tints-label">

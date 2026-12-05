@@ -1538,7 +1538,8 @@
     "auto": "Auto : couleur du thème",
     "free": "Couleur libre {value}",
     "default": "Par défaut",
-    "tints": "Teintes douces"
+    "tints": "Teintes douces",
+    "deep": "Fond des blocs"
   },
   "editMenusColor": {
     "custom": "Couleur personnalisée",
@@ -3266,7 +3267,18 @@
     "sampleScrim": "Légende sur le fond des images agrandies",
     "intro": "Six couleurs de base et leurs nuances. Une nuance « auto » suit sa couleur de base ; change-la pour la choisir toi-même. Chaque texte doit rester lisible sur chaque fond (le rapport exact est dans l'info-bulle). Un indicateur rouge te prévient qu'un texte sera difficile à lire, sans t'empêcher d'enregistrer.",
     "groupScrim": "Images agrandies",
-    "scrimText": "Texte sur le fond des images agrandies"
+    "scrimText": "Texte sur le fond des images agrandies",
+    "nuanceName": {
+      "bgDeep": "Fond des blocs",
+      "line": "Traits fins",
+      "inkSoft": "Texte secondaire (présentations, légendes)",
+      "eyebrow": "Petits textes d'étiquette",
+      "shadow": "Ombres",
+      "primaryHover": "Au survol",
+      "onPrimary": "Texte sur les boutons",
+      "scrim": "Fond des images agrandies",
+      "onScrim": "Texte et boutons des images agrandies"
+    }
   },
   "paperSettings": {
     "title": "Papier dessiné",

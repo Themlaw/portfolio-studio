@@ -18,7 +18,6 @@ import { FREE_FORMAT_HINT, OPAQUE_HEX, PICKER_FALLBACK, THEME_COLOR } from "@/th
 import { AA, adjustToken, pairsForToken } from "@/themes/contrast";
 import { contrastRatio, isAuto, PALETTE_GROUPS, resolvePalette, ROLE_NAMES, setBase, setNuance, type BaseKey, type NuanceKey, type NuanceSpec, type PaletteKey, type ResolvedPalette } from "@/themes/palette";
 import type { Theme } from "@/themes/schema";
-import { SITE_NUANCES } from "@/themes/site-palette";
 
 type Colors = Theme["tokens"]["color"];
 type PaletteState = Theme["tokens"]["palette"];
@@ -276,7 +275,7 @@ export default function PaletteEditor({
                   <ColorField
                     key={n.key}
                     tokenKey={n.key}
-                    label={SITE_NUANCES[n.key].name}
+                    label={t(`nuanceName.${n.key}`)}
                     help={n.help}
                     free={n.free}
                     value={resolved[n.key]}
