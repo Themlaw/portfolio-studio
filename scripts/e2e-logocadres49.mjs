@@ -371,11 +371,11 @@ if (run("KT"))
     await gotoIdle(page, `${BASE}/admin/themes/studio/kit`);
     await page.setInputFiles('[data-testid="kit-file"]', edited);
     await page.waitForURL(/\/kit\?import=/, { timeout: 180000 });
-    await page.locator(".a-kit-card").nth(2).waitFor({ timeout: 240000 });
+    await page.locator(".th-kitcard").nth(2).waitFor({ timeout: 240000 });
     await page.waitForLoadState("networkidle");
-    await page.waitForFunction(() => [...document.querySelectorAll(".a-kit-card img")].every((i) => i.complete), null, { timeout: 30000 });
+    await page.waitForFunction(() => [...document.querySelectorAll(".th-kitcard img")].every((i) => i.complete), null, { timeout: 30000 });
     await page.screenshot({ path: path.join(SHOTS, "kt-revue.png"), fullPage: true });
-    const cards = await page.$$eval(".a-kit-card", (els) => els.map((e) => ({ slot: e.dataset.slot, change: e.dataset.change, status: e.dataset.status, msgs: [...e.querySelectorAll("li")].map((l) => l.textContent), text: e.textContent })));
+    const cards = await page.$$eval(".th-kitcard", (els) => els.map((e) => ({ slot: e.dataset.slot, change: e.dataset.change, status: e.dataset.status, msgs: [...e.querySelectorAll("li")].map((l) => l.textContent), text: e.textContent })));
     const sig = cards.find((c) => c.slot === "signature");
     const cad = cards.find((c) => c.slot === "cadre");
     info("KT revue signature", sig);

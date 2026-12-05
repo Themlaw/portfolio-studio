@@ -122,11 +122,11 @@ async function importFrame(cmd, tag) {
   await gotoIdle(page, `${BASE}/admin/themes/studio/kit`);
   await page.setInputFiles('[data-testid="kit-file"]', edited);
   await page.waitForURL(/\/kit\?import=/, { timeout: 180000 });
-  await page.locator(".a-kit-card").nth(0).waitFor({ timeout: 240000 });
+  await page.locator(".th-kitcard").nth(0).waitFor({ timeout: 240000 });
   await page.waitForLoadState("networkidle");
-  await page.waitForFunction(() => [...document.querySelectorAll(".a-kit-card img")].every((i) => i.complete), null, { timeout: 30000 });
+  await page.waitForFunction(() => [...document.querySelectorAll(".th-kitcard img")].every((i) => i.complete), null, { timeout: 30000 });
   await page.screenshot({ path: path.join(SHOTS, `revue-${tag}.png`), fullPage: true });
-  const cad = await page.$$eval('.a-kit-card[data-slot="cadre"]', (els) => els.map((e) => ({ change: e.dataset.change, status: e.dataset.status, msgs: [...e.querySelectorAll("li")].map((l) => l.textContent), imgs: [...e.querySelectorAll("img")].map((i) => ({ alt: i.alt, w: i.naturalWidth, h: i.naturalHeight })) })));
+  const cad = await page.$$eval('.th-kitcard[data-slot="cadre"]', (els) => els.map((e) => ({ change: e.dataset.change, status: e.dataset.status, msgs: [...e.querySelectorAll("li")].map((l) => l.textContent), imgs: [...e.querySelectorAll("img")].map((i) => ({ alt: i.alt, w: i.naturalWidth, h: i.naturalHeight })) })));
   // Lot 60 : le kit crée une nouvelle VERSION de Mon thème (brouillon) ; on la publie ensuite depuis l'écran Thèmes.
   await Promise.all([page.waitForURL(/\/admin\/themes\?nouvelle=\d+&via=kit/, { timeout: 60000 }), page.getByRole("button", { name: /^Appliquer à mon thème/ }).click()]);
   const draftId = sql((db) => db.prepare("select id from themes where mine = 1").get()).id;
