@@ -8,7 +8,10 @@
  *  - aucune ligne perdue, aucune colonne existante changée (messages et toutes les autres tables) ;
  *  - read_at : rempli pour les messages couverts par l'ancien repère `messagesSeen`, NULL pour les autres ;
  *  - repère absent, illisible ou au-delà du dernier message : aucun faux « lu » / tous lus, sans erreur ;
- *  - une seconde application est sans effet (idempotence), y compris sur read_at.
+ *  - un second passage du migrateur ne rejoue pas 0034 (journal et messages inchangés, read_at compris) : c'est le journal
+ *    de drizzle qui rend le tout idempotent, pas le SQL de 0034 (le test ne rejoue donc pas le SQL à la main).
+ * Toutes les tables du schéma d'avant sont remplies (lignes génériques générées d'après `pragma table_info` : texte, entiers,
+ * réels, blobs, valeurs nulles) pour que « intacte » ne soit jamais vrai par construction.
  * Usage : node scripts/test-migration-messages.mjs   (inclus dans npm test)
  */
 import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -31,6 +34,29 @@ const ok = (label, pass, detail = "") => {
   console.log(`${pass ? "PASS" : "FAIL"}  ${label}${!pass && detail ? ` — ${detail}` : ""}`);
 };
 
+/** 3 lignes dans chaque table sauf `messages` (valeurs distinctes, une ligne avec toutes les colonnes facultatives à NULL). Renvoie le nombre de tables remplies. */
+function fillAllTables(sqlite) {
+  let filled = 0;
+  const names = sqlite.prepare("select name from sqlite_master where type = 'table' and name not like 'sqlite_%' and name not in ('__drizzle_migrations', 'messages')").all();
+  for (const { name } of names) {
+    const cols = sqlite.prepare(`pragma table_info("${name}")`).all();
+    let inserted = 0;
+    for (let i = 1; i <= 3; i++) {
+      const use = cols.filter((c) => !(c.pk && /int/i.test(c.type) && cols.filter((x) => x.pk).length === 1) && (c.notnull || c.dflt_value === null) && (i !== 2 || c.notnull || c.pk));
+      const value = (c) => (/int|bool/i.test(c.type) ? 10 * i + 1 : /real|floa|doub/i.test(c.type) ? i + 0.5 : /blob/i.test(c.type) ? Buffer.from([i, 0, 255]) : `${name}.${c.name}-${i} é'"`);
+      try {
+        const sql = use.length ? `insert into "${name}" (${use.map((c) => `"${c.name}"`).join(", ")}) values (${use.map(() => "?").join(", ")})` : `insert into "${name}" default values`;
+        sqlite.prepare(sql).run(...use.map(value));
+        inserted++;
+      } catch {
+        /* contrainte unique ou ligne déjà semée par une migration : on garde ce qui est inséré */
+      }
+    }
+    if (inserted > 0) filled++;
+  }
+  return filled;
+}
+
 try {
   const journal = JSON.parse(readFileSync(path.join(SRC, "meta", "_journal.json"), "utf8"));
   const tagIndex = journal.entries.findIndex((e) => e.tag === "0034_messages_read_at");
@@ -51,6 +77,8 @@ try {
     sqlite.pragma("journal_mode = WAL");
     migrate(drizzle(sqlite), { migrationsFolder: before });
     ok(`${name} : schéma d'avant sans read_at`, !sqlite.prepare("pragma table_info(messages)").all().some((c) => c.name === "read_at"));
+    sqlite.pragma("foreign_keys = OFF"); // lignes de remplissage sans lien entre tables : seul compte leur contenu avant / après
+    const filled = fillAllTables(sqlite);
     const page = sqlite.prepare("select id from pages limit 1").get();
     const insert = sqlite.prepare("insert into messages (id, page_id, block_id, subject, fields, reply_to, ip_hash, created_at) values (?, ?, ?, ?, ?, ?, ?, ?)");
     const rows = [
@@ -87,6 +115,9 @@ try {
     const after = dump(tables, Object.fromEntries(Object.entries(oldCols).map(([t, c]) => [t, c.length ? c.map((x) => `"${x}"`).join(", ") : "*"])));
     for (const t of tables) ok(`${name} : table ${t} intacte (${snapshot[t].length} ligne(s))`, JSON.stringify(after[t]) === JSON.stringify(snapshot[t]));
     ok(`${name} : 5 messages conservés, ${tables.length} tables`, sqlite.prepare("select count(*) n from messages").get().n === rows.length && tables.length > 10);
+    const empty = tables.filter((t) => t !== "messages" && snapshot[t].length === 0);
+    ok(`${name} : aucune table vide avant la migration (contrôles « intacte » non triviaux)`, empty.length === 0, empty.join(", "));
+    ok(`${name} : le remplissage a touché ${filled} tables`, filled === tables.length - 1, `${filled}/${tables.length}`);
     ok(`${name} : le repère messagesSeen est conservé tel quel`, sqlite.prepare("select value from settings where key = 'messagesSeen'").get()?.value === seen);
 
     const reads = Object.fromEntries(sqlite.prepare("select id, read_at from messages").all().map((r) => [r.id, r.read_at]));
@@ -95,7 +126,7 @@ try {
       return JSON.stringify(sqlite.prepare("select * from messages order by id").all());
     };
     const firstDump = JSON.stringify(sqlite.prepare("select * from messages order by id").all());
-    ok(`${name} : seconde application sans effet (idempotence)`, second() === firstDump && sqlite.prepare("select count(*) n from __drizzle_migrations").get().n === migrationsBefore + 1);
+    ok(`${name} : second passage du migrateur : 0034 n'est pas rejouée (journal et lignes de messages inchangés)`, second() === firstDump && sqlite.prepare("select count(*) n from __drizzle_migrations").get().n === migrationsBefore + 1);
     sqlite.close();
     return reads;
   };

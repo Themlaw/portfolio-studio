@@ -28,7 +28,7 @@ const rootSecret = () => process.env.BETTER_AUTH_SECRET || (isDevMode() ? devSec
 
 const keys = new Map<string, Buffer>();
 /** Clé dérivée du secret (HKDF-SHA256), une par usage : jamais le secret brut. */
-function derived(label: string): Buffer {
+export function derived(label: string): Buffer {
   const root = rootSecret();
   const id = `${label}\0${root}`;
   let key = keys.get(id);

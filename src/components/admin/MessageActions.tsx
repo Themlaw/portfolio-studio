@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { deleteAllMessagesAction, deleteMessageAction, markAllMessagesReadAction, markMessageReadAction, restoreMessageAction, type MessageSnapshot } from "@/app/admin/(espace)/messages/actions";
+import { deleteAllMessagesAction, deleteMessageAction, markAllMessagesReadAction, markMessageReadAction, restoreMessageAction } from "@/app/admin/(espace)/messages/actions";
 
 import { ConfirmDialog, toast, UNDO_MS } from "./editing";
 import RowMenu from "./RowMenu";
@@ -34,13 +34,12 @@ export function DeleteMessage({ id, block }: { id: number; block?: boolean }) {
   const tc = useTranslations("common");
   const [busy, setBusy] = useState(false);
 
-  const restore = (snapshot: MessageSnapshot) => {
-    void restoreMessageAction(snapshot).then((r) => {
+  const restore = (token: string) => {
+    void restoreMessageAction(token).then((r) => {
       if (r.ok) {
         router.refresh();
       } else {
-        // Le message reste dans la mémoire de cette page : on propose de réessayer.
-        toast(t("restoreFailed"), "error", { label: tc("retry"), run: () => restore(snapshot) }, UNDO_MS);
+        toast(r.message, "error");
       }
     });
   };
@@ -56,8 +55,8 @@ export function DeleteMessage({ id, block }: { id: number; block?: boolean }) {
         const r = await deleteMessageAction(id);
         setBusy(false);
         if (!r.ok) return void toast(r.message, "error");
-        const snapshot = r.data.snapshot;
-        toast(t("deletedOne"), "success", snapshot ? { label: tc("cancel"), run: () => restore(snapshot) } : undefined, snapshot ? UNDO_MS : undefined);
+        const token = r.data.token;
+        toast(t("deletedOne"), "success", token ? { label: tc("cancel"), run: () => restore(token) } : undefined, token ? UNDO_MS : undefined);
         router.replace("/admin/messages");
         router.refresh();
       }}
