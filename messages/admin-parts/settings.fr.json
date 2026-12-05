@@ -1,9 +1,6 @@
 {
   "title": "Réglages",
-  "intro": "L'identité de ton site : ton nom, ton métier, l'adresse où l'on peut t'écrire et tes réseaux. Ici, une modification est en ligne dès que tu enregistres ; dans l'éditeur, les mêmes champs sont publiés avec la page que tu publies.",
-  "journalAsk": "Besoin de savoir ce qui a été modifié, quand et depuis quelle page ?",
-  "journalOpen": "Ouvrir le journal",
-  "advanced": "Avancé",
+  "intro": "L'identité de ton site, ses réseaux, la façon dont il se partage et la protection de tes images. Ici, une modification est en ligne dès que tu enregistres ; dans l'éditeur, les mêmes champs sont publiés avec la page que tu publies.",
   "draftPending": "Des modifications du site sont en attente dans l'éditeur.",
   "draftBody": " Le menu, l'en-tête, le pied de page ou les styles y ont été changés mais ne sont pas encore en ligne : ils le seront quand tu publieras n'importe quelle page. Les champs ci-dessous montrent déjà ce qui est en attente pour le nom, le métier, l'e-mail, la mention et les réseaux : les enregistrer ici les met en ligne tout de suite. Le reste des modifications en attente (menu, styles, logo) ne change pas.",
   "openEditor": "Ouvrir l'éditeur",
@@ -20,5 +17,17 @@
   "socials": "Réseaux",
   "socialsHelp": "Affichés en pied de page et sur la page À propos, dans cet ordre.",
   "headerSocials": "Icônes des réseaux dans l'en-tête",
-  "headerSocialsHelp": "Juste avant le choix de langue (FR / EN), icônes seules ; sur téléphone, dans le menu."
+  "headerSocialsHelp": "Juste avant le choix de langue (FR / EN), icônes seules ; sur téléphone, dans le menu.",
+  "sectionsLabel": "Sections des réglages",
+  "nav": {
+    "identite": "Identité",
+    "reseaux": "Réseaux",
+    "partage": "Partage et référencement",
+    "protection": "Protection des images",
+    "avance": "Avancé"
+  },
+  "identityHelp": "Le nom, le métier et l'adresse qui apparaissent sur tout le site.",
+  "headerSocialsToggle": "Afficher les icônes dans l'en-tête",
+  "advancedHelp": "Réservé aux réglages techniques. Rien ici ne change ce que voient tes visiteurs.",
+  "viewSite": "Voir le site"
 }

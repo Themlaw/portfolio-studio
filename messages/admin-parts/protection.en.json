@@ -1,54 +1,116 @@
 {
   "title": "Image protection",
-  "intro": "Choose how far to protect your images. Saving applies to the whole site straight away.",
-  "honest": "A screenshot is always possible. These settings stop mass collection and bots, and legally declare your refusal. To protect your style even if an image is copied, run your images through Glaze before uploading them.",
+  "intro": "So your images aren't used to train models or scraped in bulk. Settings apply as soon as you save.",
+  "honestTitle": "A screenshot is always possible.",
+  "honestBody": "These settings stop mass collection and bots, and legally declare your refusal. To protect your style even if an image is copied, run your images through Glaze before uploading them.",
   "levelLabel": "Protection level",
+  "count": "{n, plural, =0 {0 protections out of 9} one {# protection out of 9} other {# protections out of 9}}",
+  "recommended": "Recommended",
+  "compare": "Compare the levels",
+  "showBots": "See blocked bots",
   "level": {
-    "open": { "name": "Open", "help": "Nothing is blocked. Images are served at full size and can be shown on other sites." },
-    "standard": { "name": "Standard", "help": "Collection bots blocked, images hidden from image search, refusal of data mining declared. No inconvenience for visitors." },
-    "reinforced": { "name": "Reinforced", "help": "In addition: images only visible from your site, rate limit, 1600 px images, no right click, rights notice." },
-    "custom": { "name": "Custom", "help": "A mix of settings you chose, below." }
+    "open": {
+      "name": "Open",
+      "help": "No protection: your images are available to everyone, bots included, up to {width} px."
+    },
+    "standard": {
+      "name": "Standard",
+      "help": "Collection bots are blocked, your refusal is declared, other sites can't display your images and the rate is limited to {rate} per minute. Images stay large ({width} px)."
+    },
+    "reinforced": {
+      "name": "Reinforced",
+      "help": "All protections: images reserved for site visitors, limited to {width} px, rate limited to {rate} per minute, no right click."
+    },
+    "custom": {
+      "name": "Custom",
+      "help": "Your own choices. This level is picked automatically as soon as you change a setting below."
+    }
   },
+  "groups": {
+    "robots": {
+      "title": "Bots and search engines",
+      "help": "Say a clear no to those who respect the rule."
+    },
+    "access": {
+      "title": "Access to images",
+      "help": "Make mass collection pointless."
+    },
+    "site": {
+      "title": "On your site",
+      "help": "What your visitors see and can do."
+    }
+  },
+  "notDoes": "Doesn't: {text}",
+  "on": "On",
   "fields": {
     "blockAiBots": {
       "label": "Block collection bots",
-      "help": "Known bots that scrape sites to train models are refused, in robots.txt and by the server. A bot that hides and does not identify itself is not stopped."
+      "help": "Bots that scrape sites to train models ({count} known names) are refused, across the whole site.",
+      "not": "a bot that passes itself off as a browser isn't recognized."
     },
     "noImageSearch": {
-      "label": "Hide my images from image search",
-      "help": "Your images no longer appear in Google Images or other image searches. Your pages stay findable as usual."
+      "label": "Keep my images out of image search",
+      "help": "Google's image bot no longer has access to your images (robots.txt). Your pages stay findable as before.",
+      "not": "images already indexed can take a while to disappear, and not every other engine is covered."
     },
     "tdmReservation": {
-      "label": "Refuse text and data mining",
-      "help": "Puts your refusal in writing, in a machine-readable form (rights reservation, article 4 of the EU copyright directive). It does not prevent copying: it gives a legal basis to challenge it."
+      "label": "Declare my refusal of text and data mining",
+      "help": "Adds a machine-readable declaration reserving your rights, as European law allows.",
+      "not": "it's a legal refusal, not a technical lock."
     },
     "visitorPass": {
-      "label": "Images visible only from your site",
-      "help": "A copied image address, or a scraped list of addresses, only works if the person first went through a page of your site. A normal visitor sees no difference. A screenshot is still possible."
+      "label": "Reserve images for site visitors",
+      "help": "An image only opens for someone arriving through your site. A copied image address, or a scraped list of addresses, no longer works. Share previews and shared links keep working.",
+      "not": "someone who really visits your site can still take a screenshot."
+    },
+    "allowEmbedding": {
+      "label": "Block display of my images on other sites",
+      "help": "If another site puts the address of one of your images in its page, nothing is shown."
     },
     "rateLimit": {
-      "label": "Images per minute limit",
-      "help": "Beyond this many images per minute from one address, further requests are refused for a moment. A person never reaches it while browsing; a scraper is slowed down. \"No limit\" turns this off."
+      "label": "Limit images per minute",
+      "help": "Beyond that, the site answers “too many requests” for a moment. A normal visitor never gets near the limit. Choose “No limit” to turn it off."
     },
     "maxWidth": {
       "label": "Maximum size of public images",
-      "help": "Visitors never receive an image larger than this (longest side). Smaller: a copy is less useful, but slightly less sharp on very large screens. You keep everything in the admin."
+      "help": "Larger versions are no longer shown to the public; you keep them all in your library. Smaller means less detail to copy, but less sharp images on big screens."
     },
     "noRightClick": {
-      "label": "No right click on images",
-      "help": "The \"Save image\" menu, drag and drop and long press are disabled on the public site. This only discourages: a screenshot or the browser tools get around it."
-    },
-    "allowEmbedding": {
-      "label": "Allow my images to be shown on other sites",
-      "help": "Off: another site cannot display your images from your server. Link previews (social networks, messaging apps) still work."
+      "label": "Block right click and dragging",
+      "help": "On your site, an image can no longer be saved by right click, drag and drop or long press on a phone. The viewer and keyboard work as before.",
+      "not": "stops neither screenshots nor the browser's “inspect” tool."
     },
     "rightsNotice": {
-      "label": "Rights notice in the footer",
-      "help": "Adds \"© your name — All rights reserved. Text and data mining prohibited.\" at the bottom of every page."
+      "label": "Show a rights notice in the footer",
+      "help": "One line under every page, in French and in English.",
+      "exampleFr": "FR : © {name} — Tous droits réservés. Fouille de textes et de données interdite.",
+      "exampleEn": "EN : © {name} — All rights reserved. Text and data mining prohibited."
     }
   },
   "rateNone": "No limit",
   "ratePerMinute": "{count} images per minute",
   "widthPx": "{px} px",
-  "saved": "Saved · protection applied to the whole site"
+  "saved": "Saved · protection applied to the whole site",
+  "compareTitle": "Compare the levels",
+  "compareSetting": "Setting",
+  "compareRows": {
+    "blockAiBots": "Block collection bots",
+    "noImageSearch": "Out of image search",
+    "tdmReservation": "Refusal of text and data mining",
+    "visitorPass": "Images reserved for site visitors",
+    "allowEmbedding": "Block display on other sites",
+    "rateLimit": "Images per minute",
+    "maxWidth": "Maximum size",
+    "noRightClick": "Right click and dragging blocked",
+    "rightsNotice": "Rights notice in the footer"
+  },
+  "yes": "Yes",
+  "no": "No",
+  "compareFoot": "Protections counted: {open} · {standard} · {reinforced}. Size only counts when reduced below {width} px; the per-minute limit counts as soon as it is set.",
+  "botsTitle": "Blocked collection bots",
+  "botsIntro": "These {count} bots are refused across the whole site (administration excluded). The list is kept up to date with the site: you have nothing to add.",
+  "openTitle": "Remove all protection?",
+  "openBody": "With the “Open” level, collection bots, image search engines and anyone can take your images at full size. You can go back to “Reinforced” at any time.",
+  "openConfirm": "Save the Open level",
+  "openWarn": "No protection: your images are available to everyone, bots included."
 }

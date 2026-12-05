@@ -10,5 +10,10 @@
   "previewTitle": "This is how your link will look",
   "noImage": "No image: a shared link will appear without a thumbnail.",
   "addDescription": "Add a description so it appears here.",
-  "iconTitle": "Tab icon"
+  "iconTitle": "Tab icon",
+  "sectionTitle": "Sharing and search",
+  "iconEdit": "Edit the icon",
+  "iconAuto": "“Automatic” mode: a monogram from your name, in your theme's colors. The setting now lives in Appearance, with the logo.",
+  "iconImage": "“Image” mode: {name}. The setting now lives in Appearance, with the logo.",
+  "iconKit": "“Kit” mode: the Icon layer of your kit. The setting now lives in Appearance, with the logo."
 }

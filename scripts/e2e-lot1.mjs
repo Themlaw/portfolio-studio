@@ -46,7 +46,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Interrupteur « Icônes des réseaux dans l'en-tête » : clic sur son libellé (comme l'artiste). */
 async function setHeaderSwitch(p, on) {
   const sw = p.getByRole("switch", { name: "Icônes des réseaux dans l'en-tête" });
-  if ((await sw.isChecked()) !== on) await p.locator("label.a-toggle", { hasText: "Icônes des réseaux dans l'en-tête" }).click();
+  const legacy = p.locator("label.a-toggle", { hasText: "Icônes des réseaux dans l'en-tête" });
+  if ((await sw.isChecked()) !== on) await ((await legacy.count()) ? legacy.click() : sw.setChecked(on));
   return (await sw.isChecked()) === on;
 }
 
@@ -372,19 +373,19 @@ if (run("F")) {
 /* ---- G. Réglages : réseaux et icônes de l'en-tête ------------------------------------ */
 
 if (run("G")) {
-  await page.goto(`${BASE}/admin/reglages`, { waitUntil: "networkidle" });
-  const before = await page.locator(".a-socials-row").count();
+  await page.goto(`${BASE}/admin/reglages?section=reseaux`, { waitUntil: "networkidle" });
+  const before = await page.locator("[data-social-row]").count();
   const kindsBefore = JSON.parse(q("select value from settings where key = 'socials'")[0].value).map((s) => s.kind ?? null);
   // Au centre de la fenêtre : en bas d'écran, la barre d'enregistrement collante recouvre le bouton (le clic souris tomberait dessus).
-  await page.getByRole("button", { name: "+ Réseau" }).evaluate((el) => el.scrollIntoView({ block: "center" }));
-  await realClick(page.getByRole("button", { name: "+ Réseau" }));
+  await page.getByRole("button", { name: "Réseau", exact: true }).evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await realClick(page.getByRole("button", { name: "Réseau", exact: true }));
   ok("G1 « + Réseau » : menu des réseaux classiques + Autre lien", (await page.getByRole("menuitem", { name: "Behance" }).count()) === 1 && (await page.getByRole("menuitem", { name: "Autre lien" }).count()) === 1);
   await page.screenshot({ path: `${SHOTS}/G-reglages-plus-reseau.png` });
   await page.getByRole("menuitem", { name: "Autre lien" }).click();
   await page.getByLabel("Adresse du profil").fill("https://www.behance.net/camille");
   ok("G2 adresse reconnue (Behance)", await page.getByText("Reconnu : Behance").isVisible());
   await page.getByRole("button", { name: "Ajouter", exact: true }).click();
-  ok("G3 réseau ajouté à la liste", (await page.locator(".a-socials-row").count()) === before + 1);
+  ok("G3 réseau ajouté à la liste", (await page.locator("[data-social-row]").count()) === before + 1);
   // Adresse invalide refusée par le même composant.
   await page.getByRole("button", { name: /^Modifier Behance/ }).last().click();
   await page.getByLabel("Adresse du profil").fill("javascript:alert(1)");

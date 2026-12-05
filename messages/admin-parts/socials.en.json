@@ -8,5 +8,6 @@
   "moveDown": "Move {label} down",
   "remove": "Remove {label}",
   "cancel": "Cancel",
-  "add": "+ Social link"
+  "addLabel": "Network",
+  "count": "{n} of {max} at most"
 }

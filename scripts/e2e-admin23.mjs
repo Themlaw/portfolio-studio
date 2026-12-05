@@ -388,10 +388,10 @@ try {
 
   /* ======================= E. Réglages ======================= */
   await goto("/admin/reglages");
-  const adv = page.locator("details.a-advanced");
-  ok("E1 « Avancé » est replié par défaut, le diagnostic réseau y est caché", (await adv.count()) === 1 && (await adv.getAttribute("open")) === null && !(await page.locator("#diagnostic").isVisible()));
-  await adv.locator("summary").click();
-  ok("E1b ouvert : le diagnostic apparaît", await page.locator("#diagnostic").isVisible());
+  ok("E1 « Avancé » est une section à part : le diagnostic réseau n'est pas sur l'écran d'ouverture", (await page.locator("#diagnostic").count()) === 0);
+  await goto("/admin/reglages?section=avance");
+  ok("E1b section Avancé : le diagnostic apparaît", await page.locator("#diagnostic").isVisible());
+  await goto("/admin/reglages");
   ok("E2 sans brouillon du site : aucun avis", (await page.locator('[data-testid="site-draft-notice"]').count()) === 0);
   // Brouillon du site (écrit comme le fait l'éditeur, dernière page = l'accueil) : nom changé, en attente.
   const home = dbq("select id from pages where json_extract(slug,'$.fr') = ''")[0].id;

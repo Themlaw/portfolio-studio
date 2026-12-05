@@ -134,18 +134,21 @@ if (run("PT") || run("SM")) await section("PT", async () => {
   iconId = await upload(ICON_NAME, await png(600, 600, { r: 30, g: 120, b: 220 }));
   ok("PT2 images de test prêtes", (await mediaReady(shareId)) && (await mediaReady(iconId)));
 
-  await page.goto(`${BASE}/admin/reglages`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/admin/reglages?section=partage`, { waitUntil: "networkidle" });
   const form = page.getByTestId("seo-form");
   await form.waitFor();
-  ok("PT2 section « Partage et moteurs de recherche » dans les réglages", await form.getByRole("heading", { name: "Partage et moteurs de recherche" }).isVisible());
+  ok("PT2 section « Partage et référencement » dans les réglages", await page.getByRole("heading", { name: "Partage et référencement", level: 2 }).isVisible());
   await form.getByRole("textbox", { name: "Description du site" }).fill("Illustratrice et character designer : projets, décors et animation.");
   await pickImage(form, 0, SHARE_NAME);
   ok("PT2 l'aperçu du lien partagé montre l'image choisie", (await form.getByTestId("share-preview").locator("img").count()) === 1);
   await form.getByRole("button", { name: "Enregistrer" }).click();
   await saved(form);
   await sleep(800);
-  // Icône de l'onglet (lot 83) : section à part, son propre enregistrement ; « Une de mes images ».
-  const favSetting = page.locator("[data-testid=favicon-setting][data-scope=reglages]");
+  // Icône de l'onglet (lot 83) : dans Réglages, un résumé et le lien « Modifier l'icône » ; le réglage est dans l'étape « Logo » du thème.
+  ok("PT2 résumé de l'icône et lien vers l'étape Logo", /etape=logo/.test((await page.getByTestId("seo-icon-edit").getAttribute("href")) ?? ""));
+  await page.getByTestId("seo-icon-edit").click();
+  await page.waitForURL(/etape=logo/);
+  const favSetting = page.locator("[data-testid=favicon-setting][data-scope=guide]");
   await favSetting.getByTestId("fav-mode-image").check();
   await pickImage(favSetting, 0, ICON_NAME);
   await favSetting.getByTestId("fav-save").click();
@@ -280,7 +283,7 @@ if (run("AL") || run("TR")) await section("AL", async () => {
 
   // Intégration v0.28 : un clic choisit l'image et ferme le sélecteur (lot 57) ; la description se fait dans la médiathèque (AL4)
   // ou est rappelée à la publication (AL3). La seconde image est décrite ici directement en base.
-  await page.goto(`${BASE}/admin/reglages`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/admin/reglages?section=partage`, { waitUntil: "networkidle" });
   const form = page.getByTestId("seo-form");
   await form.getByRole("button", { name: /Choisir une image|Changer d'image/ }).first().click();
   const dlg = page.getByRole("dialog");

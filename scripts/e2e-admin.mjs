@@ -327,11 +327,15 @@ try {
 
   // ---- C. Réglages ---------------------------------------------------------
   await page.goto(`${BASE}/admin/reglages`, { waitUntil: "networkidle" });
-  const credit = page.locator(".a-field", { hasText: "Mention en pied de page" });
-  const originalCredit = await credit.locator("input").inputValue();
-  await credit.locator("input").fill("Mention modifiée par le test");
-  // Réseaux (v0.13.1) : même choix de réseau que la toile (SocialPicker), adresse contrôlée à la saisie.
-  const rows = page.locator(".a-socials-row");
+  const credit = page.getByLabel("Mention en pied de page");
+  const originalCredit = await credit.inputValue();
+  await credit.fill("Mention modifiée par le test");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).first().click();
+  await toast("Enregistré");
+  await page.locator('.tl-savebar[data-dirty="false"]').first().waitFor({ timeout: 15000 });
+  // Réseaux (v0.13.1) : même choix de réseau que la toile (SocialPicker), adresse contrôlée à la saisie. Section « Réseaux », enregistrée à part.
+  await page.goto(`${BASE}/admin/reglages?section=reseaux`, { waitUntil: "networkidle" });
+  const rows = page.locator("[data-social-row]");
   await rows.first().getByRole("button", { name: /^Modifier/ }).click();
   await page.getByLabel("Adresse du profil").fill("javascript:alert(1)");
   ok("C1 URL javascript: refusée à la saisie (message, bouton désactivé)", (await page.getByText(/Adresse invalide/).isVisible()) && (await page.getByRole("button", { name: "Enregistrer le lien" }).isDisabled()));
@@ -342,7 +346,7 @@ try {
   }
   await page.getByRole("button", { name: "Enregistrer", exact: true }).first().click();
   await toast("Enregistré");
-  await page.locator('.tl-savebar[data-dirty="false"]').first().waitFor({ timeout: 15000 }); // un toast « Enregistré » précédent (6 s) peut encore être affiché
+  await page.locator('.tl-savebar[data-dirty="false"]').first().waitFor({ timeout: 15000 });
   const expectedC2 = ["Mention modifiée par le test", "https://example.com/reseau-1"];
   const startC2 = Date.now();
   do {
@@ -351,7 +355,8 @@ try {
     await new Promise((res) => setTimeout(res, 250));
   } while (Date.now() - startC2 < 15000);
   ok("C2 le pied de page public change", r.html.includes("Mention modifiée par le test") && r.html.includes("https://example.com/reseau-1"));
-  await credit.locator("input").fill(originalCredit);
+  await page.goto(`${BASE}/admin/reglages`, { waitUntil: "networkidle" });
+  await credit.fill(originalCredit);
   await page.locator('.tl-savebar[data-dirty="true"]').first().waitFor({ timeout: 15000 }); // la transition de l'enregistrement précédent peut encore tourner
   await page.getByRole("button", { name: "Enregistrer", exact: true }).first().click();
   await toast("Enregistré");

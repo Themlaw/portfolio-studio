@@ -136,7 +136,9 @@ async function pickImage(zone, nth, mediaName) {
   await dialog.locator(`.a-media-tile[title="${mediaName}"]`).click();
   await dialog.waitFor({ state: "hidden" });
 }
-const settingZone = (scope) => page.locator(`[data-testid=favicon-setting][data-scope=${scope}]`);
+// Refonte : l'icône ne se règle plus dans Réglages (résumé + lien « Modifier l'icône »), mais dans l'étape « Logo » du thème en ligne.
+// « reglages » désigne donc ici l'étape « Logo » du thème en ligne, ouverte par ce lien.
+const settingZone = (scope) => page.locator(`[data-testid=favicon-setting][data-scope=${scope === "reglages" ? "guide" : scope}]`);
 const saveFavicon = async (zone) => {
   await zone.getByTestId("fav-save").click();
   await zone.getByText("Enregistrement…").first().waitFor({ timeout: 5000 }).catch(() => {});
@@ -144,7 +146,9 @@ const saveFavicon = async (zone) => {
   await sleep(1500);
 };
 const openReglages = async () => {
-  await page.goto(`${BASE}/admin/reglages`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/admin/reglages?section=partage`, { waitUntil: "networkidle" });
+  await page.getByTestId("seo-icon-edit").click();
+  await page.waitForURL(/etape=logo/);
   await settingZone("reglages").waitFor();
 };
 const openGuide = async (id) => {
@@ -389,6 +393,7 @@ if (run("F"))
     ok("F4b mêmes trois modes dans Réglages", (await settingZone("reglages").locator("[data-testid^=fav-mode-]").count()) === 3);
     ok("F4 Réglages relit le réglage fait dans l'étape « Logo »", (await settingZone("reglages").getByTestId("fav-letters").inputValue()) === "TV" && (await settingZone("reglages").getByTestId("fav-shape-squircle").isChecked()));
     ok("F5 le réglage de la description du site (même fiche) n'efface pas l'icône", await (async () => {
+      await page.goto(`${BASE}/admin/reglages?section=partage`, { waitUntil: "networkidle" });
       const form = page.getByTestId("seo-form");
       await form.getByRole("textbox", { name: "Description du site" }).fill("Une description pour tester l'indépendance des enregistrements.");
       await form.getByRole("button", { name: "Enregistrer" }).click();
