@@ -24,6 +24,7 @@ import { chromium } from "playwright";
 
 import { pageIdOf, placeBoard, projectSlugOf, removeBoard } from "./lib/page-board.mjs";
 import sharp from "sharp";
+import { createProjectUi } from "./lib/projet111.mjs";
 
 const BASE = process.env.BASE ?? "http://localhost:3001";
 const EMAIL = process.env.ADMIN_EMAIL;
@@ -46,7 +47,6 @@ const FILES = {
 };
 const FIXTURES = `
 import sharp from "sharp";
-import { createProjectUi } from "./lib/projet111.mjs";
 const FILES = ${JSON.stringify(FILES)};
 const big = '<svg xmlns="http://www.w3.org/2000/svg" width="6000" height="4000"><rect width="100%" height="100%" fill="#c0503a"/><rect x="200" y="200" width="1800" height="900" fill="#f2d16b"/></svg>';
 await sharp(Buffer.from(big))
@@ -218,17 +218,17 @@ try {
   // ---- Médiathèque --------------------------------------------------------------
   await page.goto(`${BASE}/admin/medias`, { waitUntil: "networkidle" });
   await page.getByPlaceholder("Rechercher par nom ou tag…").fill("portrait");
-  await page.locator(".a-media-tile", { hasText: "portrait.svg" }).click();
-  await page.locator(".a-sidepanel").getByRole("button", { name: "Supprimer l'image" }).click();
+  await page.locator("figure.ml-thumb", { hasText: "portrait.svg" }).locator("[data-testid=media-tile]").click();
+  await page.locator("[data-testid=media-detail]").getByRole("button", { name: "Supprimer l'image" }).click();
   await page.locator("dialog[open]").getByRole("button", { name: "Supprimer" }).click();
   await page.locator("dialog[open] .a-refs li").first().waitFor();
   ok("P17 suppression bloquée par un bloc, liste affichée", /Profil/.test(await page.locator("dialog[open] .a-refs").innerText()));
   await page.locator("dialog[open]").getByRole("button", { name: "Annuler" }).click();
 
   await page.getByPlaceholder("Rechercher par nom ou tag…").fill("e2e-grand");
-  await page.locator(".a-media-tile", { hasText: "e2e-grand.jpg" }).click();
-  await page.locator(".a-sidepanel .a-refs li").first().waitFor();
-  await page.locator(".a-sidepanel").getByRole("button", { name: "Supprimer l'image" }).click();
+  await page.locator("figure.ml-thumb", { hasText: "e2e-grand.jpg" }).locator("[data-testid=media-tile]").click();
+  await page.locator("[data-testid=media-detail] [data-testid=media-usages] li").first().waitFor();
+  await page.locator("[data-testid=media-detail]").getByRole("button", { name: "Supprimer l'image" }).click();
   ok("P18 confirmation : les emplacements gardent leur place", /gardent leur place/.test(await page.locator("dialog[open]").innerText()));
   await page.locator("dialog[open]").getByRole("button", { name: "Supprimer" }).click();
   await toast("1 emplacement vidé");
@@ -255,14 +255,14 @@ try {
   }
   await page.goto(`${BASE}/admin/medias`, { waitUntil: "networkidle" });
   await page.getByPlaceholder("Rechercher par nom ou tag…").fill("e2e-");
-  while (await page.locator(".a-media-tile").count()) {
-    await page.locator(".a-media-tile").first().click();
-    await page.locator(".a-sidepanel").getByRole("button", { name: "Supprimer l'image" }).click();
+  while (await page.locator("[data-testid=media-tile]").count()) {
+    await page.locator("[data-testid=media-tile]").first().click();
+    await page.locator("[data-testid=media-detail]").getByRole("button", { name: "Supprimer l'image" }).click();
     await page.locator("dialog[open]").getByRole("button", { name: "Supprimer" }).click();
     await toast("Image supprimée");
     await page.waitForTimeout(600);
   }
-  ok("Z1 état initial restauré (projet et images de test supprimés)", (await page.locator(".a-media-tile").count()) === 0);
+  ok("Z1 état initial restauré (projet et images de test supprimés)", (await page.locator("[data-testid=media-tile]").count()) === 0);
 } catch (e) {
   failures++;
   console.log("FAIL restauration :", e.message.split("\n")[0]);

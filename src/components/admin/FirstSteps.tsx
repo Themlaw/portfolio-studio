@@ -16,7 +16,7 @@ import { toast } from "./editing";
 /** Textes (titre, phrase, lien) dans le catalogue `firstSteps` : `<étape>_title`, `<étape>_text`, `<étape>_cta`. */
 const HREFS: Record<OnboardingStep["key"], string> = {
   theme: "/admin/themes",
-  project: "/admin/pages#projets",
+  project: "/admin/projets",
   page: "/admin/pages",
   publish: "/admin/pages",
   about: "/admin/reglages",

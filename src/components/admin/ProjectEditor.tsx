@@ -599,8 +599,11 @@ export default function ProjectEditor({
     try {
       const key = `pf-add-images-${project.id}`;
       if (sessionStorage.getItem(key)) {
-        sessionStorage.removeItem(key);
-        timer = setTimeout(() => setPicker({ slotId: "end" }), 0);
+        // Le repère n'est retiré qu'au moment d'ouvrir : le double montage du mode strict (dev) ne le consomme pas pour rien.
+        timer = setTimeout(() => {
+          sessionStorage.removeItem(key);
+          setPicker({ slotId: "end" });
+        }, 0);
       }
     } catch {
       // Stockage refusé : rien n'est proposé.

@@ -378,9 +378,10 @@ if (run("F")) {
   const ySpecial = await yOf(page.locator('[data-testid="pages-speciales"]'));
   ok("F elle est rangée à part, après la liste des pages", yTable >= 0 && ySpecial > yTable, `${yTable} / ${ySpecial}`);
   ok("F ni Supprimer, ni Menu, ni Infos, ni renommage sur sa ligne", (await special.getByRole("button", { name: /Supprimer|Menu/ }).count()) === 0 && (await special.getByRole("link", { name: /Infos/ }).count()) === 0);
-  ok("F la liste ordinaire ne la contient pas", (await rows.filter({ hasText: "Page introuvable" }).count()) === 1);
+  ok("F la liste ordinaire ne la contient pas", (await rows.filter({ hasText: "Page introuvable" }).count()) === 0);
   await page.screenshot({ path: `${SHOTS}/admin-pages-1440.png`, fullPage: true });
   await page.goto(`${BASE}/admin/pages/${specialId}`, { waitUntil: "domcontentloaded" });
+  await page.waitForURL(/\/editer/, { timeout: 60000 }).catch(() => {});
   ok("F /admin/pages/<id> mène à l'éditeur (pas de formulaire de titre ni d'adresse)", page.url().includes(`/admin/pages/${specialId}/editer`), page.url());
   // Pages à lier : jamais la page spéciale.
   await page.goto(`${BASE}/admin/pages/${pageIdOf("a-propos")}/editer`, { waitUntil: "domcontentloaded" });

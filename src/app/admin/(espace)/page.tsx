@@ -158,7 +158,7 @@ export default async function Dashboard() {
     const active = themeOverview.value.themes.find((th) => th.id === themeOverview.value.activeId);
     const factList = [
       { href: "/admin/pages", n: counts.value.pages, label: t("factPages", { count: counts.value.pages }), action: t("linkPages") },
-      { href: "/admin/pages#projets", n: counts.value.projects, label: t("factProjects", { count: counts.value.projects }), action: t("linkProjects") },
+      { href: "/admin/projets", n: counts.value.projects, label: t("factProjects", { count: counts.value.projects }), action: t("linkProjects") },
       { href: "/admin/medias", n: counts.value.media, label: t("factMedia", { count: counts.value.media }), action: t("linkMedia") },
       { href: "/admin/liens", n: links.ok ? links.value : 0, label: t("factLinks", { count: links.ok ? links.value : 0 }), action: t("linkLinks") },
     ];

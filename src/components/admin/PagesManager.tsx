@@ -607,8 +607,8 @@ export default function PagesManager({
                           {t("specialBadge")}
                         </span>
                       </span>
-                      <span className="tl-table__sub" data-testid="aide-speciale">
-                        {NOT_FOUND_HELP} · {t("blocks", { count: p.blocks })}
+                      <span className="tl-table__sub">
+                        <span data-testid="aide-speciale">{NOT_FOUND_HELP}</span> · {t("blocks", { count: p.blocks })}
                       </span>
                       {p.hasDraft && (
                         <span className="tl-status tl-status--info pc-block" title={t("unpublishedChangesTitle")}>
