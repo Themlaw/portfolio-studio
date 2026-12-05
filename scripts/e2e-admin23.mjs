@@ -249,7 +249,13 @@ try {
 
   /* ======================= C. Médias ======================= */
   await goto("/admin/medias");
+  // Le portrait est utilisé par le bloc « profile » dans le jeu de départ, mais la base de dev l'a perdu : on pose donc l'usage nous-mêmes
+  // (un bloc image à la fin de « À propos »), retiré après C4. Un reste d'un passage interrompu est nettoyé d'abord.
+  const aboutId = dbq("select id from pages where json_extract(slug,'$.fr') = 'a-propos'")[0].id;
+  dbrun("delete from blocks where props like '%\"e2e\":\"admin23\"%'");
   const used = dbq("select m.id, m.original_name n from media m where m.original_name = 'portrait.svg'")[0];
+  dbrun("insert into blocks (page_id, position, type, props) values (?, (select coalesce(max(position), -1) + 1 from blocks where page_id = ?), 'image', ?)", aboutId, aboutId, JSON.stringify({ mediaId: used.id, width: "wide", e2e: "admin23" }));
+  await page.reload({ waitUntil: "networkidle" });
   await page.locator("figure.ml-thumb", { hasText: used.n }).locator("[data-testid=media-tile]").first().click();
   const panel = page.locator("[data-testid=media-detail]");
   await panel.locator('[data-testid="media-usages"] li').first().waitFor();
@@ -285,6 +291,7 @@ try {
   }
   ok("C4 le compteur « Utilisée N fois » = le détail (brouillon du bloc compris, une seule place)", mismatches.length === 0, mismatches.join(" ; "));
   dbrun("update pages set draft = null, draft_updated_at = null, draft_rev = draft_rev + 1 where id = ?", about);
+  dbrun("delete from blocks where props like '%\"e2e\":\"admin23\"%'");
 
   // Média libre : envoi, Supprimer → Annuler, Corbeille → Restaurer, purge simulée.
   const png = await sharp({ create: { width: 48, height: 32, channels: 3, background: "#7a2e8e" } }).png().toBuffer();
