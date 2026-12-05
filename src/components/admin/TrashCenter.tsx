@@ -141,15 +141,18 @@ export default function TrashCenter({ rows, summary, initialType }: { rows: Tras
     return x.images > 0 ? t("lostFrameUsed", { count: x.images }) : t("lostFrameFree");
   };
 
+  // « Vider » saute les cadres encore posés sur des images : ils restent à la corbeille (seule la suppression explicite d'un cadre le retire des images).
+  const keptFrames = rows.filter((r) => r.kind === "frame" && (r.uses ?? 0) > 0).length;
+  const erasedFrames = summary.frames - keptFrames;
   const emptyParts = [
     summary.pages ? t("partPages", { count: summary.pages }) : "",
     summary.projects ? `${t("partProjects", { count: summary.projects })} (${summary.slots ? t("withSlots", { count: summary.slots }) : t("withoutSlot")})` : "",
     summary.media ? t("partMedia", { count: summary.media }) : "",
     summary.wallpapers ? t("partWallpapers", { count: summary.wallpapers }) : "",
-    summary.frames ? t("partFrames", { count: summary.frames }) : "",
+    erasedFrames ? t("partFrames", { count: erasedFrames }) : "",
     summary.fonts ? t("partFonts", { count: summary.fonts }) : "",
   ].filter(Boolean);
-  const emptyText = t("emptyConfirm", { total: summary.total, parts: emptyParts.join(", "), keepsImages: summary.projects ? 1 : 0 });
+  const emptyText = t("emptyConfirm", { total: summary.total - keptFrames, parts: emptyParts.join(", "), keepsImages: summary.projects ? 1 : 0, keptFrames });
   const empty = () =>
     start(async () => {
       const res = await emptyTrashAction();

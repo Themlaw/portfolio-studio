@@ -6381,41 +6381,6 @@ label.a-file-btn:focus-within {
   text-decoration: none;
 }
 
-/* Suppression définitive : confirmation intégrée à la page. */
-
-.a-inline-confirm {
-  margin: 8px 0;
-  padding: 10px 12px;
-  border: 1px solid var(--admin-danger);
-  border-radius: var(--admin-radius);
-  background: var(--admin-danger-soft);
-  color: var(--admin-ink);
-}
-
-.a-inline-confirm p {
-  margin: 0 0 8px;
-}
-
-/* Dans la colonne d'actions d'un tableau (nowrap, alignée à droite) : la confirmation passe sous le bouton, sur plusieurs lignes. */
-
-.a-row-actions > .a-inline-confirm {
-  display: block;
-  max-width: min(36rem, 100%);
-  margin: 8px 0 0 auto;
-  white-space: normal;
-  text-align: left;
-}
-
-.a-inline-confirm-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.a-trash-empty {
-  margin: 0 0 12px;
-}
-
 /* ---- Papiers peints (lot 35) — src/components/admin/WallpaperLibrary.tsx, PageWallpaperField.tsx ---------------------------- */
 
 .a-wp {
