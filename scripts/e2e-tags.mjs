@@ -22,7 +22,8 @@ import path from "node:path";
 import { chromium } from "playwright";
 
 import { pageIdOf, placeBoard, projectSlugOf, removeBoard } from "./lib/page-board.mjs";
-import { createProjectUi } from "./lib/projet111.mjs";
+import { openFirstMediaDetail, purgeTrashedMedia } from "./lib/mediatheque.mjs";
+import { createProjectUi, deleteProjectsByTitle, purgeTrashedProjects } from "./lib/projet111.mjs";
 
 const BASE = process.env.BASE ?? "http://localhost:3001";
 const EMAIL = process.env.ADMIN_EMAIL;
@@ -71,31 +72,30 @@ const slowUploads = (ms) =>
   });
 
 let projectId = null;
+let tagsAtStart = 0;
 
 // ---- Restauration (aussi au départ : reste d'un parcours interrompu) ----------------------
 async function restore() {
   await page.unroute(/\/admin\/api\/upload/).catch(() => {});
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(`${BASE}/admin/pages#projets`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/admin/projets`, { waitUntil: "networkidle" });
   // v0.13 : un projet cité par une page ne se supprime pas ; sa planche part d'abord.
   for (const slug of [projectId && projectSlugOf(projectId)].filter(Boolean)) await removeBoard(page, BASE, pageIdOf("personnages"), slug);
-  await page.goto(`${BASE}/admin/pages#projets`, { waitUntil: "networkidle" });
-  while (await page.locator(".a-project-card", { hasText: "Tags e2e" }).count()) {
-    await page.locator(".a-project-card", { hasText: "Tags e2e" }).first().getByRole("button", { name: "Supprimer" }).click();
-    await page.locator("dialog[open]").getByRole("button", { name: "Supprimer le projet" }).click();
-    await toast("supprimé");
-    await page.reload({ waitUntil: "networkidle" });
-  }
+  await deleteProjectsByTitle(page, "Tags e2e", toast);
+  await purgeTrashedProjects(page, "Tags e2e");
   await page.goto(`${BASE}/admin/medias`, { waitUntil: "networkidle" });
   await page.getByPlaceholder("Rechercher par nom ou étiquette…").fill("e2e-tag-");
   while (await page.locator("[data-testid=media-tile]").count()) {
-    await page.locator("[data-testid=media-tile]").first().click();
-    await page.locator(`${DETAIL} [data-testid=media-usages], ${DETAIL} p.tl-meta:text('Nulle part pour l\\'instant.')`).first().waitFor();
+    // Le rafraîchissement qui suit une suppression peut refermer le volet : on rouvre jusqu'à ce que le détail reste affiché.
+    await openFirstMediaDetail(page);
     await page.locator(DETAIL).getByRole("button", { name: /^Supprimer (l'image|la vidéo)$/ }).click();
     await page.locator("dialog[open]").getByRole("button", { name: "Supprimer" }).click();
-    await toast("supprimée");
+    await toast("Supprimé ·");
     await page.waitForTimeout(600);
   }
+  // Les médias supprimés restent à la corbeille (avec leurs étiquettes, et un renvoi du même fichier les retrouverait) : on les efface pour de bon.
+  await purgeTrashedMedia(page, "e2e-tag-");
+  await page.goto(`${BASE}/admin/medias`, { waitUntil: "networkidle" });
   await page.getByRole("tab", { name: /Étiquettes/ }).click();
   for (const label of CREATED_TAGS) {
     const r = page.locator('[data-testid="tags-table"] tr', { hasText: label });
@@ -165,7 +165,8 @@ try {
   await page.fill("#password", PASSWORD);
   await page.click("button[type=submit]");
   await page.waitForURL(`${BASE}/admin`);
-  await restore();
+  // Étiquettes déjà là au départ (données de dev partagées) : l'état à retrouver à la fin est celui-ci.
+  tagsAtStart = await restore();
 
   // ---- Tags de départ (médiathèque, panneau de détail, au clavier) -------------------
   await page.goto(`${BASE}/admin/medias`, { waitUntil: "networkidle" });
@@ -185,7 +186,7 @@ try {
   ok("T0 tags créés depuis le détail d'un média (Entrée), usages comptés", tagRows.some((t) => /personnage\s+2/.test(t)) && tagRows.length >= 4, tagRows.join(" | "));
 
   // ---- Planche ------------------------------------------------------------------------
-  await page.goto(`${BASE}/admin/pages#projets`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/admin/projets`, { waitUntil: "networkidle" });
   await createProjectUi(page, "Tags e2e");
   projectId = Number(page.url().split("/").pop());
   // v0.13 : la planche se pose sur la page Personnages (plus d'apparition automatique).
@@ -265,13 +266,15 @@ try {
   }
   await libSearch.fill("e2e-tag");
   await page.waitForTimeout(300);
-  // Bande : [portrait, vallée] → e2e-tag-1 avant vallée → [portrait, 1, vallée] → e2e-tag-2 avant portrait.
+  // Les 3 fichiers de l'Uploader se sont aussi ajoutés à la fin de la bande (envoi dans le projet, lot 57) : on compte à partir de là.
+  const baseSlots = await page.locator(".a-strip .a-slot").count();
+  // Bande : [portrait, vallée, …envois] → e2e-tag-1 avant vallée → [portrait, 1, vallée] → e2e-tag-2 avant portrait.
   const hint1 = await dragThumb(ids[1], 1);
   await toast("position 2");
-  await page.waitForFunction(() => document.querySelectorAll(".a-strip .a-slot").length === 3);
+  await page.waitForFunction((n) => document.querySelectorAll(".a-strip .a-slot").length === n, baseSlots + 1);
   const hint2 = await dragThumb(ids[2], 0);
   await toast("position 1");
-  await page.waitForFunction(() => document.querySelectorAll(".a-strip .a-slot").length === 4);
+  await page.waitForFunction((n) => document.querySelectorAll(".a-strip .a-slot").length === n, baseSlots + 2);
   ok("T6 glisser depuis le bandeau : marque d'insertion visible pendant le glisser", hint1 > 0 && hint2 > 0, `${hint1} ${hint2}`);
   await page.waitForFunction(() => !document.querySelector('.a-strip .a-slot[data-status="processing"]'), null, { timeout: 60000 });
   // Ordre sur le site public : hash des images dans l'ordre attendu.
@@ -347,7 +350,8 @@ try {
   await page.getByRole("button", { name: "Ajouter des étiquettes" }).click();
   const bulk = page.getByRole("combobox", { name: "Étiquettes à ajouter" });
   await typeTag(bulk, "e2e-groupe");
-  await page.keyboard.press("Escape");
+  // Liste de suggestions éventuellement encore ouverte : un clic sur le titre de la fenêtre la ferme (Échap fermerait la fenêtre d'ajout).
+  await page.locator("dialog[open]").getByRole("heading").first().click();
   await page.getByRole("button", { name: "Ajouter à 2 médias" }).click();
   await toast("1 étiquette ajoutée · 2 médias");
   await page.waitForTimeout(800);
@@ -462,17 +466,18 @@ try {
   await page.setViewportSize({ width: 1440, height: 900 });
 } catch (e) {
   failures++;
-  console.log("FAIL parcours :", e.message.split("\n")[0]);
+  console.log("FAIL parcours :", e.message.split("\n").slice(0, 3).join(" | "), "@", /e2e-tags\.mjs:\d+/.exec(e.stack ?? "")?.[0] ?? "");
   await page.screenshot({ path: `${SHOTS}/echec.png`, fullPage: true }).catch(() => {});
 }
 
 // ---- Restauration -------------------------------------------------------------------
 try {
   const left = await restore();
-  ok("T13 état initial restauré (projet, médias e2e et tags supprimés)", left === 0, `${left} tag(s) restant(s)`);
+  ok("T13 état initial restauré (projet, médias e2e et tags supprimés)", left === tagsAtStart, `${left} tag(s) restant(s), ${tagsAtStart} au départ`);
 } catch (e) {
   failures++;
-  console.log("FAIL restauration :", e.message.split("\n")[0]);
+  console.log("FAIL restauration :", e.message.split("\n").slice(0, 3).join(" | "), "@", /e2e-tags\.mjs:\d+/.exec(e.stack ?? "")?.[0] ?? "");
+  await page.screenshot({ path: `${SHOTS}/echec-restauration.png`, fullPage: true }).catch(() => {});
 }
 
 ok("Z aucune erreur JavaScript", errors.length === 0, errors.slice(0, 3).join(" | "));
