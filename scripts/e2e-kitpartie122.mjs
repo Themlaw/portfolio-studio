@@ -264,7 +264,7 @@ await page.waitForFunction(() => !document.querySelector('[data-testid="kit-down
 await page.setInputFiles('[data-testid="kit-file"]', edited.icones);
 await page.waitForURL(/\/kit\?import=/, { timeout: 180000 });
 await page.locator(".th-kitcard").first().waitFor({ timeout: 240000 });
-const reviewText = (await page.locator("#kit-review").locator("..").textContent()) ?? "";
+const reviewText = (await page.locator(".th-kitreview").textContent()) ?? "";
 ok("P8 envoi d'une partie par la page : revue de cette partie, « pas envoyé : inchangé » pour les autres", (reviewText.match(/pas envoyé : inchangé/g) ?? []).length === 2 && /Flèche droite : redessinée/.test(reviewText));
 await page.screenshot({ path: path.join(SHOTS, "P8-reimport-partiel.png"), fullPage: true });
 await browser.close();

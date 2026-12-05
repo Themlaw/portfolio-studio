@@ -118,9 +118,9 @@ const apply = page.getByRole("button", { name: /Appliquer à mon thème|Créatio
 if (await apply.isEnabled()) {
   await apply.click();
   await sleep(500);
-  ok("K5a bouton bloqué dès le clic", await page.locator(".th-kitapply button.a-btn-primary").isDisabled());
+  ok("K5a bouton bloqué dès le clic", await page.locator(".th-kitapply .th-kitapply__go").isDisabled());
   ok("K5b indicateur « Création de la version »", /Création de la version/.test((await page.locator('[data-testid="kit-apply-status"]').textContent({ timeout: 3000 }).catch(() => "")) ?? ""));
-  await page.locator(".th-kitapply button.a-btn-primary").click({ force: true, timeout: 1500 }).catch(() => {});
+  await page.locator(".th-kitapply .th-kitapply__go").click({ force: true, timeout: 1500 }).catch(() => {});
   await page.waitForURL((u) => u.pathname === "/admin/themes" && /nouvelle=\d+&via=kit/.test(u.search), { timeout: 90000 });
   ok("K5c un seul clic envoyé, retour à l'écran Thèmes avec l'encart « Version N de Mon thème créée »", applies === 1 && (await page.locator('[data-testid="new-version-notice"]').count()) === 1, `applies=${applies}`);
   await page.unroute("**/admin/themes/**");

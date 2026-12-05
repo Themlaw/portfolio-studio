@@ -390,7 +390,7 @@ if (run("E"))
     if (setting("activeThemeId") !== MINE()) await activateTheme("Galerie lumineuse (copie)");
     await gotoIdle(page, `${BASE}/admin/themes/${MINE()}`);
     await page.locator('[data-testid="step-tab-cartes"]').click();
-    const cartes = page.locator("section.a-panel", { has: page.locator("#t-cartes") });
+    const cartes = page.locator("section.tl-panel", { has: page.locator("#t-cartes") });
     await cartes.waitFor();
     await cartes.scrollIntoViewIfNeeded();
     const names = await cartes.locator('[data-testid="card-da-color"] .cc-name').allTextContents();

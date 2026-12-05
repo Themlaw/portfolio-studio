@@ -64,7 +64,7 @@ const gotoThemes = async () => {
   await gotoThemesPage(page, BASE);
   await page.locator(".th-card").first().waitFor();
 };
-const cardNames = () => page.locator("section[data-model] h2").allTextContents();
+const cardNames = () => page.locator("section[data-model] h3.th-card__title").allTextContents();
 const model = (id) => page.locator("section[data-model]", { has: page.locator(`h3#theme-${id}`) });
 const card = (name) => page.locator(".th-card", { has: page.locator("h3", { hasText: new RegExp(`^${name.replace(/[()]/g, "\\$&")}$`) }) });
 const startPreview = (id) => page.request.post(`${BASE}/admin/apercu`, { form: { id, retour: "/admin/themes" }, headers: { origin: BASE }, maxRedirects: 0 });

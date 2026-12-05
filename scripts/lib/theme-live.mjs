@@ -21,8 +21,8 @@ export async function activateThemeUi(page, BASE, which) {
   await gotoThemesPage(page, BASE);
   const byId = /^[a-z0-9-]+$/.test(which);
   const card = byId
-    ? page.locator(`.a-theme-card[aria-labelledby="theme-${which}"]`).first()
-    : page.locator(".a-theme-card", { has: page.locator("h2", { hasText: new RegExp(`^${escapeRe(which)}$`) }) }).first();
+    ? page.locator(`.th-card[aria-labelledby="theme-${which}"]`).first()
+    : page.locator(".th-card", { has: page.locator("h3", { hasText: new RegExp(`^${escapeRe(which)}$`) }) }).first();
   await card.waitFor({ state: "attached", timeout: 30000 });
   const dialog = page.locator("dialog[open]");
   if ((await card.getAttribute("data-model")) !== null) {
