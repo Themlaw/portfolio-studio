@@ -30,15 +30,15 @@ export function Slider({
   const id = useId();
   const v = value ?? min;
   return (
-    <div className="a-field a-slider">
+    <div className="tl-field a-slider">
       <label htmlFor={id}>
         {label}
-        <output htmlFor={id} className="mono">
+        <output htmlFor={id} className="tl-mono">
           {value === null ? t("custom") : `${v}${unit}`}
         </output>
       </label>
       <input id={id} type="range" min={min} max={max} step={step} value={v} onChange={(e) => onChange(Number(e.target.value))} />
-      {help && <p className="a-help">{help}</p>}
+      {help && <p className="tl-help">{help}</p>}
     </div>
   );
 }
@@ -61,7 +61,7 @@ export function Advanced({ id, count, hint, children, title }: { id: string; cou
         </span>
       </summary>
       <div className="a-adv-body">
-        {hint && <p className="a-help">{hint}</p>}
+        {hint && <p className="tl-help">{hint}</p>}
         {children}
       </div>
     </details>
@@ -83,7 +83,7 @@ export function Levels({
   testId: string;
 }) {
   return (
-    <div className="a-seg a-levels" role="group" aria-label={label} data-testid={testId}>
+    <div className="tl-seg a-levels" role="group" aria-label={label} data-testid={testId}>
       {levels.map((l, i) => (
         <button key={l.id} type="button" aria-pressed={current === i} data-level={l.id} onClick={() => onPick(i)}>
           {l.label}

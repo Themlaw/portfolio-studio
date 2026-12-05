@@ -60,12 +60,12 @@ export default function PaperStep({
       <div role="tabpanel" id={`${id}-fond-p`} aria-labelledby={`${id}-fond`} hidden={tab !== "fond"}>
         {locked ?? (
           <>
-            <p className="a-help a-step-intro">{t("paperIntro")}</p>
-            <section className="a-guide-block" aria-labelledby="t-papier-fond">
-              <h3 id="t-papier-fond" className="a-subhead">
+            <p className="tl-help tl-help">{t("paperIntro")}</p>
+            <section className="th-block" aria-labelledby="t-papier-fond">
+              <h3 id="t-papier-fond" className="th-block__h">
                 {texture.title}
               </h3>
-              <p className="a-help">{texture.help}</p>
+              <p className="tl-help">{texture.help}</p>
               <div className="a-variant-grid">
                 {Object.entries(texture.options).map(([opt, label]) => (
                   <label key={opt} className="a-variant-choice">
@@ -92,15 +92,15 @@ export default function PaperStep({
             {theme.assets.kit?.paper ? (
               <PaperSettings theme={theme} onChange={(kit: KitAssets) => setTheme((t) => ({ ...t, assets: { ...t.assets, kit } }))} />
             ) : (
-              <p className="a-help" data-testid="paper-draw-hint">
+              <p className="tl-help" data-testid="paper-draw-hint">
                 {t("drawHint")}
               </p>
             )}
-            <section className="a-guide-block" aria-labelledby="t-espaces" data-testid="space-block" data-exact={space.exact}>
-              <h3 id="t-espaces" className="a-subhead">
+            <section className="th-block" aria-labelledby="t-espaces" data-testid="space-block" data-exact={space.exact}>
+              <h3 id="t-espaces" className="th-block__h">
                 {t("spacing")}
               </h3>
-              <p className="a-help">{t("spacingHelp")}</p>
+              <p className="tl-help">{t("spacingHelp")}</p>
               <Levels
                 label={t("spacing")}
                 levels={SPACE_LEVELS}
@@ -108,7 +108,7 @@ export default function PaperStep({
                 testId="space-level"
                 onPick={(i) => setTheme((t) => ({ ...t, tokens: { ...t.tokens, space: applySpaceLevel(t.tokens.space, i) } }))}
               />
-              <p className="a-help" data-testid="space-note">
+              <p className="tl-help" data-testid="space-note">
                 {space.exact
                   ? t("spacingExact", { label: SPACE_LEVELS[space.index].label })
                   : t("spacingPrecise", { label: SPACE_LEVELS[space.index].label })}

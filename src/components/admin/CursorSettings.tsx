@@ -55,11 +55,11 @@ function CursorRow({ kind, cursor, grounds }: { kind: CursorKind; cursor: KitCur
           </span>
         ))}
       </div>
-      <span className="a-help">
+      <span className="tl-help">
         {t("hotspot", { x: cursor.x, y: cursor.y })}
       </span>
       {problem && (
-        <p className="a-field-error" role="alert">
+        <p className="tl-field__error" role="alert">
           ⚠ {problem}
         </p>
       )}
@@ -79,12 +79,12 @@ export default function CursorSettings({ theme, onChange }: { theme: Theme; onCh
     { hex: p.surface, label: t("groundSurface") },
   ];
   return (
-    <section className="a-panel" aria-labelledby="t-curseurs">
-      <h3 id="t-curseurs" className="a-subhead">
+    <section className="tl-panel" aria-labelledby="t-curseurs">
+      <h3 id="t-curseurs" className="th-block__h">
         {t("title")}
       </h3>
       {!has ? (
-        <p className="a-help">
+        <p className="tl-help">
           {t("systemHelp")}
         </p>
       ) : (
@@ -102,7 +102,7 @@ export default function CursorSettings({ theme, onChange }: { theme: Theme; onCh
             />
             {t("useDrawn")}
           </label>
-          <p className="a-help">
+          <p className="tl-help">
             {t("useDrawnHelp")}
           </p>
           {cursors?.default && <CursorRow kind="default" cursor={cursors.default} grounds={grounds} />}

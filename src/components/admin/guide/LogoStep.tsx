@@ -112,7 +112,7 @@ export default function LogoStep({
 
   return (
     <>
-      <p className="a-help a-step-intro">{t("logoIntro")}</p>
+      <p className="tl-help tl-help">{t("logoIntro")}</p>
       {locked}
       {!locked && (
         <>
@@ -123,7 +123,7 @@ export default function LogoStep({
                 <LogoSample logo={logo} ground={dark} ink={light} tinted={tinted} tone="dark" label={t("darkGround")} />
               </>
             ) : (
-              <p className="a-help" data-testid="logo-none">
+              <p className="tl-help" data-testid="logo-none">
                 {t("noLogo")}
               </p>
             )}
@@ -140,21 +140,21 @@ export default function LogoStep({
                 if (f) void importImage(f);
               }}
             />
-            <button type="button" className="a-btn" onClick={() => fileRef.current?.click()} disabled={busy !== null} data-testid="logo-import">
+            <button type="button" className="tl-btn" onClick={() => fileRef.current?.click()} disabled={busy !== null} data-testid="logo-import">
               {busy ?? (logo ? t("replaceImage") : t("importImage"))}
             </button>
-            <Link className="a-btn a-btn-quiet" href={`/admin/themes/${encodeURIComponent(themeId)}/kit`} data-testid="logo-kit">
+            <Link className="tl-btn tl-btn--quiet" href={`/admin/themes/${encodeURIComponent(themeId)}/kit`} data-testid="logo-kit">
               {t("drawInPhotoshop")}
             </Link>
             {logo && (
-              <button type="button" className="a-btn a-btn-quiet" onClick={() => setLogo(undefined)} data-testid="logo-remove">
+              <button type="button" className="tl-btn tl-btn--quiet" onClick={() => setLogo(undefined)} data-testid="logo-remove">
                 {t("removeLogo")}
               </button>
             )}
           </div>
-          <p className="a-help">{t("logoFormatHelp")}</p>
+          <p className="tl-help">{t("logoFormatHelp")}</p>
           {logo && (
-            <fieldset className="a-fieldset a-logo-colors" data-testid="logo-colors">
+            <fieldset className="th-fieldset a-logo-colors" data-testid="logo-colors">
               <legend>{t("logoColors")}</legend>
               <label className="a-logo-choice">
                 <input type="radio" name="logo-colors" checked={!tinted} onChange={() => setLogo({ ...logo, colors: true })} data-testid="logo-keep" />
@@ -180,13 +180,13 @@ export default function LogoStep({
                   <small>{t("useTextColorHelp")}</small>
                 </span>
               </label>
-              {tinted && <p className="a-help">{t("lostColors")}</p>}
+              {tinted && <p className="tl-help">{t("lostColors")}</p>}
             </fieldset>
           )}
         </>
       )}
       {favicon && (
-        <section className="a-guide-block a-fav-block" data-testid="logo-favicon" aria-label={t("tabIcon")}>
+        <section className="th-block a-fav-block" data-testid="logo-favicon" aria-label={t("tabIcon")}>
           {favicon}
         </section>
       )}

@@ -30,30 +30,12 @@ import {
 import { useKitDownload } from "./KitDownloadButton";
 import LiveThumb from "./LiveThumb";
 import { ConfirmDialog, toast, UNDO_MS } from "./editing";
+import { Ico } from "./Ico";
 import ThemeMenu, { type ThemeMenuItem } from "./ThemeMenu";
 import ThemeSwatches from "./ThemeSwatches";
 import ThemeThumb from "./ThemeThumb";
 import { formatWhen } from "./theme-format";
 
-/** Pictogramme du trait de la DA (16 px, `currentColor`). */
-export function Ico({ d, size }: { d: string[]; size?: 20 }) {
-  return (
-    <svg
-      className={size === 20 ? "tl-ico--20" : "tl-ico"}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {d.map((x) => (
-        <path key={x} d={x} />
-      ))}
-    </svg>
-  );
-}
 const EXT = ["M14 4h6v6", "M20 4l-9 9", "M18 14v6H4V6h6"];
 const CHECK = ["M5 12.5l4.5 4.5L19 7.5"];
 const INFO = ["M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0", "M12 11v6M12 7.5h.01"];

@@ -25,9 +25,9 @@ function FontGrid({ role, label, help, value, onPick: pick }: { role: "display" 
     pick(f);
   };
   return (
-    <fieldset className="a-fieldset" data-font-role={role}>
+    <fieldset className="th-fieldset" data-font-role={role}>
       <legend>{label}</legend>
-      <p className="a-help">{help}</p>
+      <p className="tl-help">{help}</p>
       {recentIds.length > 0 && (
         <div className="a-font-recent" role="group" aria-label={t("recentFonts")} data-testid={`font-recent-${role}`}>
           <span className="a-font-recent-title">{t("recent")}</span>
@@ -38,14 +38,14 @@ function FontGrid({ role, label, help, value, onPick: pick }: { role: "display" 
           ))}
         </div>
       )}
-      <div className="a-font-grid">
+      <div className="tl-fontcards">
         {FONT_IDS.map((fid: FontId) => (
-          <label key={fid} className="a-font-choice">
+          <label key={fid} className={`tl-fontcard${value === fid ? " is-selected" : ""}`}>
             <input type="radio" name={`font-${role}`} checked={value === fid} onChange={() => onPick(fid)} />
-            <span className="a-font-sample" style={{ fontFamily: FONT_STACKS[fid].stack, fontWeight: role === "display" ? FONT_STACKS[fid].headingWeight : 400 }}>
+            <span className="tl-fontcard__sample" style={{ fontFamily: FONT_STACKS[fid].stack, fontWeight: role === "display" ? FONT_STACKS[fid].headingWeight : 400 }}>
               {t("fontSample")}
             </span>
-            <span className="a-font-name">{FONT_STACKS[fid].label}</span>
+            <span className="tl-fontcard__name">{FONT_STACKS[fid].label}</span>
           </label>
         ))}
       </div>
@@ -69,13 +69,13 @@ export default function TextStep({
   const styled = Object.keys(theme.tokens.type ?? {}).length;
   return (
     <>
-      <p className="a-help a-step-intro">{t("textIntro")}</p>
+      <p className="tl-help tl-help">{t("textIntro")}</p>
       <FontGrid role="display" label={t("headings")} help={t("headingsHelp")} value={theme.tokens.font.display} onPick={(f) => onFont("display", f)} />
       <FontGrid role="body" label={t("text")} help={t("textHelp")} value={theme.tokens.font.body} onPick={(f) => onFont("body", f)} />
-      <fieldset className="a-fieldset" data-testid="text-air">
+      <fieldset className="th-fieldset" data-testid="text-air">
         <legend>{t("air")}</legend>
-        <p className="a-help">{t("airHelp")}</p>
-        <div className="a-seg" role="radiogroup" aria-label={t("air")}>
+        <p className="tl-help">{t("airHelp")}</p>
+        <div className="tl-seg" role="radiogroup" aria-label={t("air")}>
           {AIRS.map((a) => (
             <button key={a} type="button" role="radio" aria-checked={(theme.tokens.layout?.textAir ?? "normal") === a} data-air={a} onClick={() => onAir(a)}>
               {AIR_LABELS[a]}

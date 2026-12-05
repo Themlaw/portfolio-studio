@@ -1,3 +1,5 @@
+import "@/app/admin/tl-themes.css";
+
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -24,15 +26,15 @@ export default async function ThemeVersionsPage({ params }: { params: Promise<{ 
   return (
     <>
       <PageHeader
-        title={t("versions.title", { name: mine.name })}
-        intro={t("versions.intro", { count: RETAIN_UNPINNED })}
+        title={t("versions.title")}
+        intro={t("versions.intro", { name: mine.name, count: RETAIN_UNPINNED })}
       />
       <ThemeVersions
         mine={{ id: mine.id, name: mine.name, version: mine.version, publishedVersion: mine.publishedVersion, live: mine.live }}
         versions={versions}
         themes={themes}
       />
-      <p className="a-help" style={{ marginTop: 24 }}>
+      <p className="tl-help th-back">
         <Link href="/admin/themes">{t("versions.allThemes")}</Link>
       </p>
     </>

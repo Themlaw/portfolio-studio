@@ -90,7 +90,7 @@ export function ColorField({ tokenKey, label, help, free, value, contrastColors,
         />
         <input
           id={`${id}-hex`}
-          className="a-input mono a-color-hex"
+          className="tl-input tl-mono a-color-hex"
           value={text}
           spellCheck={false}
           aria-invalid={!valid}
@@ -116,40 +116,40 @@ export function ColorField({ tokenKey, label, help, free, value, contrastColors,
           </span>
         )}
       </div>
-      <p id={`${id}-help`} className="a-help">
+      <p id={`${id}-help`} className="tl-help">
         {help}
         {nuance?.auto && <> {t("autoRule", { rule: nuance.spec.rule })}</>}
       </p>
       {nuance && !nuance.auto && (
-        <button type="button" className="a-btn a-btn-small a-btn-quiet a-pal-reset" onClick={nuance.onReset}>
+        <button type="button" className="tl-btn tl-btn--sm tl-btn--quiet a-pal-reset" onClick={nuance.onReset}>
           {t("resetAuto")}
           <span className="a-chip" style={{ background: nuance.autoValue }} aria-hidden="true" />
-          <span className="mono">{nuance.autoValue}</span>
+          <span className="tl-mono">{nuance.autoValue}</span>
         </button>
       )}
-      {!valid && <p className="a-field-error">{t("formatExpected", { format: free ? FREE_FORMAT_HINT : "#rrggbb" })}</p>}
+      {!valid && <p className="tl-field__error">{t("formatExpected", { format: free ? FREE_FORMAT_HINT : "#rrggbb" })}</p>}
       {extraBad && extra && (
-        <p className="a-field-error" role="alert" title={read.tip(extra.ratio)}>
+        <p className="tl-field__error" role="alert" title={read.tip(extra.ratio)}>
           {t("scrimBad")}
         </p>
       )}
       {blamed && (
-        <div className="a-field-error" role="alert">
+        <div className="tl-field__error" role="alert">
           <p title={read.tip(worst)}>
             {t("insufficient", { list: failing.map((p) => p.label.toLowerCase()).join(", ") })}
           </p>
           {fixed ? (
-            <button type="button" className="a-btn a-btn-small a-fix" onClick={() => onChange(fixed)}>
+            <button type="button" className="tl-btn tl-btn--sm a-fix" onClick={() => onChange(fixed)}>
               {t("fixNearest")}
               <span className="a-chip" style={{ background: fixed }} aria-hidden="true" />
-              <span className="mono">{fixed}</span>
+              <span className="tl-mono">{fixed}</span>
             </button>
           ) : (
             <p>{t("noNearTone")}</p>
           )}
         </div>
       )}
-      {serverError && !failing.length && <p className="a-field-error">{serverError}</p>}
+      {serverError && !failing.length && <p className="tl-field__error">{serverError}</p>}
     </div>
   );
 }
@@ -243,7 +243,7 @@ export default function PaletteEditor({
   return (
     <>
       {intro !== null && (
-        <p className="a-help a-panel-intro">
+        <p className="tl-help a-panel-intro">
           {intro ?? (
             <>
               {t("intro")}
@@ -254,7 +254,7 @@ export default function PaletteEditor({
       {sample && <PaletteSample p={resolved} />}
       <div className="a-pal-groups">
         {PALETTE_GROUPS.map((g) => (
-          <fieldset key={g.id} className="a-fieldset a-pal-group" data-group={g.id}>
+          <fieldset key={g.id} className="th-fieldset a-pal-group" data-group={g.id}>
             <legend>{g.base ? ROLE_NAMES[g.base] : (g.id === "visionneuse" ? t("groupScrim") : g.label)}</legend>
             <div className="a-colors">
               {g.base && !hideBases.includes(g.base) && (
