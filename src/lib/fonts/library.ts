@@ -39,7 +39,7 @@ const TIMEOUT_MS = 12_000;
 export const FONT_GRACE_MS = 30 * 60_000;
 
 export function fontsDir(): string {
-  return path.join(dataDir(), "fonts");
+  return path.join(/* turbopackIgnore: true */ dataDir(), "fonts");
 }
 
 export function readFontLibrary(): FontLibrary {
@@ -157,7 +157,7 @@ const isWoff2 = (b: Buffer) => b.length > 48 && b.subarray(0, 4).toString("latin
 async function store(bytes: Buffer, dir = fontsDir()): Promise<{ file: string; created: boolean }> {
   const file = `${createHash("sha256").update(bytes).digest("hex").slice(0, 16)}.woff2`;
   await mkdir(dir, { recursive: true });
-  const target = path.join(dir, file);
+  const target = path.join(/* turbopackIgnore: true */ dir, file);
   try {
     await stat(target);
     return { file, created: false };
@@ -193,7 +193,7 @@ async function removeFiles(files: Iterable<string>, lib: FontLibrary): Promise<n
   let n = 0;
   for (const name of new Set(files)) {
     if (!FONT_FILE.test(name) || keep.has(name)) continue;
-    await rm(path.join(fontsDir(), name), { force: true });
+    await rm(path.join(/* turbopackIgnore: true */ fontsDir(), name), { force: true });
     n++;
   }
   return n;
@@ -211,7 +211,7 @@ async function removeOrphanFiles(lib: FontLibrary): Promise<number> {
   let n = 0;
   for (const name of names) {
     if (!FONT_FILE.test(name) || keep.has(name)) continue;
-    await rm(path.join(fontsDir(), name), { force: true });
+    await rm(path.join(/* turbopackIgnore: true */ fontsDir(), name), { force: true });
     n++;
   }
   return n;
@@ -420,7 +420,7 @@ async function installUnlocked(familyIn: unknown, weightIn: unknown, italicIn: u
   if (styles.size >= FONT_LIMITS.facesPerFamily) return fail(`${FONT_LIMITS.facesPerFamily} styles au plus par police.`);
 
   const created: string[] = [];
-  const cleanup = () => Promise.all(created.map((f) => rm(path.join(fontsDir(), f), { force: true })));
+  const cleanup = () => Promise.all(created.map((f) => rm(path.join(/* turbopackIgnore: true */ fontsDir(), f), { force: true })));
   let faces: Face[];
   try {
     const css = (await get(googleCssUrl(g.family, weight, italic), FONT_LIMITS.cssBytes, "text/css,*/*;q=0.1")).toString("utf8");
@@ -471,7 +471,7 @@ async function installUnlocked(familyIn: unknown, weightIn: unknown, italicIn: u
 export async function readFontFile(file: string): Promise<Buffer | null> {
   if (!FONT_FILE.test(file)) return null;
   try {
-    return await readFile(path.join(fontsDir(), file));
+    return await readFile(path.join(/* turbopackIgnore: true */ fontsDir(), file));
   } catch {
     return null;
   }
@@ -485,9 +485,9 @@ export async function readFontFile(file: string): Promise<Buffer | null> {
 export async function previewFont(familyIn: string): Promise<Buffer | null> {
   const g = googleFamily(familyIn);
   if (!g) return null;
-  const dir = path.join(fontsDir(), "preview");
+  const dir = path.join(/* turbopackIgnore: true */ fontsDir(), "preview");
   const key = createHash("sha256").update(g.family).digest("hex").slice(0, 16);
-  const cachedFile = path.join(dir, `${key}.woff2`);
+  const cachedFile = path.join(/* turbopackIgnore: true */ dir, `${key}.woff2`);
   try {
     return await readFile(cachedFile);
   } catch {}
