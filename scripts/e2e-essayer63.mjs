@@ -146,23 +146,35 @@ try {
     sql((db) => db.prepare("update pages set draft = null, draft_updated_at = null").run());
     const home = q1("select id from pages where json_extract(slug, '$.fr') = ''")?.id;
     await gotoIdle(page, `${BASE}/admin/themes`);
-    await page.locator(".a-theme-card").first().waitFor();
-    const cards = page.locator(".a-theme-card");
+    await page.locator(".th-card").first().waitFor();
+    const cards = page.locator(".th-card");
     const n = await cards.count();
-    const works = await page.locator('[data-testid="theme-work"]').count();
-    ok("D1 « Travailler au brouillon dessus » sur chaque carte non en ligne, pas sur celle en ligne", works === n - 1 && (await page.locator('.a-theme-card[data-active="true"] [data-testid="theme-work"]').count()) === 0, `${works}/${n}`);
-    ok("D2 libellé exact", ((await page.locator('[data-testid="theme-work"]').first().textContent()) ?? "").trim() === "Travailler au brouillon dessus");
+    // Planche : « Travailler au brouillon dessus » vit dans le menu « … » des modèles et anciens thèmes.
+    let works = 0;
+    for (let i = 0; i < n; i++) {
+      const c = cards.nth(i);
+      if ((await c.getAttribute("data-active")) === "true" && (await c.getByRole("button", { name: /Plus d'actions/ }).count()) === 1) await c.getByRole("button", { name: /Plus d'actions/ }).click();
+      else if (await c.getByRole("button", { name: /Plus d'actions/ }).count()) await c.getByRole("button", { name: /Plus d'actions/ }).first().click();
+      works += await page.locator('[data-testid="theme-work"]:visible').count();
+      await page.keyboard.press("Escape");
+    }
+    ok("D1 « Travailler au brouillon dessus » sur chaque carte non en ligne, pas sur celle en ligne", works === n - 1 && (await page.locator('.th-card[data-active="true"] [data-testid="theme-work"]').count()) === 0, `${works}/${n}`);
+    await cards.nth(0).getByRole("button", { name: /Plus d'actions/ }).first().click();
+    ok("D2 libellé exact", ((await page.locator('[data-testid="theme-work"]:visible').first().textContent()) ?? "").trim() === "Travailler au brouillon dessus");
+    await page.keyboard.press("Escape");
     await shot("D-themes");
-    const card1 = page.locator(".a-theme-card", { has: page.locator("h2", { hasText: new RegExp(`^${themeName(T1)}$`) }) });
-    await Promise.all([page.waitForURL(/\/editer/, { timeout: 120000 }), card1.locator('[data-testid="theme-work"]').click()]);
+    const card1 = page.locator(".th-card", { has: page.locator("h3", { hasText: new RegExp(`^${themeName(T1)}$`) }) });
+    await card1.getByRole("button", { name: /Plus d'actions/ }).first().click();
+    await Promise.all([page.waitForURL(/\/editer/, { timeout: 120000 }), page.locator('[data-testid="theme-work"]:visible').click()]);
     await canvas(page);
     ok("D3 sans page modifiée : ouvre l'accueil", new URL(page.url()).pathname === `/admin/pages/${home}/editer`, page.url());
     ok("D4 avec ce thème en préparation", (await banner().count()) === 1 && ((await banner().textContent()) ?? "").includes(themeName(T1)));
     await stopPreview();
     setDraft(PAGE_ID, [{ uid: "essayer63d", type: "section-title", props: { title: { fr: "Dernière page", en: "Last page" } } }]);
     await gotoIdle(page, `${BASE}/admin/themes`);
-    const card2 = page.locator(".a-theme-card", { has: page.locator("h2", { hasText: new RegExp(`^${themeName(T2)}$`) }) });
-    await Promise.all([page.waitForURL(/\/editer/, { timeout: 120000 }), card2.locator('[data-testid="theme-work"]').click()]);
+    const card2 = page.locator(".th-card", { has: page.locator("h3", { hasText: new RegExp(`^${themeName(T2)}$`) }) });
+    await card2.getByRole("button", { name: /Plus d'actions/ }).first().click();
+    await Promise.all([page.waitForURL(/\/editer/, { timeout: 120000 }), page.locator('[data-testid="theme-work"]:visible').click()]);
     await canvas(page);
     ok("D5 avec une page modifiée : ouvre la dernière page éditée", new URL(page.url()).pathname === `/admin/pages/${PAGE_ID}/editer`, page.url());
     ok("D6 le brouillon est conservé", draftBlocks(PAGE_ID)[0]?.uid === "essayer63d");
@@ -203,8 +215,8 @@ try {
     const lum = (c) => { const m = c.match(/\d+(\.\d+)?/g).map(Number).slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]; };
     const [l1, l2] = [lum(colors[0]), lum(colors[1])].sort((a, b) => b - a);
     ok("E3 texte de la pastille lisible (contraste ≥ 4,5)", (l1 + 0.05) / (l2 + 0.05) >= 4.5, colors.join(" / "));
-    const border = await page.locator('.a-theme-card[data-preparing="true"]').evaluate((e) => getComputedStyle(e).borderTopColor);
-    const liveBorder = await page.locator('.a-theme-card[data-active="true"]').evaluate((e) => getComputedStyle(e).borderTopColor);
+    const border = await page.locator('.th-card[data-preparing="true"]').evaluate((e) => getComputedStyle(e).borderTopColor);
+    const liveBorder = await page.locator('.th-card[data-active="true"]').evaluate((e) => getComputedStyle(e).borderTopColor);
     ok("E4 encadré orange sur la carte en travail, différent du vert de la carte en ligne", border !== liveBorder && Number(border.match(/\d+/g)[0]) > Number(border.match(/\d+/g)[2]) + 40, `${border} / ${liveBorder}`);
     await shot("E-badges");
     await stopPreview();

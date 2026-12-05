@@ -220,7 +220,7 @@ if (run("A"))
   await section("A", async () => {
     // Le lien depuis la liste des thèmes.
     await gotoThemesPage(page, BASE);
-    const card = page.locator(".a-theme-card", { hasText: "Galerie lumineuse" }).first();
+    const card = page.locator(".th-card", { hasText: "Galerie lumineuse" }).first();
     // Lot 23 : le lien est dans le menu « … » de la carte.
     await card.getByRole("button", { name: /Plus d'actions/ }).click();
     ok("A0 le menu de la carte du thème a un lien « Voir les couleurs » (thème livré compris)", (await page.locator('[data-testid="theme-da-link"]').count()) === 1);

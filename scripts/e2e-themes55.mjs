@@ -62,11 +62,11 @@ const shot = (name) => page.screenshot({ path: path.join(SHOTS, `${name}.png`) }
 
 const gotoThemes = async () => {
   await gotoThemesPage(page, BASE);
-  await page.locator(".a-theme-card").first().waitFor();
+  await page.locator(".th-card").first().waitFor();
 };
 const cardNames = () => page.locator("section[data-model] h2").allTextContents();
 const model = (id) => page.locator("section[data-model]", { has: page.locator(`h2#theme-${id}`) });
-const card = (name) => page.locator(".a-theme-card", { has: page.locator("h2", { hasText: new RegExp(`^${name.replace(/[()]/g, "\\$&")}$`) }) });
+const card = (name) => page.locator(".th-card", { has: page.locator("h3", { hasText: new RegExp(`^${name.replace(/[()]/g, "\\$&")}$`) }) });
 const startPreview = (id) => page.request.post(`${BASE}/admin/apercu`, { form: { id, retour: "/admin/themes" }, headers: { origin: BASE }, maxRedirects: 0 });
 const stopPreview = () => page.request.post(`${BASE}/admin/apercu/quitter`, { form: { retour: "/admin/themes" }, headers: { origin: BASE }, maxRedirects: 0 });
 const role = (name) => page.locator(".lc-role-item", { has: page.locator(".lc-role strong", { hasText: name }) });
@@ -163,8 +163,8 @@ try {
     const MINE = q1("select id from themes where mine = 1").id;
     const notice = page.locator('[data-testid="custom-colors-notice"]');
     ok("E1 encart « Couleurs personnalisées du site » avec « Revenir aux couleurs du thème »", /Couleurs personnalisées du site/.test((await notice.textContent()) ?? "") && (await notice.getByRole("button", { name: "Revenir aux couleurs du thème" }).count()) === 1);
-    const first = await card(LIVE_NAME).locator(".a-swatch").first().evaluate((e) => getComputedStyle(e).backgroundColor);
-    const firstOther = await page.locator('[data-testid="mine-card"] .a-swatch').first().evaluate((e) => getComputedStyle(e).backgroundColor);
+    const first = await card(LIVE_NAME).locator(".th-sw li").first().evaluate((e) => getComputedStyle(e).backgroundColor);
+    const firstOther = await page.locator('[data-testid="mine-card"] .th-sw li').first().evaluate((e) => getComputedStyle(e).backgroundColor);
     ok("E2 les pastilles montrent ce qui sera publié (fond personnalisé)", first === rgb(CUSTOM_BG) && firstOther === rgb(CUSTOM_BG), `${first} ${firstOther}`);
     await page.getByTestId("mine-publish").click();
     const dlg = page.locator("dialog[open]");

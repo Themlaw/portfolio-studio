@@ -113,8 +113,8 @@ page.addLocatorHandler(page.getByRole("button", { name: "Quitter sans enregistre
   await page.click("button[type=submit]");
   await page.waitForURL(`${BASE}/admin`, { timeout: 60000 });
   await gotoThemesPage(page, BASE);
-  const cards = () => page.locator(".a-theme-card").count();
-  const thumbs = await page.locator(".a-theme-card img.a-theme-thumb").count();
+  const cards = () => page.locator(".th-card").count();
+  const thumbs = await page.locator(".th-card img.a-theme-thumb").count();
   const before = await cards();
   ok(`B1 galerie : ${before} thèmes, ${thumbs} vignettes générées`, before >= presetSlugs().length && thumbs >= presetSlugs().length, `${before} cartes, ${thumbs} vignettes`);
   if (SHOTS) {
@@ -142,7 +142,7 @@ page.addLocatorHandler(page.getByRole("button", { name: "Quitter sans enregistre
     await fetch("/admin/api/themes/import?mode=apart", { method: "POST", body: form });
   }, [...valid.zip]);
   await page.reload({ waitUntil: "load" });
-  const importedCard = page.locator(".a-theme-card", { hasText: "Thème importé e2e" });
+  const importedCard = page.locator(".th-card", { hasText: "Thème importé e2e" });
   // La galerie se rafraîchit APRÈS le toast : attendre la carte avant de compter.
   await importedCard.first().waitFor({ timeout: 30000 }).catch(() => {});
   const after = await cards();

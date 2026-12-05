@@ -29,18 +29,38 @@ export default function PhotoFrameSetting({ initial }: { initial: boolean }) {
     }
   };
   return (
-    <section className="a-panel" aria-labelledby="frame-all" data-testid="frame-all-setting">
-      <h2 id="frame-all">{t("title")}</h2>
-      <p className="a-help">
-        {t("help")}
-      </p>
-      <div className="a-seg a-frame-all-seg" role="radiogroup" aria-label={t("title")}>
-        <button type="button" role="radio" aria-checked={!on} className="a-btn a-btn-small" data-testid="frame-all-off" disabled={busy} onClick={() => choose(false)}>
-          {t("no")}
-        </button>
-        <button type="button" role="radio" aria-checked={on} className="a-btn a-btn-small" data-testid="frame-all-on" disabled={busy} onClick={() => choose(true)}>
-          {t("yes")}
-        </button>
+    <section className="tl-panel tl-form" data-testid="frame-all-setting">
+      <div className="tl-setting">
+        <div>
+          <span className="tl-setting__label" id="frame-all">
+            {t("title")}
+          </span>
+          <p className="tl-setting__help">{t("help")}</p>
+        </div>
+        <div className="tl-setting__control">
+          <div className="tl-seg" role="radiogroup" aria-labelledby="frame-all">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={!on}
+              data-testid="frame-all-off"
+              disabled={busy}
+              onClick={() => choose(false)}
+            >
+              {t("no")}
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={on}
+              data-testid="frame-all-on"
+              disabled={busy}
+              onClick={() => choose(true)}
+            >
+              {t("yes")}
+            </button>
+          </div>
+        </div>
       </div>
     </section>
   );

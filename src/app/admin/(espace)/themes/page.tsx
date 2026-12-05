@@ -1,3 +1,6 @@
+import "@/app/admin/tl-contenu.css";
+import "@/app/admin/tl-themes.css";
+
 import { draftMode } from "next/headers";
 
 import KitTutorial from "@/components/admin/KitTutorial";
@@ -20,7 +23,11 @@ export async function generateMetadata() {
   return { title: (await getAdminT("themePages"))("themes.title") };
 }
 
-export default async function ThemesPage({ searchParams }: { searchParams: Promise<{ nouvelle?: string; via?: string }> }) {
+export default async function ThemesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ nouvelle?: string; via?: string }>;
+}) {
   await requireAdmin();
   const t = await getAdminT("themePages");
   const library = getThemeLibrary();
@@ -28,38 +35,53 @@ export default async function ThemesPage({ searchParams }: { searchParams: Promi
   const previewOn = (await draftMode()).isEnabled;
   const q = await searchParams;
   const nouvelle = Number(q.nouvelle);
-  const notice = Number.isInteger(nouvelle) && nouvelle > 0 && library.mine ? { version: nouvelle, via: /^[a-z]{1,12}$/.test(q.via ?? "") ? (q.via as string) : "" } : null;
-  const total = library.models.length + library.olds.length + (library.mine ? 1 : 0);
+  const notice =
+    Number.isInteger(nouvelle) && nouvelle > 0 && library.mine
+      ? {
+          version: nouvelle,
+          via: /^[a-z]{1,12}$/.test(q.via ?? "") ? (q.via as string) : "",
+        }
+      : null;
+  const total =
+    library.models.length + library.olds.length + (library.mine ? 1 : 0);
   return (
     <>
       <PageHeader
         title={t("themes.title")}
         intro={t("themes.intro")}
         action={
-          <div className="a-header-actions">
+          <>
             {/* Tuto du kit : le bouton « Télécharger le kit » de la slide 2 vise Mon thème (sinon le thème en ligne). */}
             <ThemeImportButton hasMine={Boolean(library.mine)} />
-            <KitTutorial themeId={library.mine?.id || library.activeId || library.models[0]?.id || "galerie-lumineuse"} />
+            <KitTutorial
+              themeId={
+                library.mine?.id ||
+                library.activeId ||
+                library.models[0]?.id ||
+                "galerie-lumineuse"
+              }
+            />
             {/* Formulaire natif (pas de server action) : l'admin reste sur cet écran. Seulement s'il y a un aperçu à quitter. */}
             {previewOn && (
               <form method="post" action="/admin/apercu/quitter">
                 <input type="hidden" name="retour" value="/admin/themes" />
-                <button type="submit" className="a-btn" data-testid="quit-preview">
+                <button
+                  type="submit"
+                  className="tl-btn"
+                  data-testid="quit-preview"
+                >
                   {t("themes.quitPreview")}
                 </button>
               </form>
             )}
-          </div>
+          </>
         }
       />
-      {/* Lot 62 : seulement si le thème en ligne dessine un cadre (kit). */}
-      {getLiveTheme()?.assets?.kit?.frame && <PhotoFrameSetting initial={getThemeFrameAllSetting()} />}
       {total === 0 ? (
-        <div className="a-empty">
-          <h2>{t("themes.noneTitle")}</h2>
-          <p>
-            {t("themes.noneBody")}
-          </p>
+        <div className="tl-empty" data-testid="themes-none">
+          <div className="tl-empty__sheet" aria-hidden="true" />
+          <h2 className="tl-empty__title">{t("themes.noneTitle")}</h2>
+          <p className="tl-empty__text">{t("themes.noneBody")}</p>
         </div>
       ) : (
         <ThemeList
@@ -70,7 +92,15 @@ export default async function ThemesPage({ searchParams }: { searchParams: Promi
           editorPageId={lastEditedPageId()}
           customColors={publishedSitePalette()}
           notice={notice}
-          thumbs={Object.fromEntries(library.models.map((t) => [t.id, presetThumb(t.id)]))}
+          /* Lot 62 : seulement si le thème en ligne dessine un cadre (kit). */
+          frameSetting={
+            getLiveTheme()?.assets?.kit?.frame ? (
+              <PhotoFrameSetting initial={getThemeFrameAllSetting()} />
+            ) : null
+          }
+          thumbs={Object.fromEntries(
+            library.models.map((t) => [t.id, presetThumb(t.id)]),
+          )}
         />
       )}
     </>

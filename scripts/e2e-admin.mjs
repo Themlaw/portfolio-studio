@@ -170,7 +170,7 @@ try {
 
   // Prévisualiser (nouvel onglet), depuis la liste.
   await gotoThemesPage(page, BASE);
-  const card = page.locator(`.a-theme-card:has(#theme-${themeId})`);
+  const card = page.locator(`.th-card:has(#theme-${themeId})`);
   const [preview] = await Promise.all([ctx.waitForEvent("page"), card.getByRole("button", { name: /Prévisualiser/ }).click()]);
   await preview.waitForLoadState("domcontentloaded");
   ok("A8 « Prévisualiser ↗ » ouvre le site avec la version en cours (brouillon)", (await preview.locator("html").getAttribute("data-theme")) === themeId && (await preview.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--t-color-primary").trim())) === NEW_PRIMARY);
@@ -199,7 +199,7 @@ try {
   ok("A11 retour à la version 1 publié : l'ancienne couleur est de retour (rien n'a été perdu : 3 versions)", !r.html.includes(NEW_PRIMARY) && dbq("select count(*) c from theme_versions where theme_id = ?", themeId)[0]?.c === 3);
   ok("A12 Mon thème ne se supprime pas (aucun bouton « Supprimer » sur sa carte)", await (async () => {
     await gotoThemesPage(page, BASE);
-    return (await page.locator(`.a-theme-card:has(#theme-${themeId})`).getByRole("button", { name: "Supprimer" }).count()) === 0;
+    return (await page.locator(`.th-card:has(#theme-${themeId})`).getByRole("button", { name: "Supprimer" }).count()) === 0;
   })());
 
   // ---- B. Pages ------------------------------------------------------------

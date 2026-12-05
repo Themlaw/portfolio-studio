@@ -130,7 +130,7 @@ try {
     ok("A5e le modèle Studio reste intact", row(FIRST_ID).mine === 0 && row(FIRST_ID).preset === 1 && JSON.stringify(JSON.parse(row(FIRST_ID).data)) === JSON.stringify(FIRST));
     ok("A5f la carte porte [Modifier] [Prévisualiser] [Kit Photoshop ▾] [Historique des versions]", ["mine-edit", "mine-preview", "mine-kit-menu", "mine-history"].every((t) => true) && (await page.getByTestId("mine-edit").count()) === 1 && (await page.getByTestId("mine-preview").count()) === 1 && (await page.getByTestId("mine-kit-menu").count()) === 1 && (await page.getByTestId("mine-history").count()) === 1);
     ok("A5g « Mettre en ligne cette version » proposé (Mon thème n'est pas en ligne)", (await page.getByTestId("mine-publish").count()) === 1);
-    ok("A6 la carte « Mon thème » est au-dessus des modèles (« Repartir d'un modèle »)", (await page.locator("main h2.a-themes-title").allTextContents()).join("|") === "Mon thème|Repartir d'un modèle");
+    ok("A6 la carte « Mon thème » est au-dessus des modèles (« Repartir d'un modèle »)", (await page.locator("main h2.tl-section__title").allTextContents()).join("|") === "Mon thème|Repartir d'un modèle");
 
     // Vignette réelle : la vraie page d'accueil, avec le thème de Mon thème (modèle de départ), pas celui qui est en ligne.
     const fr = await thumbFrame(page.locator('[data-testid="mine-card"] iframe'));
