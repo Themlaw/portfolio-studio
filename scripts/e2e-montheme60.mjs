@@ -416,6 +416,13 @@ try {
     const homeId = sql((db) => db.prepare("select id, slug from pages where deleted_at is null order by id").all()).find((p) => !JSON.parse(p.slug).fr)?.id;
     const startPreview = (id) => page.request.post(`${BASE}/admin/apercu`, { form: { id, retour: "/admin/themes" }, headers: { origin: BASE }, maxRedirects: 0 });
     const banner = page.locator('[data-testid="preparing-banner"]');
+    // Bandeau tout juste chargé : un clic avant l'hydratation est perdu. On le refait jusqu'à ce que l'effet attendu apparaisse.
+    const clickUntil = async (button, effect) => {
+      for (let essai = 0; essai < 4; essai++) {
+        await button.click();
+        if (await effect().then(() => true, () => false)) return;
+      }
+    };
     const editor = async () => {
       // Un rafraîchissement client lancé par l'action précédente (publication, nouvelle version) peut avorter la navigation : on la refait.
       for (let essai = 1; ; essai++) {
@@ -453,7 +460,7 @@ try {
     const v0 = mine().version;
     ok("I2 bandeau sur un MODÈLE : « Utiliser ce modèle » (plus de « Mettre en ligne »)", (await banner.getAttribute("data-kind")) === "model" && (await banner.getByRole("button", { name: "Utiliser ce modèle" }).count()) === 1 && (await banner.getByRole("button", { name: "Mettre en ligne" }).count()) === 0);
     await shot(page, "I-bandeau-modele");
-    await banner.getByRole("button", { name: "Utiliser ce modèle" }).click();
+    await clickUntil(banner.getByRole("button", { name: "Utiliser ce modèle" }), () => dialog().waitFor({ timeout: 8000 }));
     await dialog().waitFor();
     ok("I3 fenêtre « Remplacer mon thème (version N) par X ? » avec [Remplacer] [Créer un second thème] [Annuler]", new RegExp(`Remplacer mon thème \\(version ${v0}\\)`).test((await dialog().textContent()) ?? "") && (await dialog().getByTestId("replace-second").count()) === 1 && (await dialog().getByRole("button", { name: "Annuler" }).count()) === 1);
     await dialog().getByRole("button", { name: "Remplacer", exact: true }).click();
@@ -466,7 +473,11 @@ try {
     ok("I5 « Plus tard » : la version reste un brouillon, l'éditeur prépare Mon thème (« Publier cette version »)", (await banner.getAttribute("data-kind")) === "mine" && (await banner.getByRole("button", { name: "Publier cette version" }).count()) === 1 && mine().published_version !== mine().version);
 
     // I6 Mon thème en brouillon : « Publier cette version » (avant → après), puis le site public suit
-    await banner.getByRole("button", { name: "Publier cette version" }).click();
+    // Le bandeau vient d'être rechargé : un clic avant l'hydratation est perdu, on le refait tant que la fenêtre ne s'ouvre pas.
+    for (let essai = 0; essai < 4 && !(await dialog().isVisible()); essai++) {
+      await banner.getByRole("button", { name: "Publier cette version" }).click();
+      await dialog().waitFor({ timeout: 8000 }).catch(() => {});
+    }
     await dialog().waitFor();
     ok("I6 fenêtre de publication avant → après", (await dialog().getByTestId("activate-swap").count()) === 1 && new RegExp(`v${v0 + 1}`).test((await dialog().getByTestId("activate-swap").textContent()) ?? ""));
     await dialog().getByRole("button", { name: "Publier cette version" }).click();
@@ -478,7 +489,7 @@ try {
     await editor();
     ok("I7 bandeau sur un ANCIEN thème : « En faire mon thème »", (await banner.getAttribute("data-kind")) === "old" && (await banner.getByRole("button", { name: "En faire mon thème" }).count()) === 1);
     await shot(page, "I-bandeau-ancien");
-    await banner.getByRole("button", { name: "En faire mon thème" }).click();
+    await clickUntil(banner.getByRole("button", { name: "En faire mon thème" }), () => waitFor(() => mine().version === v0 + 2, 8000).then((r) => (r ? true : Promise.reject(new Error("pas encore")))));
     await waitFor(() => mine().version === v0 + 2, 60000);
     await dialog().waitFor();
     ok("I8 « En faire mon thème » : nouvelle version (adopt), ancien thème gardé, proposition de publier", versions(M.id).at(-1).source === "adopt" && Boolean(row("ancien-i")) && /mettre en ligne/.test((await dialog().textContent()) ?? ""));
@@ -489,7 +500,11 @@ try {
     await page.request.post(`${BASE}/admin/apercu/quitter`, { form: { retour: "/admin/themes" }, headers: { origin: BASE }, maxRedirects: 0 });
     await page.goto(`${BASE}/admin/pages/${homeId}/editer`, { waitUntil: "domcontentloaded" });
     await page.locator('[data-testid="theme-picker"]').waitFor({ timeout: 120000 });
-    await page.locator('[data-testid="theme-picker"]').click();
+    // Clic perdu tant que la page n'est pas hydratée : on le refait jusqu'à voir le menu.
+    for (let essai = 0; essai < 4 && !(await page.locator(".ve-theme-item").first().isVisible()); essai++) {
+      await page.locator('[data-testid="theme-picker"]').click();
+      await page.locator(".ve-theme-item").first().waitFor({ timeout: 8000 }).catch(() => {});
+    }
     const names = await page.locator(".ve-theme-item .ve-theme-name").allTextContents();
     const firstOld = names.findIndex((n) => /ancien thème/.test(n));
     const lastModel = names.map((n, i) => (!/ancien thème/.test(n) && Object.values(modelNames).some((m) => n.startsWith(m)) ? i : -1)).reduce((a, b) => Math.max(a, b), -1);
