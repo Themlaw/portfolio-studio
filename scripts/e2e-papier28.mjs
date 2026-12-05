@@ -137,7 +137,7 @@ async function openPublic() {
 /** Réglages calculés de la carte : attribut, pseudo-élément, empilement. */
 const cardState = (pub) =>
   pub.evaluate(() => {
-    const el = document.querySelector(".surface-card[data-surface='on']");
+    const el = [...document.querySelectorAll(".surface-card[data-surface='on']")].at(-1); // la carte du test est la dernière de la page (d'autres suites laissent des blocs avant)
     if (!el) return null;
     const before = getComputedStyle(el, "::before");
     const html = document.documentElement;
@@ -159,7 +159,7 @@ const cardState = (pub) =>
  * rectangles du contenu (texte, images, liens, boutons, +4 px) et on compte ceux qui ne sont pas la couleur de fond.
  */
 async function motifPixels(pub, file) {
-  const card = pub.locator(".surface-card[data-surface='on']").first();
+  const card = pub.locator(".surface-card[data-surface='on']").last();
   await card.scrollIntoViewIfNeeded();
   await sleep(600);
   const geo = await card.evaluate((el) => {
@@ -229,6 +229,8 @@ async function openMenu() {
   await f.locator(".pe-tools [data-testid=\"fond-button\"]").click();
   const menu = f.locator('[data-testid="fond-menu"]');
   await menu.waitFor({ timeout: 20000 });
+  // Lot 100 : les réglages de papier sont dans « Réglages fins », replié par défaut.
+  await menu.locator('[data-testid="fond-fine"]:not([open]) summary').click({ timeout: 3000 }).catch(() => {});
   return menu;
 }
 const canvasCard = () => f.evaluate((u) => {
@@ -293,7 +295,7 @@ await section("B", async () => {
   ok("B5 public : le motif est visible DANS la carte (pixels hors texte)", m.motif > 200, JSON.stringify(m));
   // Texte et lien : au-dessus du papier, cliquables.
   const hits = await pub.evaluate(() => {
-    const card = document.querySelector(".surface-card[data-surface='on']");
+    const card = [...document.querySelectorAll(".surface-card[data-surface='on']")].at(-1);
     const out = {};
     for (const sel of ["h2", "p"]) {
       const el = card.querySelector(sel);
@@ -318,7 +320,7 @@ await section("B", async () => {
   await pub.mouse.click(hits.pos.x, hits.pos.y);
   ok("B6 un vrai clic sur le lien fonctionne", (await pub.evaluate(() => location.hash)) === "#papier28");
   // Le texte reste net : même couleur de texte qu'avant (le papier ne le teinte pas).
-  const ink = await pub.evaluate(() => getComputedStyle(document.querySelector(".surface-card p")).color);
+  const ink = await pub.evaluate(() => getComputedStyle([...document.querySelectorAll(".surface-card[data-surface='on']")].at(-1).querySelector("p")).color);
   ok("B6 la couleur du texte n'est pas touchée", /^rgb\(/.test(ink), ink);
   await pub.screenshot({ path: path.join(SHOTS, "apres-page.png") });
   await close();
@@ -340,7 +342,7 @@ async function publishMine() {
 }
 await section("C", async () => {
   await gotoIdle(page, `${BASE}/admin/themes/${mineId()}?etape=papier`);
-  const panel = page.locator("section.a-panel", { has: page.getByRole("heading", { name: "Papier dessiné" }) });
+  const panel = page.locator("section.tl-panel", { has: page.getByRole("heading", { name: "Papier dessiné" }) });
   ok("C1 l'éditeur de thème a « Papier dessiné » avec « Papier visible sur les cartes »", await panel.waitFor({ timeout: 30000 }).then(() => true, () => false) && (await panel.locator('[data-testid="paper-on-cards"]').count()) === 1);
   ok("C1 curseur d'intensité masqué tant que la case est décochée", (await panel.locator('[data-testid="paper-on-cards-opacity"]').count()) === 0);
   await panel.locator('[data-testid="paper-on-cards"]').check();

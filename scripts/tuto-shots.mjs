@@ -386,21 +386,21 @@ const SYNTH_PSD = path.join(root, "tests/fixtures/kit-synthetique.psd");
 if (!existsSync(SYNTH_PSD)) throw new Error("PSD synthétique absent : node --import tsx scripts/make-fixture-psd.mts");
 await page.setInputFiles('[data-testid="kit-file"]', SYNTH_PSD);
 await page.waitForURL(/\/kit\?import=/, { timeout: 120000 });
-await page.locator(".a-kit-card").nth(13).waitFor({ timeout: 180000 });
-await page.waitForFunction(() => [...document.querySelectorAll(".a-kit-card img")].every((i) => i.complete));
+await page.locator(".th-kitcard").nth(13).waitFor({ timeout: 180000 });
+await page.waitForFunction(() => [...document.querySelectorAll(".th-kitcard img")].every((i) => i.complete));
 await sleep(500);
 let draftId = "";
 {
   const summary = await pageBox(page.locator(".a-kit-summary"));
-  const arrow = await pageBox(page.locator('.a-kit-card[data-slot="icones/fleche-droite"]'));
+  const arrow = await pageBox(page.locator('.th-kitcard[data-slot="icones/fleche-droite"]'));
   // Boîtes au ras du contenu désigné (la ligne du résumé, le titre des cartes) : étiquettes à droite, dans le vide.
   const sumText = await page.locator(".a-kit-summary").evaluate((e) => {
     const rs = [...e.children].map((c) => c.getBoundingClientRect());
     const x = Math.min(...rs.map((r) => r.x));
     return { x: x + scrollX, y: Math.min(...rs.map((r) => r.y)) + scrollY, width: Math.max(...rs.map((r) => r.right)) - x, height: Math.max(...rs.map((r) => r.bottom)) - Math.min(...rs.map((r) => r.y)) };
   });
-  const arrowTitle = await pageBox(page.locator('.a-kit-card[data-slot="icones/fleche-droite"] h3 span').last());
-  const planTitle = await pageBox(page.locator('.a-kit-card[data-slot="hero/plan-3"] h3 span').last());
+  const arrowTitle = await pageBox(page.locator('.th-kitcard[data-slot="icones/fleche-droite"] h3').last());
+  const planTitle = await pageBox(page.locator('.th-kitcard[data-slot="hero/plan-3"] h3').last());
   const top = summary.y - 40;
   const full = await page.screenshot({ fullPage: true });
   const height = arrow.y + arrow.height + 24 - top;
