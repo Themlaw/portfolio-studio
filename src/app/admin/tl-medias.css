@@ -1,0 +1,86 @@
+/* ==========================================================================
+   Médiathèque (lot R5). Compose les composants tl-… ; rien d'autre que des jetons.
+   Importé par la page /admin/medias (jamais par un composant : les tests Node ne lisent pas le CSS).
+   ========================================================================== */
+
+/* ---- Onglets + jauge d'espace ---- */
+.ml-page .tl-tabs { align-items: center; margin-bottom: var(--space-4); }
+.ml-meter { min-width: 18rem; padding-bottom: var(--space-1); }
+.ml-quota { margin-bottom: var(--space-4); }
+
+/* ---- Panneau d'envoi (l'Uploader inchangé) : une ligne vide ne s'affiche pas, le bouton d'en-tête la remplace ---- */
+.ml-page .a-uploader[data-state="empty"] { display: none; }
+.ml-page .a-uploader { margin-bottom: var(--space-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); }
+
+/* ---- Barre d'outils ---- */
+.ml-toolbar .tl-seg { flex: 0 0 auto; }
+.ml-toolbar .tl-search { flex: 1 1 20rem; max-width: 24rem; min-width: 14rem; }
+.mt-filter { position: relative; display: inline-block; }
+.mt-filter__pop { position: absolute; left: 0; top: calc(100% + var(--space-1)); z-index: var(--z-menu, 30); width: 18rem; }
+
+/* ---- Grille et vignettes ---- */
+.ml-grid { align-items: start; --thumb-min: 10.5rem; }
+.ml-grid--narrow { --thumb-min: 9rem; }
+.ml-cell { min-width: 0; }
+.ml-crop { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; }
+.ml-crop .tl-thumb__art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ml-crop .tl-noart { height: 100%; aspect-ratio: auto; box-shadow: none; }
+.ml-cap { display: grid; gap: 2px; }
+.ml-tags { gap: var(--space-1); flex-wrap: wrap; }
+.ml-danger { color: var(--danger); }
+.ml-main { min-width: 0; }
+.ml-split { align-items: start; }
+
+/* ---- Détail ---- */
+.ml-detail { position: sticky; top: var(--space-4); max-height: calc(100vh - var(--space-8)); overflow-y: auto; align-self: start; }
+.ml-preview { display: grid; place-items: center; }
+.ml-preview img, .ml-preview video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.ml-facts { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-4); margin: 0; }
+.ml-facts dd { margin: 0; }
+.ml-uses { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-2); }
+.ml-h3 { margin-bottom: var(--space-2); display: block; }
+.ml-savebar { position: static; box-shadow: none; margin: 0; }
+
+/* ---- Étiquettes ---- */
+.mt-field { position: relative; }
+.mt-tagwrap { position: relative; }
+.mt-suggest { position: absolute; left: 0; right: 0; top: calc(100% + var(--space-1)); z-index: var(--z-menu, 30); max-height: 14rem; overflow-y: auto; margin: 0; padding: var(--space-1); list-style: none; }
+.mt-suggest .tl-menu__item { cursor: pointer; }
+.ml-tablewrap { overflow: visible; }
+.ml-inline { gap: var(--space-2); flex-wrap: wrap; }
+.ml-rowactions { justify-content: flex-end; flex-wrap: nowrap; }
+.ml-tags-table .pc-menu { vertical-align: middle; }
+
+/* ---- Envois interrompus ---- */
+.ml-pending { margin-bottom: var(--space-4); }
+.ml-pending__item { grid-template-columns: minmax(0, 1fr) auto; }
+.ml-filebtn { cursor: pointer; position: relative; }
+
+/* ---- Sans résultat ---- */
+.ml-nomatch { border: 1px dashed var(--border-strong); border-radius: var(--radius-md); padding: var(--space-5); }
+
+/* ---- Dépôt de fichiers au-dessus de la page ---- */
+.ml-dropveil { position: fixed; inset: 0; z-index: var(--z-veil, 40); display: grid; padding: var(--space-6); pointer-events: none; background: var(--veil); }
+.ml-dropveil .tl-drop { display: grid; place-content: center; justify-items: center; gap: var(--space-2); background: var(--info-soft); }
+
+/* ---- Animation (fenêtre) et champ de fichier ---- */
+.ml-anim { display: grid; gap: var(--space-3); }
+.ml-mediafield { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); background: var(--bg); }
+
+/* ---- Mobile : le détail prend la page ---- */
+@media (max-width: 56rem) {
+  .ml-meter { min-width: 0; flex: 1 1 100%; }
+  .ml-page .tl-tabs { flex-wrap: wrap; }
+  .ml-page[data-detail="open"] .ml-main { display: none; }
+  .tl-split.ml-split { grid-template-columns: minmax(0, 1fr); }
+  .ml-detail { position: static; max-height: none; overflow: visible; }
+  .ml-detail .tl-danger__row { flex-wrap: wrap; }
+  .ml-toolbar .tl-seg { overflow-x: auto; max-width: 100%; }
+  .ml-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mt-filter__pop { position: fixed; left: var(--space-3); right: var(--space-3); top: auto; bottom: calc(var(--tabbar-h) + var(--space-3)); width: auto; }
+}
+
+/* ---- Détails de présentation ---- */
+.ml-tags-table tbody th[scope="row"] { background: none; text-align: left; font-weight: 400; text-transform: none; letter-spacing: normal; font-size: inherit; color: inherit; border-bottom: 1px solid var(--border); }
+.ml-detail .tl-field__top { flex-wrap: wrap; }
+.ml-detail .tl-field__top .tl-label { flex: 1 1 12rem; }

@@ -15,5 +15,9 @@
   "reused": "Cette animation existait déjà",
   "created": "Animation créée",
   "images": "images",
-  "appearsInMedia": "elle apparaît dans les médias"
+  "appearsInMedia": "elle apparaît dans les médias",
+  "filesChosen": "{count, plural, one {# fichier choisi} other {# fichiers choisis}} · {names}",
+  "noFileChosen": "Aucun fichier choisi",
+  "chooseFiles": "Choisir des fichiers",
+  "seeInMedia": "Voir dans les médias"
 }

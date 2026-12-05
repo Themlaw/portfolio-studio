@@ -244,8 +244,8 @@ try {
   /* ======================= C. Médias ======================= */
   await goto("/admin/medias");
   const used = dbq("select m.id, m.original_name n from media m where m.original_name = 'portrait.svg'")[0];
-  await page.locator(".a-media-tile", { hasText: used.n }).first().click();
-  const panel = page.locator(".a-sidepanel");
+  await page.locator("figure.ml-thumb", { hasText: used.n }).locator("[data-testid=media-tile]").first().click();
+  const panel = page.locator("[data-testid=media-detail]");
   await panel.locator('[data-testid="media-usages"] li').first().waitFor();
   const del = panel.getByRole("button", { name: "Supprimer l'image" });
   ok("C1 média utilisé : bouton « Supprimer l'image » inactif", await del.isDisabled());
@@ -264,16 +264,17 @@ try {
   dbrun("update pages set draft = ?, draft_updated_at = unixepoch(), draft_rev = draft_rev + 1 where id = ?", JSON.stringify({ title: JSON.parse(aboutRow.title), slug: JSON.parse(aboutRow.slug), meta, published: Boolean(aboutRow.published), inMenu: aboutRow.nav_order !== null, accent: null, blocks: aboutBlocks }), about);
   await page.reload({ waitUntil: "networkidle" });
   let mismatches = [];
-  const tiles = page.locator(".a-media-tile");
+  const tiles = page.locator("[data-testid=media-tile]");
   const names = await tiles.evaluateAll((els) => els.slice(0, 6).map((e) => e.getAttribute("title")));
   for (const name of [used.n, ...names.filter((n) => n && n !== used.n).slice(0, 3)]) {
-    const tile = page.locator(".a-media-tile", { has: page.locator(`.a-media-name`, { hasText: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) }) }).first();
-    const counter = await tile.locator(".a-media-meta").innerText();
+    const tile = page.locator("figure.ml-thumb", { has: page.locator(`.tl-thumb__name`, { hasText: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) }) }).first();
+    const counter = await tile.locator(".tl-thumb__meta").innerText();
     const n = /(\d+) fois/.exec(counter)?.[1] ?? (/Non utilisée/.test(counter) ? "0" : "?");
-    await tile.click();
-    await page.locator(".a-sidepanel h3", { hasText: "Utilisée dans" }).waitFor();
-    await page.waitForFunction(() => !document.querySelector(".a-sidepanel")?.textContent?.includes("Recherche…"));
-    const listed = await page.locator('.a-sidepanel [data-testid="media-usages"] li').count();
+    if (n === "?") continue; // fichiers et audios : la vignette affiche la taille, pas le compteur
+    await tile.locator("[data-testid=media-tile]").click();
+    await page.locator("[data-testid=media-detail] h3", { hasText: "Utilisée dans" }).waitFor();
+    await page.waitForFunction(() => !document.querySelector("[data-testid=media-detail]")?.textContent?.includes("Recherche…"));
+    const listed = await page.locator('[data-testid=media-detail] [data-testid="media-usages"] li').count();
     if (String(listed) !== n) mismatches.push(`${name} : compteur ${n}, détail ${listed}`);
   }
   ok("C4 le compteur « Utilisée N fois » = le détail (brouillon du bloc compris, une seule place)", mismatches.length === 0, mismatches.join(" ; "));
@@ -287,12 +288,12 @@ try {
   const mid = dbq("select id from media where original_name = 'libre-23.png'")[0].id;
   created.media.push(mid);
   await goto("/admin/medias");
-  const libre = () => page.locator(".a-media-tile", { hasText: "libre-23.png" });
-  const alt = libre().locator(".a-alt-badge");
-  ok("C6 pastille « description manquante » : icône avec infobulle, plus le sigle « alt »", (await alt.getAttribute("title")) === "Description manquante" && (await alt.locator("svg").count()) === 1 && !/^alt$/i.test((await alt.innerText()).trim().split(/\s+/)[0] ?? ""));
+  const libre = () => page.locator("figure.ml-thumb", { hasText: "libre-23.png" }).locator("[data-testid=media-tile]");
+  const alt = page.locator("figure.ml-thumb", { hasText: "libre-23.png" }).locator("[data-testid=alt-missing]");
+  ok("C6 mention « Sans description » avec icône sous la vignette, sans le sigle « alt »", (await alt.innerText()).includes("Sans description") && (await alt.locator("svg").count()) === 1 && !/^alt$/i.test((await alt.innerText()).trim().split(/\s+/)[0] ?? ""));
   await libre().click();
   await panel.locator("h3", { hasText: "Utilisée dans" }).waitFor();
-  await page.waitForFunction(() => !document.querySelector(".a-sidepanel")?.textContent?.includes("Recherche…"));
+  await page.waitForFunction(() => !document.querySelector("[data-testid=media-detail]")?.textContent?.includes("Recherche…"));
   const delFree = panel.getByRole("button", { name: "Supprimer l'image" });
   ok("C7 média libre : « Supprimer l'image » actif", await delFree.isEnabled());
   await delFree.click();
@@ -307,14 +308,15 @@ try {
   ok("C9b il est de retour dans la médiathèque", (await libre().count()) === 1);
   await libre().click();
   await panel.locator("h3", { hasText: "Utilisée dans" }).waitFor();
-  await page.waitForFunction(() => !document.querySelector(".a-sidepanel")?.textContent?.includes("Recherche…"));
+  await page.waitForFunction(() => !document.querySelector("[data-testid=media-detail]")?.textContent?.includes("Recherche…"));
   await panel.getByRole("button", { name: "Supprimer l'image" }).click();
   await page.locator("dialog[open]").getByRole("button", { name: "Supprimer", exact: true }).click();
   await toast("Supprimé");
-  await page.getByRole("tab", { name: /Corbeille/ }).click();
-  ok("C10 onglet Corbeille de la médiathèque : le média y est", (await libre().count()) === 1);
+  await goto("/admin/corbeille");
+  const trashed = page.locator(".a-media-tile", { hasText: "libre-23.png" });
+  ok("C10 page Corbeille : le média y est (plus d'onglet Corbeille dans la médiathèque)", (await trashed.count()) === 1 && (await page.getByRole("tab", { name: /Corbeille/ }).count()) === 0);
   await shot("c10-medias-corbeille");
-  await libre().click();
+  await trashed.click();
   await page.getByRole("button", { name: "Restaurer", exact: true }).click();
   await toast("restaurée");
   ok("C11 Restaurer : de retour dans la médiathèque", await waitFor(() => dbq("select deleted_at d from media where id = ?", mid)[0]?.d === null));
@@ -322,7 +324,7 @@ try {
   await goto("/admin/medias");
   await libre().click();
   await panel.locator("h3", { hasText: "Utilisée dans" }).waitFor();
-  await page.waitForFunction(() => !document.querySelector(".a-sidepanel")?.textContent?.includes("Recherche…"));
+  await page.waitForFunction(() => !document.querySelector("[data-testid=media-detail]")?.textContent?.includes("Recherche…"));
   await panel.getByRole("button", { name: "Supprimer l'image" }).click();
   await page.locator("dialog[open]").getByRole("button", { name: "Supprimer", exact: true }).click();
   await toast("Supprimé");
@@ -331,7 +333,7 @@ try {
   await goto("/admin/medias");
   await libre().click();
   await panel.locator("h3", { hasText: "Utilisée dans" }).waitFor();
-  await page.waitForFunction(() => !document.querySelector(".a-sidepanel")?.textContent?.includes("Recherche…"));
+  await page.waitForFunction(() => !document.querySelector("[data-testid=media-detail]")?.textContent?.includes("Recherche…"));
   await panel.getByRole("button", { name: "Supprimer l'image" }).click();
   await page.locator("dialog[open]").getByRole("button", { name: "Supprimer", exact: true }).click();
   await toast("Supprimé");
@@ -422,9 +424,9 @@ try {
   dbrun("insert into slots (project_id, position, media_id, slug, collection, title, description, year) values (?, 0, ?, 'bloqueur-23-1', 'characters', '{\"fr\":\"\",\"en\":\"\"}', '{\"fr\":\"\",\"en\":\"\"}', 2026)", bpid, bmid);
   const openMedia = async () => {
     await goto("/admin/medias");
-    await page.locator(".a-media-tile", { hasText: "bloque-23.png" }).click();
+    await page.locator("figure.ml-thumb", { hasText: "bloque-23.png" }).locator("[data-testid=media-tile]").click();
     await panel.locator("h3", { hasText: "Utilisée dans" }).waitFor();
-    await page.waitForFunction(() => !document.querySelector(".a-sidepanel")?.textContent?.includes("Recherche…"));
+    await page.waitForFunction(() => !document.querySelector("[data-testid=media-detail]")?.textContent?.includes("Recherche…"));
   };
   await openMedia();
   ok("G1 média utilisé par un projet : suppression bloquée", await panel.getByRole("button", { name: "Supprimer l'image" }).isDisabled());
@@ -452,7 +454,7 @@ try {
   await page.locator("dialog[open]").getByRole("button", { name: "Supprimer", exact: true }).click();
   await toast("Supprimé");
   await page.getByRole("tab", { name: /Corbeille/ }).click();
-  await page.locator(".a-media-tile", { hasText: "bloque-23.png" }).click();
+  await page.locator("figure.ml-thumb", { hasText: "bloque-23.png" }).locator("[data-testid=media-tile]").click();
   await page.getByRole("button", { name: "Supprimer définitivement" }).click();
   await page.locator('[data-testid="confirmation-definitive"]').getByRole("button", { name: "Supprimer définitivement" }).click();
   ok("G6 média supprimé définitivement (ligne effacée)", await waitFor(() => dbq("select id from media where id = ?", bmid).length === 0));

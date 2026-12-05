@@ -138,14 +138,14 @@ try {
   // ---- Demoreel hébergée dans le bloc vidéo de la page Animation ---------------------------
   await page.goto(`${BASE}/admin/medias`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Vidéos", exact: true }).click();
-  const shown = await page.locator(".a-media-tile .a-media-name").allInnerTexts();
-  const images = await page.locator(".a-media-tile", { hasText: /\.(svg|png|jpg|webp)$/ }).count();
+  const shown = await page.locator(".ml-thumb .tl-thumb__name").allInnerTexts();
+  const images = await page.locator("figure.ml-thumb", { hasText: /\.(svg|png|jpg|webp)$/ }).locator("[data-testid=media-tile]").count();
   ok("E7 médiathèque : filtre Vidéos (les deux vidéos, aucune image)", shown.filter((n) => n.startsWith("e2e-")).length === 2 && images === 0, shown.join(", "));
-  await page.locator(".a-media-tile", { hasText: "e2e-longue.mp4" }).click();
-  await page.locator(".a-sidepanel").getByLabel("Description de l'image (pour les personnes malvoyantes et Google)", { exact: true }).fill("Demoreel e2e");
-  await page.locator(".a-sidepanel").getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await page.locator("figure.ml-thumb", { hasText: "e2e-longue.mp4" }).locator("[data-testid=media-tile]").click();
+  await page.locator("[data-testid=media-detail]").getByLabel("Description de l'image (pour les personnes malvoyantes et Google)", { exact: true }).fill("Demoreel e2e");
+  await page.locator("[data-testid=media-detail]").getByRole("button", { name: "Enregistrer", exact: true }).click();
   await toast("Description enregistrée");
-  ok("E8 détail : lecteur vidéo dans le panneau", await page.locator(".a-sidepanel video[controls]").isVisible());
+  ok("E8 détail : lecteur vidéo dans le panneau", await page.locator("[data-testid=media-detail] video[controls]").isVisible());
 
   await page.goto(`${BASE}/admin/pages`, { waitUntil: "networkidle" });
   // « Modifier » ouvre l'éditeur visuel (v0.12) : le formulaire de la page est « Formulaire ».
@@ -214,15 +214,15 @@ try {
   }
   await page.goto(`${BASE}/admin/medias`, { waitUntil: "networkidle" });
   await page.getByPlaceholder("Rechercher par nom ou tag…").fill("e2e-");
-  while (await page.locator(".a-media-tile").count()) {
-    await page.locator(".a-media-tile").first().click();
-    await page.locator(".a-sidepanel .a-refs, .a-sidepanel p.muted:text('Nulle part pour l\\'instant.')").first().waitFor();
-    await page.locator(".a-sidepanel").getByRole("button", { name: /^Supprimer (l'image|la vidéo)$/ }).click();
+  while (await page.locator("[data-testid=media-tile]").count()) {
+    await page.locator("[data-testid=media-tile]").first().click();
+    await page.locator("[data-testid=media-detail] [data-testid=media-usages], [data-testid=media-detail] p.tl-meta:text('Nulle part pour l\\'instant.')").first().waitFor();
+    await page.locator("[data-testid=media-detail]").getByRole("button", { name: /^Supprimer (l'image|la vidéo)$/ }).click();
     await page.locator("dialog[open]").getByRole("button", { name: "Supprimer" }).click();
     await toast("supprimée");
     await page.waitForTimeout(600);
   }
-  ok("E11 médiathèque : vidéos supprimées, état initial restauré", (await page.locator(".a-media-tile").count()) === 0);
+  ok("E11 médiathèque : vidéos supprimées, état initial restauré", (await page.locator("[data-testid=media-tile]").count()) === 0);
 } catch (e) {
   failures++;
   console.log("FAIL restauration :", e.message.split("\n")[0]);

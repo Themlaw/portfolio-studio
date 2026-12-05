@@ -506,7 +506,7 @@ if (run("X") && !BEFORE) {
   ok("X une variante recadrée existe sur le disque pour ce média", src.includes(`/crop/${id}/`) && existsSync(dir) && readdirSync(dir, { recursive: true }).length > 0, src);
   setDraft(LAYOUT);
   await page.goto(`${BASE}/admin/medias`, { waitUntil: "networkidle" });
-  await page.locator(`button.a-media-tile[title="${name}"]`).first().click();
+  await page.locator(`[data-testid="media-tile"][title="${name}"]`).first().click();
   await page.getByRole("button", { name: "Supprimer l'image" }).click();
   await page.locator("dialog[open]").getByRole("button", { name: "Supprimer", exact: true }).click();
   ok("X média supprimé (corbeille)", await waitFor(() => Boolean(q1("select deleted_at d from media where original_name = ? order by id desc", name)?.d), 30000));

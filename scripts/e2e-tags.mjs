@@ -87,39 +87,49 @@ async function restore() {
     await page.reload({ waitUntil: "networkidle" });
   }
   await page.goto(`${BASE}/admin/medias`, { waitUntil: "networkidle" });
-  await page.getByPlaceholder("Rechercher par nom ou tag…").fill("e2e-tag-");
-  while (await page.locator(".a-media-tile").count()) {
-    await page.locator(".a-media-tile").first().click();
-    await page.locator(".a-sidepanel .a-refs, .a-sidepanel p.muted:text('Nulle part pour l\\'instant.')").first().waitFor();
-    await page.locator(".a-sidepanel").getByRole("button", { name: /^Supprimer (l'image|la vidéo)$/ }).click();
+  await page.getByPlaceholder("Rechercher par nom ou étiquette…").fill("e2e-tag-");
+  while (await page.locator("[data-testid=media-tile]").count()) {
+    await page.locator("[data-testid=media-tile]").first().click();
+    await page.locator(`${DETAIL} [data-testid=media-usages], ${DETAIL} p.tl-meta:text('Nulle part pour l\\'instant.')`).first().waitFor();
+    await page.locator(DETAIL).getByRole("button", { name: /^Supprimer (l'image|la vidéo)$/ }).click();
     await page.locator("dialog[open]").getByRole("button", { name: "Supprimer" }).click();
     await toast("supprimée");
     await page.waitForTimeout(600);
   }
-  await page.getByRole("tab", { name: /Tags/ }).click();
+  await page.getByRole("tab", { name: /Étiquettes/ }).click();
   for (const label of CREATED_TAGS) {
-    const r = page.locator(".a-tags-table tr", { hasText: label });
+    const r = page.locator('[data-testid="tags-table"] tr', { hasText: label });
     if (!(await r.count())) continue;
-    await r.first().getByRole("button", { name: `Supprimer ${label}` }).click();
-    await page.locator("dialog[open]").getByRole("button", { name: "Supprimer le tag" }).click();
-    await toast("supprimé");
+    await tagRowAction(label, "Supprimer l'étiquette…");
+    await page.locator("dialog[open]").getByRole("button", { name: "Supprimer l'étiquette" }).click();
+    await toast("supprimée");
     await page.waitForTimeout(400);
   }
-  const purge = page.getByRole("button", { name: /Supprimer les tags inutilisés/ });
+  const purge = page.getByRole("button", { name: /Supprimer les étiquettes inutilisées/ });
   if (await purge.count()) {
     await purge.click();
     await page.locator("dialog[open]").getByRole("button", { name: "Supprimer", exact: true }).click();
-    await toast("inutilisé");
+    await toast("inutilisée");
     await page.waitForTimeout(400);
   }
-  return page.locator(".a-tags-table tbody tr").count();
+  return page.locator('[data-testid="tags-table"] tbody tr').count();
 }
 
 
+/** Vignette de la médiathèque (bouton) par nom. */
+const mediaTile = (name) => page.locator("figure.ml-thumb", { hasText: name }).locator(".ml-crop");
+const DETAIL = '[data-testid="media-detail"]';
+/** Menu « … » d'une ligne du tableau des étiquettes, puis l'entrée voulue. */
+async function tagRowAction(label, item) {
+  const r = page.locator('[data-testid="tags-table"] tr', { hasText: label }).first();
+  await r.getByRole("button", { name: `Plus d'actions pour ${label}` }).click();
+  await page.getByRole("menuitem", { name: item }).click();
+}
+
 async function openMedia(name) {
-  await page.getByPlaceholder("Rechercher par nom ou tag…").fill(name);
-  await page.locator(".a-media-tile", { hasText: name }).first().click();
-  await page.locator(".a-sidepanel h2", { hasText: name }).waitFor();
+  await page.getByPlaceholder("Rechercher par nom ou étiquette…").fill(name);
+  await mediaTile(name).first().click();
+  await page.locator(`${DETAIL} h2`, { hasText: name }).waitFor();
 }
 /** Tape un tag dans un champ et le valide au clavier (Entrée). */
 async function typeTag(combo, label) {
@@ -161,17 +171,17 @@ try {
   await page.goto(`${BASE}/admin/medias`, { waitUntil: "networkidle" });
   for (const [name, labels] of Object.entries(SEED_TAGS)) {
     await openMedia(name);
-    const combo = page.locator(".a-sidepanel").getByRole("combobox", { name: "Tags" });
+    const combo = page.locator(DETAIL).getByRole("combobox", { name: "Étiquettes" });
     for (const l of labels) await typeTag(combo, l);
-    await page.locator(".a-sidepanel .a-tagpill", { hasText: labels.at(-1) }).waitFor();
+    await page.locator(`${DETAIL} .tl-tag`, { hasText: labels.at(-1) }).waitFor();
     // Liste ouverte : React Aria masque le reste de la page aux technologies d'assistance.
     await page.keyboard.press("Escape");
     await page.waitForTimeout(600);
-    await page.locator(".a-sidepanel").getByRole("button", { name: "Fermer le détail" }).click();
+    await page.locator(DETAIL).getByRole("button", { name: "Fermer le détail" }).click();
   }
   await page.reload({ waitUntil: "networkidle" });
-  await page.getByRole("tab", { name: /Tags/ }).click();
-  const tagRows = await page.locator(".a-tags-table tbody tr").allInnerTexts();
+  await page.getByRole("tab", { name: /Étiquettes/ }).click();
+  const tagRows = await page.locator('[data-testid="tags-table"] tbody tr').allInnerTexts();
   ok("T0 tags créés depuis le détail d'un média (Entrée), usages comptés", tagRows.some((t) => /personnage\s+2/.test(t)) && tagRows.length >= 4, tagRows.join(" | "));
 
   // ---- Planche ------------------------------------------------------------------------
@@ -244,7 +254,7 @@ try {
   await page.locator(".a-planche-panel h2").click();
   await page.locator(".a-uploader[data-state=done]").waitFor({ timeout: 60000 });
   const summary = await page.locator(".a-uploader[data-state=done]").innerText();
-  ok("T5 fin des envois : « 3 fichiers ajoutés à ta médiathèque »", /3 fichiers ajoutés à ta médiathèque/.test(summary), summary);
+  ok("T5 fin des envois : « 3 images ajoutées à ce projet »", /3 images ajoutées à ce projet/.test(summary), summary);
 
   // ---- Glisser 2 vignettes dans la bande -------------------------------------------
   await page.reload({ waitUntil: "networkidle" });
@@ -287,15 +297,15 @@ try {
   await page.waitForURL(`${BASE}/admin/medias`);
   const indicator = await page.locator(".tl-side .tl-queuebtn").innerText({ timeout: 5000 }).catch(() => "");
   await page.unroute(/\/admin\/api\/upload(\/|$)/);
-  await page.getByPlaceholder("Rechercher par nom ou tag…").fill("e2e-tag-4");
+  await page.getByPlaceholder("Rechercher par nom ou étiquette…").fill("e2e-tag-4");
   const arrived = await page
-    .locator(".a-media-tile", { hasText: "e2e-tag-4" })
+    .locator("figure.ml-thumb", { hasText: "e2e-tag-4" })
     .waitFor({ timeout: 60000 })
     .then(() => true, () => false);
   ok("T8 changement d'écran pendant l'envoi : « 1 envoi en cours » dans la barre latérale, puis le média arrive", /1 envoi en cours/.test(indicator) && arrived, indicator);
 
   // ---- Échec simulé (coupure réseau) puis « Réessayer » ----------------------------
-  await page.getByPlaceholder("Rechercher par nom ou tag…").fill("");
+  await page.getByPlaceholder("Rechercher par nom ou étiquette…").fill("");
   await page.route(/\/admin\/api\/upload$/, (route) => route.abort("internetdisconnected"));
   await page.locator(".a-uploader input[type=file]").setInputFiles([FLAKY]);
   const failedShown = await page
@@ -305,54 +315,54 @@ try {
   const failedSide = await page.locator(".tl-side .tl-queuebtn").innerText().catch(() => "");
   await page.unroute(/\/admin\/api\/upload$/);
   await page.locator(".a-up-card[data-phase=failed]").getByRole("button", { name: "Réessayer" }).click();
-  await page.getByPlaceholder("Rechercher par nom ou tag…").fill("e2e-tag-5");
+  await page.getByPlaceholder("Rechercher par nom ou étiquette…").fill("e2e-tag-5");
   const recovered = await page
-    .locator(".a-media-tile", { hasText: "e2e-tag-5" })
+    .locator("figure.ml-thumb", { hasText: "e2e-tag-5" })
     .waitFor({ timeout: 60000 })
     .then(() => true, () => false);
   ok("T9 coupure réseau : échec (« 1 envoi en échec »), « Réessayer » → succès", failedShown && /échec/.test(failedSide) && recovered, `${failedShown} ${failedSide} ${recovered}`);
 
   // ---- Médiathèque : filtre 2 tags, sélection multiple, fusion -----------------------
   await page.reload({ waitUntil: "networkidle" });
-  const filter = page.getByRole("combobox", { name: "Filtrer par tags (tous)" });
+  await page.getByRole("button", { name: "Filtrer par étiquettes" }).click();
+  const filterPop = page.getByRole("dialog", { name: "Filtrer par étiquettes" });
   for (const [typed, name] of [
     ["personnage", /^personnage/],
     ["perso", /^perso secondaire/],
   ]) {
-    await filter.click();
-    await filter.fill(typed);
-    await page.getByRole("option", { name }).click();
+    await filterPop.getByRole("searchbox", { name: "Chercher une étiquette" }).fill(typed);
+    await filterPop.getByRole("checkbox", { name }).check();
     await page.waitForTimeout(250);
   }
   await page.keyboard.press("Escape");
-  const filtered = await page.locator(".a-media-tile .a-media-name").allInnerTexts();
-  ok("T10 filtre par 2 tags (ET) : seul portrait.svg", filtered.length === 1 && filtered[0] === "portrait.svg", filtered.join(","));
+  const filtered = await page.locator("figure.ml-thumb .tl-thumb__name").allInnerTexts();
+  ok("T10 filtre par 2 étiquettes (ET) : seul portrait.svg", filtered.length === 1 && filtered[0] === "portrait.svg", filtered.join(","));
   await page.screenshot({ path: `${SHOTS}/medias-filtre-tags-1440.png` });
-  for (let i = 0; i < 2; i++) await page.locator(".a-media-tagfilter .a-tagpill").last().getByRole("button").click({ force: true });
+  for (let i = 0; i < 2; i++) await page.locator(".tl-chip.is-on").last().getByRole("button").click({ force: true });
 
-  await page.getByPlaceholder("Rechercher par nom ou tag…").fill("e2e-tag-");
+  await page.getByPlaceholder("Rechercher par nom ou étiquette…").fill("e2e-tag-");
   await page.getByRole("button", { name: "Sélectionner" }).click();
-  await page.locator(".a-media-tile", { hasText: "e2e-tag-4" }).click();
-  await page.locator(".a-media-tile", { hasText: "e2e-tag-5" }).click();
-  await page.getByRole("button", { name: "Ajouter des tags" }).click();
-  const bulk = page.getByRole("combobox", { name: "Tags à ajouter" });
+  await mediaTile("e2e-tag-4").click();
+  await mediaTile("e2e-tag-5").click();
+  await page.getByRole("button", { name: "Ajouter des étiquettes" }).click();
+  const bulk = page.getByRole("combobox", { name: "Étiquettes à ajouter" });
   await typeTag(bulk, "e2e-groupe");
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Ajouter à 2 médias" }).click();
-  await toast("1 tag ajouté · 2 médias");
+  await toast("1 étiquette ajoutée · 2 médias");
   await page.waitForTimeout(800);
-  const tagged = await page.locator(".a-media-tile", { has: page.locator(".a-tagpill", { hasText: "e2e-groupe" }) }).count();
-  ok("T11 sélection multiple → « Ajouter des tags » : 2 médias tagués", tagged === 2, String(tagged));
+  const tagged = await page.locator("figure.ml-thumb", { has: page.locator(".tl-badge", { hasText: "e2e-groupe" }) }).count();
+  ok("T11 sélection multiple → « Ajouter des étiquettes » : 2 médias tagués", tagged === 2, String(tagged));
   await page.getByRole("button", { name: "Terminer la sélection" }).click();
 
-  await page.getByRole("tab", { name: /Tags/ }).click();
-  const row = page.locator(".a-tags-table tr", { hasText: "aspersion" });
-  await row.getByRole("button", { name: "Fusionner aspersion" }).click();
+  await page.getByRole("tab", { name: /Étiquettes/ }).click();
+  const row = page.locator('[data-testid="tags-table"] tr', { hasText: "aspersion" });
+  await tagRowAction("aspersion", "Fusionner dans…");
   await row.locator("select").selectOption({ label: "personnage" });
   await row.getByRole("button", { name: "Fusionner", exact: true }).click();
-  await toast("fusionné");
+  await toast("fusionnée");
   await page.waitForTimeout(500);
-  const afterMerge = await page.locator(".a-tags-table tbody tr").allInnerTexts();
+  const afterMerge = await page.locator('[data-testid="tags-table"] tbody tr').allInnerTexts();
   ok("T12 fusion « aspersion » → « personnage » : un tag de moins, usages conservés", !afterMerge.some((t) => /aspersion/.test(t)) && afterMerge.some((t) => /personnage\s+2/.test(t)), afterMerge.join(" | "));
   await page.screenshot({ path: `${SHOTS}/medias-gestion-tags-1440.png` });
 
@@ -384,7 +394,7 @@ try {
           if (n.nodeType !== 1) continue;
           // Nouveau toast, ou compteur « ×2 » d'un toast répété : chacun compte.
           const toastEl = n.closest?.(".tl-toast");
-          if (toastEl && /20 tags au plus/.test(toastEl.textContent ?? "") && (n.matches(".tl-toast") || n.matches(".tl-mono"))) window.__refusals++;
+          if (toastEl && /20 étiquettes au plus/.test(toastEl.textContent ?? "") && (n.matches(".tl-toast") || n.matches(".tl-mono"))) window.__refusals++;
         }
         if (m.type === "characterData" && m.target.parentElement?.closest(".tl-mono")) window.__refusals++;
       }
@@ -397,7 +407,7 @@ try {
   await typeTag(again, "e2e-plafond");
   await page.keyboard.press("Escape");
   await page.unroute(/\/admin\/api\/upload(\/|$)/);
-  await page.locator(".tl-toast", { hasText: "20 tags au plus" }).first().waitFor({ timeout: 20000 });
+  await page.locator(".tl-toast", { hasText: "20 étiquettes au plus" }).first().waitFor({ timeout: 20000 });
   await page.waitForTimeout(4000);
   page.off("request", watch);
   const refusals = await page.evaluate(() => window.__refusals);
@@ -406,22 +416,21 @@ try {
 
   // ---- XSS dans les rendus client (menu, filtre, onglet Tags, annonce) -----------------
   await openMedia("herboriste.svg");
-  const detail = page.locator(".a-sidepanel").getByRole("combobox", { name: "Tags" });
+  const detail = page.locator(DETAIL).getByRole("combobox", { name: "Étiquettes" });
   await typeTag(detail, XSS);
-  const announced = await page.locator(".a-sidepanel .a-taginput > span[aria-live]").innerText();
+  const announced = await page.locator(`${DETAIL} .tl-field [role=status]`).first().innerText();
   await page.keyboard.press("Escape");
-  await page.locator(".a-sidepanel").getByRole("button", { name: "Fermer le détail" }).click();
-  const filterX = page.getByRole("combobox", { name: "Filtrer par tags (tous)" });
-  await filterX.click();
-  await filterX.fill('"><');
-  const menuText = await page.locator(".a-taginput-listbox [role=option]").first().innerText();
+  await page.locator(DETAIL).getByRole("button", { name: "Fermer le détail" }).click();
+  await page.getByRole("button", { name: "Filtrer par étiquettes" }).click();
+  await page.getByRole("searchbox", { name: "Chercher une étiquette" }).fill('"><');
+  const menuText = await page.locator(".tl-popover__list .tl-check").first().innerText();
   await page.keyboard.press("Escape");
-  await page.getByRole("tab", { name: /Tags/ }).click();
-  const tabText = await page.locator(".a-tags-table").innerText();
+  await page.getByRole("tab", { name: /Étiquettes/ }).click();
+  const tabText = await page.locator('[data-testid="tags-table"]').innerText();
   const xss = await page.evaluate(() => window.__xss);
   ok(
     "T13c XSS (guillemets, balise) : texte littéral dans l'annonce, le menu, l'onglet Tags ; jamais exécuté",
-    xss === undefined && announced.includes(XSS) && menuText.includes(XSS) && tabText.includes(XSS) && (await page.locator(".a-tags-table img").count()) === 0,
+    xss === undefined && announced.includes(XSS) && menuText.includes(XSS) && tabText.includes(XSS) && (await page.locator('[data-testid="tags-table"] img').count()) === 0,
     `${xss} | ${announced} | ${menuText}`,
   );
 
@@ -430,9 +439,8 @@ try {
   await page.reload({ waitUntil: "networkidle" });
   await page.screenshot({ path: `${SHOTS}/medias-gestion-tags-390.png`, fullPage: true });
   await page.getByRole("tab", { name: /Médias/ }).click();
-  const filter390 = page.getByRole("combobox", { name: "Filtrer par tags (tous)" });
-  await filter390.click();
-  await filter390.fill("e2e");
+  await page.getByRole("button", { name: "Filtrer par étiquettes" }).click();
+  await page.getByRole("searchbox", { name: "Chercher une étiquette" }).fill("e2e");
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${SHOTS}/medias-filtre-tags-390.png` });
   await page.keyboard.press("Escape");

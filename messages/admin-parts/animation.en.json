@@ -15,5 +15,9 @@
   "reused": "This animation already existed",
   "created": "Animation created",
   "images": "images",
-  "appearsInMedia": "it appears in the media library"
+  "appearsInMedia": "it appears in the media library",
+  "filesChosen": "{count, plural, one {# file chosen} other {# files chosen}} · {names}",
+  "noFileChosen": "No file chosen",
+  "chooseFiles": "Choose files",
+  "seeInMedia": "See in media"
 }

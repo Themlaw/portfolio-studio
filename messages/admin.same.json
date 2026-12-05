@@ -39,8 +39,6 @@
     "media.kindImages",
     "media.kindPdf",
     "media.dimensions",
-    "media.tags",
-    "media.tagCol",
     "media.actionsCol",
     "cursorSettings.kind.default",
     "kitDownload.seconds",

@@ -254,7 +254,7 @@ if (run("L")) {
   // Médiathèque : l'image du logo n'est pas supprimable (elle casserait l'en-tête).
   await settled();
   await page.goto(`${BASE}/admin/medias`, { waitUntil: "networkidle" });
-  await page.locator('button.a-media-tile[title="logo-test-26.png"]').first().click();
+  await page.locator('[data-testid="media-tile"][title="logo-test-26.png"]').first().click();
   // Lot 23 : le refus est annoncé d'avance (bouton inactif, endroits listés), le logo en fait partie.
   await page.locator('[data-testid="media-usages"]').waitFor({ timeout: 20000 }).catch(() => {});
   const usesText = await page.locator('[data-testid="media-usages"]').innerText().catch(() => "");

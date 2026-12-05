@@ -263,7 +263,7 @@ if (run("AL") || run("TR")) await section("AL", async () => {
   await page.getByTestId("alt-field").waitFor();
   const field = page.getByTestId("alt-field");
   ok("AL4 la médiathèque s'ouvre sur l'image à décrire, champ « Description de l'image » visible", await field.getByText("Description de l'image (pour les personnes malvoyantes et Google)").isVisible());
-  ok("AL4 filtre « Sans description » actif, les deux images y sont", (await page.locator('.a-seg button[aria-pressed="true"]', { hasText: "Sans description" }).count()) === 1 && (await page.locator(".a-media-tile").filter({ hasText: "sans-desc-a" }).count()) === 1 && (await page.locator(".a-media-tile").filter({ hasText: "sans-desc-b" }).count()) === 1);
+  ok("AL4 filtre « Sans description » actif, les deux images y sont", (await page.locator('.tl-seg button[aria-pressed="true"]', { hasText: "Sans description" }).count()) === 1 && (await page.locator("figure.ml-thumb").filter({ hasText: "sans-desc-a" }).count()) === 1 && (await page.locator("figure.ml-thumb").filter({ hasText: "sans-desc-b" }).count()) === 1);
   await page.screenshot({ path: path.join(SHOTS, "al-mediatheque.png") });
   await field.getByRole("textbox").first().fill("Une forme violette sur fond uni");
   await page.getByRole("button", { name: "Enregistrer", exact: true }).first().click();
