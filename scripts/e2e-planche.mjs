@@ -24,7 +24,8 @@ import { chromium } from "playwright";
 
 import { pageIdOf, placeBoard, projectSlugOf, removeBoard } from "./lib/page-board.mjs";
 import sharp from "sharp";
-import { createProjectUi } from "./lib/projet111.mjs";
+import { openFirstMediaDetail, purgeTrashedMedia } from "./lib/mediatheque.mjs";
+import { createProjectUi, deleteProjectsByTitle, purgeTrashedProjects } from "./lib/projet111.mjs";
 
 const BASE = process.env.BASE ?? "http://localhost:3001";
 const EMAIL = process.env.ADMIN_EMAIL;
@@ -205,7 +206,8 @@ try {
   const lb = pub.locator('[role="dialog"]').first();
   await lb.waitFor();
   const lbAvif = await lb.locator('picture source[type="image/avif"]').first().getAttribute("srcset");
-  ok("P15 visionneuse : la plus grande variante seulement", /\/2400\.avif$/.test(lbAvif ?? ""), lbAvif ?? "");
+  // Depuis le lot 68 la visionneuse affiche le cadrage de l'image avec un srcset de variantes (comme la bande) : plus « la plus grande seulement ».
+  ok("P15 visionneuse : variantes AVIF en srcset, jamais l'original", /^\/media\/img\/[0-9a-f]{16}\/\d+\.avif \d+w(, \/media\/img\/[0-9a-f]{16}\/\d+\.avif \d+w)*$/.test(lbAvif ?? "") && !/originals/.test(lbAvif ?? ""), lbAvif ?? "");
   await pub.keyboard.press("Escape");
 
   // Emplacement vide masqué côté public.
@@ -221,25 +223,22 @@ try {
   // ---- Médiathèque --------------------------------------------------------------
   await page.goto(`${BASE}/admin/medias`, { waitUntil: "networkidle" });
   await page.getByPlaceholder(/Rechercher par nom ou (tag|étiquette)…/).fill("portrait");
+  const detail = page.locator("[data-testid=media-detail]");
+  const deleteBtn = detail.getByRole("button", { name: "Supprimer l'image" });
   await page.locator("figure.ml-thumb", { hasText: "portrait.svg" }).locator("[data-testid=media-tile]").click();
-  await page.locator("[data-testid=media-detail]").getByRole("button", { name: "Supprimer l'image" }).click();
-  await page.locator("dialog[open]").getByRole("button", { name: "Supprimer" }).click();
-  await page.locator("dialog[open] .a-refs li").first().waitFor();
-  ok("P17 suppression bloquée par un bloc, liste affichée", /Profil/.test(await page.locator("dialog[open] .a-refs").innerText()));
-  await page.locator("dialog[open]").getByRole("button", { name: "Annuler" }).click();
+  await detail.locator("[data-testid=media-usages] li").first().waitFor();
+  // Un média utilisé ne se supprime pas (lot 112, comme sur main) : bouton inactif, endroits listés et cliquables au-dessus.
+  ok("P17 image citée par un bloc : suppression impossible, endroits listés", (await deleteBtn.isDisabled()) && /Profil/.test(await detail.locator("[data-testid=media-usages]").innerText()));
 
   await page.getByPlaceholder(/Rechercher par nom ou (tag|étiquette)…/).fill("e2e-grand");
   await page.locator("figure.ml-thumb", { hasText: "e2e-grand.jpg" }).locator("[data-testid=media-tile]").click();
-  await page.locator("[data-testid=media-detail] [data-testid=media-usages] li").first().waitFor();
-  await page.locator("[data-testid=media-detail]").getByRole("button", { name: "Supprimer l'image" }).click();
-  ok("P18 confirmation : les emplacements gardent leur place", /gardent leur place/.test(await page.locator("dialog[open]").innerText()));
-  await page.locator("dialog[open]").getByRole("button", { name: "Supprimer" }).click();
-  await toast("1 emplacement vidé");
+  await detail.locator("[data-testid=media-usages] li").first().waitFor();
+  ok("P18 image placée dans un emplacement : suppression impossible, le projet est listé", (await deleteBtn.isDisabled()) && /Planche e2e/.test(await detail.locator("[data-testid=media-usages]").innerText()));
   await page.goto(`${BASE}/admin/projets/${projectId}`, { waitUntil: "networkidle" });
-  ok("P19 l'emplacement est vide, à sa place", (await page.locator(".a-strip .a-slot-empty").count()) === 2);
+  ok("P19 l'emplacement vidé en P16 reste à sa place", (await page.locator(".a-strip .a-slot-empty").count()) === 1);
 } catch (e) {
   failures++;
-  console.log("FAIL exception :", e.message.split("\n")[0]);
+  console.log("FAIL exception :", e.message.split("\n").slice(0, 3).join(" | "), "@", /e2e-planche\.mjs:\d+/.exec(e.stack ?? "")?.[0] ?? "");
   await page.screenshot({ path: "e2e-echec.png", fullPage: true }).catch(() => {});
 }
 
@@ -248,27 +247,24 @@ try {
   await page.goto(`${BASE}/admin/projets`, { waitUntil: "networkidle" });
   // v0.13 : un projet cité par une page ne se supprime pas ; sa planche part d'abord.
   for (const slug of [projectId && projectSlugOf(projectId)].filter(Boolean)) await removeBoard(page, BASE, pageIdOf("personnages"), slug);
-  await page.goto(`${BASE}/admin/projets`, { waitUntil: "networkidle" });
-  while (await page.locator("[data-testid=project-card]", { hasText: "Planche e2e" }).count()) {
-    await page.locator("[data-testid=project-card]", { hasText: "Planche e2e" }).first().getByRole("button", { name: /Plus d'actions/ }).click();
-    await page.getByRole("menuitem", { name: /Supprimer/ }).click();
-    await page.locator("dialog[open]").getByRole("button", { name: "Supprimer le projet" }).click();
-    await toast("supprimé");
-    await page.reload({ waitUntil: "networkidle" });
-  }
+  await deleteProjectsByTitle(page, "Planche e2e", toast);
+  await purgeTrashedProjects(page, "Planche e2e"); // à la corbeille, le projet garde ses images « utilisées »
   await page.goto(`${BASE}/admin/medias`, { waitUntil: "networkidle" });
   await page.getByPlaceholder(/Rechercher par nom ou (tag|étiquette)…/).fill("e2e-");
   while (await page.locator("[data-testid=media-tile]").count()) {
-    await page.locator("[data-testid=media-tile]").first().click();
+    await openFirstMediaDetail(page);
     await page.locator("[data-testid=media-detail]").getByRole("button", { name: "Supprimer l'image" }).click();
     await page.locator("dialog[open]").getByRole("button", { name: "Supprimer" }).click();
-    await toast("Image supprimée");
+    await toast("Supprimé ·");
     await page.waitForTimeout(600);
   }
+  await purgeTrashedMedia(page, "e2e-");
+  await page.goto(`${BASE}/admin/medias`, { waitUntil: "networkidle" });
+  await page.getByPlaceholder(/Rechercher par nom ou (tag|étiquette)…/).fill("e2e-");
   ok("Z1 état initial restauré (projet et images de test supprimés)", (await page.locator("[data-testid=media-tile]").count()) === 0);
 } catch (e) {
   failures++;
-  console.log("FAIL restauration :", e.message.split("\n")[0]);
+  console.log("FAIL restauration :", e.message.split("\n").slice(0, 3).join(" | "), "@", /e2e-planche\.mjs:\d+/.exec(e.stack ?? "")?.[0] ?? "");
 }
 
 ok("Z aucune erreur JavaScript dans l'admin", errors.length === 0, errors.slice(0, 3).join(" | "));
