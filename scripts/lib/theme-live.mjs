@@ -13,7 +13,7 @@ const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  */
 export async function gotoThemesPage(page, BASE, query = "") {
   await page.goto(`${BASE}/admin/themes${query}`, { waitUntil: "load" });
-  await page.locator('[data-testid="mine-section"]').waitFor({ timeout: 60000 });
+  await page.locator('#contenu [data-testid="mine-section"]').waitFor({ timeout: 60000 });
   await sleep(700);
 }
 

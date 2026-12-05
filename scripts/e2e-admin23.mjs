@@ -352,7 +352,7 @@ try {
   // E2E_SANS_THEMES=1 : saute cette section (elle change le thème en ligne : à ne pas lancer pendant qu'une autre suite travaille sur les thèmes).
   if (process.env.E2E_SANS_THEMES !== "1") {
   await goto("/admin/themes", { waitUntil: "load" });
-  await page.locator('[data-testid="mine-section"]').waitFor();
+  await page.locator('#contenu [data-testid="mine-section"]').waitFor();
   await page.waitForTimeout(700);
   const tcard = page.locator("section[data-model]", { has: page.locator("h3#theme-carnet-d-atelier") });
   const visible = await tcard.locator(".th-card__acts").locator("a, button").evaluateAll((els) => els.map((e) => (e.getAttribute("aria-label") ?? e.textContent ?? "").replace(/↗/, "").trim()));

@@ -78,13 +78,15 @@ const slotAll = (projectId) => q1("select count(*) n from slots where project_id
 
 /* ---- P. Premiers pas --------------------------------------------------------------------------------------------------- */
 await section("P", async () => {
+  // Départ comme une base neuve : ni thème ni identité cochés (ces gestes se mémorisent dans le réglage « onboarding », que les autres suites ont pu poser).
+  sql((db) => db.prepare("delete from settings where key = 'onboarding'").run());
   await page.goto(`${BASE}/admin`, { waitUntil: "networkidle" });
   const box = page.getByTestId("first-steps");
   ok("P1 le tableau de bord montre « Premiers pas »", await box.isVisible().catch(() => false));
   if (!(await box.isVisible().catch(() => false))) return;
   const steps = await box.locator("li[data-step]").evaluateAll((l) => l.map((e) => ({ key: e.getAttribute("data-step"), done: e.hasAttribute("data-done"), href: e.querySelector("a")?.getAttribute("href"), text: (e.querySelector("p")?.textContent ?? "").trim() })));
   ok("P2 cinq étapes, chacune avec une phrase et un lien direct", steps.length === 5 && steps.every((s) => s.text.length > 20 && s.href?.startsWith("/admin/")), JSON.stringify(steps));
-  ok("P3 liens : thèmes, projets, pages, pages, réglages", JSON.stringify(steps.map((s) => s.href)) === JSON.stringify(["/admin/themes", "/admin/pages#projets", "/admin/pages", "/admin/pages", "/admin/reglages"]), JSON.stringify(steps.map((s) => s.href)));
+  ok("P3 liens : thèmes, projets, pages, pages, réglages", JSON.stringify(steps.map((s) => s.href)) === JSON.stringify(["/admin/themes", "/admin/projets", "/admin/pages", "/admin/pages", "/admin/reglages"]), JSON.stringify(steps.map((s) => s.href)));
   ok("P4 l'explication d'un projet dit qu'il faut une page", /visible que si une page l.affiche/.test(steps[2].text), steps[2].text);
   const state = () => box.locator("li[data-step]").evaluateAll((l) => l.map((e) => e.hasAttribute("data-done")));
   const before = await state();
