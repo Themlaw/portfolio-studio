@@ -1,3 +1,5 @@
+import "../tl-editeur.css";
+
 import { Toaster } from "@/components/admin/editing";
 import { UploadQueueProvider } from "@/components/admin/UploadQueue";
 import { requireAdmin } from "@/lib/auth/guard";

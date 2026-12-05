@@ -14,6 +14,7 @@ import { Button, Dialog, DialogTrigger, Input, ListBox, ListBoxItem, Popover, Se
 import type { PreparingInfo } from "@/lib/edit/look-context";
 import type { ThemeChoice } from "@/lib/edit/theme-usage";
 
+import { Ico } from "../Ico";
 import { toast } from "../editing";
 
 export default function ThemePicker({ themes, preparing, flush }: { themes: ThemeChoice[]; preparing: PreparingInfo | null; flush: () => Promise<unknown> }) {
@@ -51,13 +52,13 @@ export default function ThemePicker({ themes, preparing, flush }: { themes: Them
 
   return (
     <DialogTrigger isOpen={open} onOpenChange={(o) => { setOpen(o); if (!o) setQuery(""); }}>
-      <Button className="a-btn ve-theme-btn" data-testid="theme-picker" data-preparing={preparing ? "true" : undefined} isDisabled={busy} aria-label={t("buttonLabel", { name: currentName })} data-name={currentName}>
-        <span id={labelId} className="ve-theme-cur"><span className="ve-theme-cap">{t("caption")}<span className="ve-theme-colon">{t("colon")}</span></span><strong>{currentName}</strong></span> <span aria-hidden="true">▾</span>
+      <Button className="ve-theme-btn" data-testid="theme-picker" data-preparing={preparing ? "true" : undefined} isDisabled={busy} aria-label={t("buttonLabel", { name: currentName })} data-name={currentName}>
+        <span id={labelId} className="ve-theme-cur"><span className="ve-theme-cap">{t("caption")}<span className="ve-theme-colon">{t("colon")}</span></span><span className="ve-theme-line"><strong>{currentName}</strong><Ico d={["M6 9l6 6 6-6"]} /></span></span>
       </Button>
       <Popover className="ve-theme-popover" placement="bottom start" offset={4}>
         <Dialog className="ve-theme-dialog" aria-label={t("choose")}>
           <SearchField className="ve-theme-search" aria-label={t("search")} value={query} onChange={setQuery} autoFocus>
-            <Input className="a-input" placeholder={t("searchPlaceholder")} data-testid="theme-picker-search" />
+            <Input className="tl-input" placeholder={t("searchPlaceholder")} data-testid="theme-picker-search" />
           </SearchField>
           <ListBox
             className="ve-theme-list"

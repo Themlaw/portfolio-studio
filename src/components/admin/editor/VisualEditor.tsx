@@ -66,6 +66,7 @@ import { readBackground, supportsFond, type Background } from "@/themes/fond";
 import { cleanSurface, readSurface, type Surface } from "@/themes/surface";
 import { effectiveSitePalette } from "@/themes/site-palette";
 
+import { Ico } from "../Ico";
 import { clone, ConfirmDialog, toast, useUnsavedGuard } from "../editing";
 import { filterMedia } from "../LibraryStrip";
 import { MediaSortMenu, loadMoreOnFocus, noDate, sortMedia, useMediaSort, useProgressive, useReimportReveal, useTakenDates } from "../media-sort";
@@ -3280,11 +3281,11 @@ export default function VisualEditor({
         <div className="ve-sheet-head">
           <span className="ve-sheet-grab" aria-hidden="true" />
           {hasDraft && !blocked && (
-            <button type="button" className="a-btn a-btn-small a-btn-quiet" onClick={() => setDiscarding(true)}>
+            <button type="button" className="tl-btn tl-btn--sm tl-btn--quiet" onClick={() => setDiscarding(true)}>
               {tv("discardChanges")}
             </button>
           )}
-          <button type="button" className="a-btn a-btn-small" onClick={() => setSheet(false)}>
+          <button type="button" className="tl-btn tl-btn--sm" onClick={() => setSheet(false)}>
             {tv("close")}
           </button>
         </div>
@@ -3749,16 +3750,16 @@ export default function VisualEditor({
       {mode === "edit" && lookContext.preparing && <PreparingBanner preparing={lookContext.preparing} flush={flush} />}
       {mode === "edit" && (
         <header className="ve-top" inert={canvasModal || undefined}>
-          <Link href="/admin/pages" className="ve-brand" title={tv("backToPages")} onClick={(e) => void leaveTo(e, "/admin/pages")}>
-            <span aria-hidden="true">←</span>
-            <span className="ve-brand-text">
+          <Link href="/admin/pages" className="ve-brand tl-iconbtn" title={tv("backToPages")} aria-label={tv("backToPages")} onClick={(e) => void leaveTo(e, "/admin/pages")}>
+            <Ico d={["M19 12H5", "M11 6l-6 6 6 6"]} />
+            <span className="ve-brand-text" hidden>
               {siteName}
               <small>{tv("pageEditor")}</small>
             </span>
           </Link>
           <label className="ve-page">
             <span className="sr-only">{tv("page")}</span>
-            <select className="a-input" value={pageId} onChange={(e) => void goToPage(Number(e.target.value))}>
+            <select className="tl-select" value={pageId} onChange={(e) => void goToPage(Number(e.target.value))}>
               {pages.map((p) => (
                 <option key={p.id} value={p.id}>
                   {locale === "en" && p.titleEn ? p.titleEn : p.title}
@@ -3767,7 +3768,7 @@ export default function VisualEditor({
             </select>
           </label>
           {themeChoices.length > 0 && <ThemePicker themes={themeChoices} preparing={lookContext.preparing} flush={flush} />}
-          <div className="a-seg ve-seg" role="group" aria-label={tv("language")}>
+          <div className="tl-seg ve-seg" role="group" aria-label={tv("language")}>
             {(["fr", "en"] as const).map((l) => (
               <button
                 key={l}
@@ -3796,7 +3797,7 @@ export default function VisualEditor({
             // Peu de place (jusqu'à 1180 px) : un seul menu déroulant, toujours dans la barre (jamais caché derrière « … »).
             <label className="ve-device-select">
               <span className="sr-only">{tv("previewWidth")}</span>
-              <select className="a-input" aria-label={tv("previewWidth")} value={device} onChange={(e) => setDevice(e.target.value as Device)}>
+              <select className="tl-select" aria-label={tv("previewWidth")} value={device} onChange={(e) => setDevice(e.target.value as Device)}>
                 {DEVICES.map((d) => (
                   <option key={d.id} value={d.id}>
                     {tv(`device_${d.id}`)} ({d.width} px)
@@ -3806,7 +3807,7 @@ export default function VisualEditor({
             </label>
           )}
           {!mobile && !topTighter && (
-            <div className="a-seg ve-seg" role="group" aria-label={tv("previewWidth")}>
+            <div className="tl-seg ve-seg" role="group" aria-label={tv("previewWidth")}>
               {DEVICES.map((d) => (
                 <button key={d.id} type="button" aria-pressed={device === d.id} onClick={() => setDevice(d.id)} title={`${tv(`device_${d.id}`)} (${d.width} px)`}>
                   {tv(`device_${d.id}`)}
@@ -3816,15 +3817,14 @@ export default function VisualEditor({
           )}
           <span className="ve-spacer" />
           <div className="ve-history" role="group" aria-label={tv("history")}>
-            <button type="button" className="a-icon-btn" onClick={undo} disabled={!historyLen.past} aria-label={tv("undo")} title={tv("undoTitle")}>
-              ↶
+            <button type="button" className="tl-iconbtn" onClick={undo} disabled={!historyLen.past} aria-label={tv("undo")} title={tv("undoTitle")}>
+              <Ico size={20} d={["M9 7L4 12l5 5", "M4 12h10a6 6 0 0 1 0 6"]} />
             </button>
-            <button type="button" className="a-icon-btn" onClick={redo} disabled={!historyLen.future} aria-label={tv("redo")} title={tv("redoTitle")}>
-              ↷
+            <button type="button" className="tl-iconbtn" onClick={redo} disabled={!historyLen.future} aria-label={tv("redo")} title={tv("redoTitle")}>
+              <Ico size={20} d={["M15 7l5 5-5 5", "M20 12H10a6 6 0 0 0 0 6"]} />
             </button>
           </div>
-          <span className="ve-status" data-tone={status.tone} role="status" aria-live="polite">
-            <span className="ve-dot" aria-hidden="true" />
+          <span className={`ve-status tl-signal tl-signal--${status.tone}`} data-tone={status.tone} role="status" aria-live="polite">
             {status.text}
             {status.reason && (
               <span className="ve-status-reason" title={status.reason}>
@@ -3832,14 +3832,14 @@ export default function VisualEditor({
               </span>
             )}
             {saveState === "error" && !blocked && (
-              <button type="button" className="a-btn a-btn-small" onClick={() => void flush()} title={saveErrorText ?? undefined}>
+              <button type="button" className="tl-btn tl-btn--sm" onClick={() => void flush()} title={saveErrorText ?? undefined}>
                 {tv("retry")}
               </button>
             )}
           </span>
           {/* En erreur, la place va à la raison et à « Réessayer ». */}
           {hasDraft && !mobile && !topTight && !blocked && saveState !== "error" && (
-            <button type="button" className="a-btn a-btn-quiet ve-discard" onClick={() => setDiscarding(true)}>
+            <button type="button" className="tl-btn tl-btn--quiet ve-discard" onClick={() => setDiscarding(true)}>
               {tv("discardChanges")}
             </button>
           )}
@@ -3848,12 +3848,12 @@ export default function VisualEditor({
               onDiscard={hasDraft && !blocked && saveState !== "error" ? () => setDiscarding(true) : undefined}
             />
           )}
-          <button type="button" className="a-btn" onClick={() => setMode("preview")} disabled={foreign}>
+          <button type="button" className="tl-btn" onClick={() => setMode("preview")} disabled={foreign}>
             {tv("preview")}
           </button>
           <button
             type="button"
-            className="a-btn a-btn-primary"
+            className="tl-btn tl-btn--primary"
             onClick={() => (draft.published ? void publish() : setAskLive(true))}
             disabled={publishing || Boolean(blocked) || (!hasDraft && !sitePending && saveState === "idle" && draft.published)}
             title={!draft.published ? tv("publishTitleNotLive") : !hasDraft && !sitePending && saveState === "idle" ? tv("nothingToPublish") : undefined}

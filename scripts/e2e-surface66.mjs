@@ -163,7 +163,7 @@ async function section(name, fn) {
     await page.screenshot({ path: path.join(SHOTS, `erreur-${name}.png`) }).catch(() => {});
   }
 }
-const undo = () => page.locator('button.a-icon-btn[aria-label="Défaire"]');
+const undo = () => page.locator('button[aria-label="Défaire"]');
 
 /** Ce qu'on voit sur une rubrique (par un mot de son paragraphe) : enveloppes, papiers dessinés dans la zone, papier de la page. */
 const MEASURE = (w) => {

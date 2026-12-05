@@ -320,7 +320,7 @@ await section("S", async () => {
   const options = await picker.locator("option").allTextContents().catch(() => []);
   ok("S1 à 1024 px, Ordinateur / Grand écran / Tablette / Téléphone sont dans la barre (pas derrière « … »)", ((await picker.isVisible().catch(() => false)) && options.length === 4) || (await group.getByRole("button", { name: "Tablette" }).isVisible().catch(() => false)), JSON.stringify(options));
   await shot("s1-1024");
-  const pub = await page.locator("button.a-btn-primary", { hasText: "Publier" }).isVisible();
+  const pub = await page.locator("button.tl-btn--primary", { hasText: "Publier" }).isVisible();
   ok("S2 « Publier » reste visible à 1024 px", pub);
   for (const [w, h] of [[768, 1024], [390, 844]]) {
     await page.setViewportSize({ width: w, height: h });

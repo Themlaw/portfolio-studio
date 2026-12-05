@@ -242,8 +242,8 @@ const fondColorOfDraft = (word) => {
   return p?.surface?.width === "full" ? p.surface.color : p?.background?.color;
 };
 const bgOfDraft = (word) => draftOf(word)?.props.background;
-const undo = () => page.locator('button.a-icon-btn[aria-label="Défaire"]');
-const redo = () => page.locator('button.a-icon-btn[aria-label="Rétablir"]');
+const undo = () => page.locator('button[aria-label="Défaire"]');
+const redo = () => page.locator('button[aria-label="Rétablir"]');
 
 /* ---- A. Fond dans une carte ---------------------------------------------------------------------------------------- */
 

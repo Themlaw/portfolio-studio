@@ -410,8 +410,8 @@ if (run("B") || run("C"))
   await settled();
   await page.keyboard.press("Escape");
   await settled();
-  const undo = page.locator('button.a-icon-btn[aria-label="Défaire"]');
-  const redo = page.locator('button.a-icon-btn[aria-label="Rétablir"]');
+  const undo = page.locator('button[aria-label="Défaire"]');
+  const redo = page.locator('button[aria-label="Rétablir"]');
   await undo.click();
   ok("B8 Annuler (1er pas) : seul le second réglage (couleur) est défait, la première couleur reste", await waitFor(() => JSON.stringify(surfaceNow()) === JSON.stringify(s1)), JSON.stringify(surfaceNow()));
   await undo.click();
