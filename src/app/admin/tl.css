@@ -1247,3 +1247,8 @@ button.tl-colorchip { cursor: pointer; }
 /* Sommaire (Main) : variantes d'un écran sur une ligne, en liens. */
 .tl-variants { display: flex; flex-wrap: wrap; gap: 2px var(--space-3); margin: 2px 0 0; padding: 0; list-style: none; font-size: var(--step--1); }
 .tl-variants a { white-space: nowrap; }
+
+/* ---- Ajouts refonte (code) --------------------------------------------------------------------------------------- */
+/* Les variantes --drawer et --list sont déclarées après la règle mobile de .tl-split : sur un vrai écran étroit (sans la
+   classe .tl-shell--mobile des planches), elles gardaient deux colonnes. */
+@media (max-width: 56rem) { .tl-split--drawer, .tl-split--list { grid-template-columns: minmax(0, 1fr); } }
