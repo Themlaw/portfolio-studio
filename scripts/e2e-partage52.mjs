@@ -19,6 +19,7 @@ import { chromium } from "playwright";
 import sharp from "sharp";
 
 import { publishBlocks } from "./lib/page-draft.mjs";
+import { resetSeedPages } from "./lib/seed-pages.mjs";
 import { login, pageIdOf } from "./lib/medias-setup.mjs";
 
 const BASE = process.env.BASE ?? "http://localhost:3650";
@@ -56,6 +57,23 @@ const section = async (name, fn) => {
   }
 };
 
+// Rejouable : pages du jeu de départ (les autres suites réécrivent leurs textes et composants) et nom du site d'origine
+// (le titre de l'accueil, « Camille Roussel — … », doit commencer par le nom du site).
+resetSeedPages(DATA);
+{
+  const d = new Database(DB);
+  d.pragma("busy_timeout = 5000");
+  // Mises en page des projets du jeu de départ : d'autres suites y posent des images légendées sans description (AL7 les lirait).
+  d.prepare("update projects set layout = ?, draft_layout = null, draft_layout_page_id = null where id <= 5").run('[{"uid":"strip","type":"strip","props":{}}]');
+  const row = d.prepare("select value from settings where key = 'site'").get();
+  if (row) {
+    const v = JSON.parse(row.value);
+    v.name = { fr: "Camille Roussel", en: "Camille Studio" };
+    d.prepare("update settings set value = ? where key = 'site'").run(JSON.stringify(v));
+  }
+  d.close();
+}
+
 const browser = await chromium.launch({ args: ["--disable-gpu", "--renderer-process-limit=2", "--disable-extensions", "--js-flags=--max-old-space-size=256"] });
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const page = await ctx.newPage();
@@ -64,6 +82,8 @@ page.setDefaultNavigationTimeout(180000);
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 await login(page, BASE);
+// Une publication vide le cache public : il relit ainsi le nom du site et les pages remis en état.
+for (const id of [1, 2, 5]) await publishBlocks(page, BASE, id, (b) => b, () => sql((db) => db.prepare("select draft from pages where id = ?").get(id))?.draft === null);
 
 /** Corps HTML d'une page publique (sans cookie : comme un robot de réseau social). */
 async function html(url) {
@@ -236,7 +256,8 @@ if (run("SM")) await section("SM", async () => {
 
 /* ---------------------------------------------------------------- AL */
 if (run("AL") || run("TR")) await section("AL", async () => {
-  const a = await upload(`sans-desc-a-${Date.now()}.png`, await png(900, 600, { r: 120, g: 60, b: 160 }));
+  const aName = `sans-desc-a-${Date.now()}.png`;
+  const a = await upload(aName, await png(900, 600, { r: 120, g: 60, b: 160 }));
   const bName = `sans-desc-b-${Date.now()}.png`;
   const b = await upload(bName, await png(900, 600, { r: 60, g: 160, b: 160 }));
   ok("AL0 images de test prêtes", (await mediaReady(a)) && (await mediaReady(b)));
@@ -273,7 +294,7 @@ if (run("AL") || run("TR")) await section("AL", async () => {
   await page.getByTestId("alt-field").waitFor();
   const field = page.getByTestId("alt-field");
   ok("AL4 la médiathèque s'ouvre sur l'image à décrire, champ « Description de l'image » visible", await field.getByText("Description de l'image (pour les personnes malvoyantes et Google)").isVisible());
-  ok("AL4 filtre « Sans description » actif, les deux images y sont", (await page.locator('.tl-seg button[aria-pressed="true"]', { hasText: "Sans description" }).count()) === 1 && (await page.locator("figure.ml-thumb").filter({ hasText: "sans-desc-a" }).count()) === 1 && (await page.locator("figure.ml-thumb").filter({ hasText: "sans-desc-b" }).count()) === 1);
+  ok("AL4 filtre « Sans description » actif, les deux images y sont", (await page.locator('.tl-seg button[aria-pressed="true"]', { hasText: "Sans description" }).count()) === 1 && (await page.locator(`figure.ml-thumb button[title="${aName}"]`).count()) === 1 && (await page.locator(`figure.ml-thumb button[title="${bName}"]`).count()) === 1);
   await page.screenshot({ path: path.join(SHOTS, "al-mediatheque.png") });
   await field.getByRole("textbox").first().fill("Une forme violette sur fond uni");
   await page.getByRole("button", { name: "Enregistrer", exact: true }).first().click();
