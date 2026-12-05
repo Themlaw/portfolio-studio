@@ -59,3 +59,16 @@
 .tl-site-pw { position: relative; display: flex; align-items: center; }
 .tl-site-pw .tl-input { padding-right: calc(var(--control-h) + var(--space-1)); }
 .tl-site-pw__eye { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
+
+/* Corbeille unique */
+.tc-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tc-art { display: grid; place-items: center; background: var(--surface-2); flex: none; }
+.tc-aa { font-family: var(--font-serif, serif); font-size: var(--step-1); color: var(--text-2); }
+@media (max-width: 56rem) {
+  /* Mobile : type et date côte à côte (le tableau en cartes de tl-contenu.css les empile sinon). */
+  .tc-table tr { grid-template-columns: 1fr 1fr; align-items: start; }
+  .tc-table td:first-child, .tc-table td.tl-actions { grid-column: 1 / -1; }
+}
+@media (max-width: 40rem) {
+  .tl-danger:has(#tc-danger) .tl-danger__row { flex-direction: column; align-items: stretch; }
+}

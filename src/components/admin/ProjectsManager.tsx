@@ -1,89 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { createProjectAction, deleteProjectAction, reorderProjectsAction, restoreProjectAction } from "@/app/admin/(espace)/projets/actions";
-import type { AdminProjectRow, TrashSummary } from "@/lib/admin";
-import { daysLeft, lostWithProject, TRASH_DAYS } from "@/lib/trash";
+import type { AdminProjectRow } from "@/lib/admin";
+import { TRASH_DAYS } from "@/lib/trash";
 
 import { FormDialog } from "./ContentDialog";
 import { same, toast, undoToast } from "./editing";
 import PageHead from "./PageHead";
 import RowMenu, { type MenuItem } from "./RowMenu";
-import { PurgeItem } from "./TrashControls";
 import { DragHandle, SortableList } from "./Sortable";
-
-/** Corbeille des projets : restauration en un clic, purge au bout de 30 jours. */
-function TrashList({ projects, summary }: { projects: AdminProjectRow[]; summary: TrashSummary }) {
-  const router = useRouter();
-  const t = useTranslations("projects");
-  const format = useFormatter();
-  const [busy, start] = useTransition();
-  return (
-    <section className="a-panel" aria-labelledby="pr-corbeille">
-      <h2 id="pr-corbeille">{t("trashHeading")}</h2>
-      <p className="a-help a-panel-intro">
-        {t("trashIntro", { days: TRASH_DAYS })}
-      </p>
-      {projects.length === 0 ? (
-        <p className="muted" data-testid="corbeille-projets-vide">{t("trashEmpty")}</p>
-      ) : (
-        <div className="a-table-wrap">
-          <table className="a-table a-table-stack">
-            <thead>
-              <tr>
-                <th scope="col">{t("colProject")}</th>
-                <th scope="col">{t("colDeleted")}</th>
-                <th scope="col">
-                  <span className="sr-only">{t("colActions")}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {projects.map((p) => (
-                <tr key={p.id} data-testid="corbeille-ligne">
-                  <td data-label={t("colProject")}>
-                    <strong>{p.title}</strong>
-                    <span className="a-sub">
-                      {[p.context, p.year].filter(Boolean).join(" · ")} · {t("images", { count: p.slots - p.empty })}
-                    </span>
-                  </td>
-                  <td data-label={t("colDeleted")}>
-                    {p.deletedAt ? format.dateTime(new Date(p.deletedAt), { day: "numeric", month: "long" }) : ""}
-                    <span className="a-sub">
-                      {t("erasedIn", { count: p.deletedAt ? daysLeft(p.deletedAt) : TRASH_DAYS })}
-                    </span>
-                  </td>
-                  <td className="a-row-actions">
-                    <button
-                      type="button"
-                      className="a-btn a-btn-small"
-                      disabled={busy}
-                      onClick={() =>
-                        start(async () => {
-                          const r = await restoreProjectAction(p.id);
-                          if (!r.ok) return toast(r.message, "error");
-                          toast(t("restored", { title: p.title }));
-                          router.refresh();
-                        })
-                      }
-                    >
-                      {t("restore")}
-                    </button>
-                    <PurgeItem kind="project" id={p.id} name={p.title} lost={lostWithProject(p.slots)} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
-  );
-}
 
 const Ico = ({ d }: { d: string[] }) => (
   <svg className="tl-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -96,18 +26,12 @@ const I_WARN = ["M12 3l10 18H2z", "M12 10v5M12 18h.01"];
 
 export default function ProjectsManager({
   projects,
-  trashed,
-  view,
   showFeatured,
-  summary,
   trashCount = 0,
 }: {
   projects: AdminProjectRow[];
-  trashed: AdminProjectRow[];
-  view: "liste" | "corbeille";
   /** Un ancien bloc « Projets mis en avant » lit encore le réglage : seulement alors, le badge a un sens. */
   showFeatured: boolean;
-  summary: TrashSummary;
   /** Projets à la corbeille (lien « Corbeille · n » de l'en-tête). */
   trashCount?: number;
 }) {
@@ -125,7 +49,6 @@ export default function ProjectsManager({
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [busy, start] = useTransition();
 
-  if (view === "corbeille") return <TrashList projects={trashed} summary={summary} />;
 
   const nameOf = (p: AdminProjectRow) => p.title || t("untitled");
   const move = (id: number, by: -1 | 1) => {

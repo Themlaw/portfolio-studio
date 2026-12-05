@@ -608,7 +608,7 @@ await section("F", async () => {
   ok("F3 le motif est à la corbeille (restaurable), plus dans la bibliothèque", await waitFor(() => wallpapers().find((w) => w.id === POIS_ID)?.deletedAt != null) && (await waitFor(async () => (await page.locator(`[data-testid="wallpaper"][data-wallpaper-id="${POIS_ID}"]`).count()) === 0)));
   ok("F3 « Annuler » est proposé 10 s (toast)", (await page.getByRole("button", { name: "Annuler" }).count()) >= 1);
   await page.goto(`${BASE}/admin/corbeille`, { waitUntil: "networkidle" });
-  ok("F3 la Corbeille le montre", await page.locator('[data-testid="trash-wallpaper"]').getByText("Petits pois").first().waitFor({ timeout: 20000 }).then(() => true, () => false));
+  ok("F3 la Corbeille le montre", await page.locator('[data-testid="corbeille-ligne"][data-kind="wallpaper"]').getByText("Petits pois").first().waitFor({ timeout: 20000 }).then(() => true, () => false));
 
   // Rendu propre : le motif disparaît, le reste de la page est intact.
   const { c, p } = await anonPage();

@@ -62,7 +62,7 @@ ok("C1 un motif part à la corbeille", await waitFor(async () => (await page.loc
 await page.reload({ waitUntil: "networkidle" });
 ok("C2 plus de section corbeille dans l'écran : le lien « Corbeille · 1 » de l'en-tête", (await page.locator('[data-testid="wallpaper-trash"]').count()) === 0 && (await page.locator('.tl-pagehead a[href="/admin/corbeille"]').innerText()).includes("Corbeille · 1"));
 await gotoIdle(page, `${BASE}/admin/corbeille`);
-ok("C3 la Corbeille montre le motif (1 motif dans l'écran, 1 à la corbeille)", (await page.locator('[data-testid="trash-wallpaper"] [data-testid="wallpaper-restore"]').count()) === 1);
+ok("C3 la Corbeille montre le motif (1 motif dans l'écran, 1 à la corbeille)", (await page.locator('[data-kind="wallpaper"] [data-testid="wallpaper-restore"]').count()) === 1);
 
 await gotoIdle(page, `${BASE}/admin/themes`);
 const href = "/admin/themes/galerie-lumineuse";

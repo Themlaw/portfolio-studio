@@ -17,5 +17,5 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
   // Plus d'onglet « Corbeille » ici : la corbeille est une page unique.
   if ((await searchParams).vue === "corbeille") redirect("/admin/corbeille");
   const summary = getTrashSummary();
-  return <ProjectsManager projects={listProjectsForAdmin()} trashed={[]} view="liste" showFeatured={legacyFeaturedPages().length > 0} summary={summary} trashCount={summary.projects} />;
+  return <ProjectsManager projects={listProjectsForAdmin()} showFeatured={legacyFeaturedPages().length > 0} trashCount={summary.projects} />;
 }

@@ -3,7 +3,7 @@ import "@/app/admin/tl-medias.css";
 
 import MediaLibrary from "@/components/admin/MediaLibrary";
 import { getAdminT } from "@/i18n/admin-server";
-import { getTrashSummary, listMediaForAdmin, listTrashedMedia } from "@/lib/admin";
+import { listMediaForAdmin, listTrashedMedia } from "@/lib/admin";
 import { formatGb, storageUsage } from "@/lib/upload/quota";
 import { requireAdmin } from "@/lib/auth/guard";
 
@@ -20,7 +20,6 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
       focus={{ noalt: q.filtre === "sans-description", media }}
       initial={listMediaForAdmin()}
       trashed={listTrashedMedia()}
-      summary={getTrashSummary()}
       usage={(() => {
         const u = storageUsage();
         return { used: formatGb(u.usedBytes), quota: u.quotaBytes ? formatGb(u.quotaBytes) : null, ratio: u.quotaBytes ? u.usedBytes / u.quotaBytes : null };

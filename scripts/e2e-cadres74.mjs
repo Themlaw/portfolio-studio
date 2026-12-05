@@ -368,8 +368,9 @@ if (run("D"))
     await pub0.context().close();
     // Plus proposé au choix : la toile ne le propose plus (data-edit-frames) ; la Corbeille le montre.
     await page.goto(`${BASE}/admin/corbeille`, { waitUntil: "networkidle" });
-    ok("D6 la Corbeille le montre, avec « utilisé par N images »", /Utilisé par [1-9]\d* images?/.test((await page.locator(`[data-testid="trash-frame-row"][data-trash-id="${A.id}"]`).textContent()) ?? ""));
-    await page.locator(`[data-trash-id="${A.id}"] [data-testid="frame-purge"]`).click();
+    ok("D6 la Corbeille le montre, avec « utilisé par N images »", /Utilisé par [1-9]\d* images?/.test((await page.locator(`[data-testid="corbeille-ligne"][data-kind="frame"][data-trash-id="${A.id}"]`).textContent()) ?? ""));
+    await page.locator(`[data-trash-id="${A.id}"] [data-testid="menu-corbeille"]`).click(); // « Supprimer définitivement » est dans le menu « … »
+    await page.locator('[data-testid="frame-purge"]').click();
     const dlg2 = page.locator("dialog[open]");
     const lost = (await dlg2.textContent()) ?? "";
     ok("D7 « Supprimer définitivement » avertit : les images repassent à « Aucun »", /images? (le portent|le porte)/.test(lost) && /Aucun/.test(lost), lost);
@@ -391,7 +392,8 @@ if (run("D"))
     await page.locator("dialog[open]").getByRole("button", { name: "Mettre à la corbeille" }).click();
     ok("D13 un cadre utilisé par un BROUILLON : la mise à la corbeille n'y touche pas", (await waitFor(() => (library().some((f) => f.id === B.id) && trashedAt(B.id) > 0), 30000)) && draftBlocks(PHOTOS).find((x) => x.uid === "d1")?.props.look?.frame?.kind === "custom");
     await page.goto(`${BASE}/admin/corbeille`, { waitUntil: "networkidle" });
-    await page.locator(`[data-trash-id="${B.id}"] [data-testid="frame-purge"]`).click();
+    await page.locator(`[data-trash-id="${B.id}"] [data-testid="menu-corbeille"]`).click();
+    await page.locator('[data-testid="frame-purge"]').click();
     await page.locator("dialog[open]").getByRole("button", { name: "Supprimer définitivement" }).click();
     ok("D14 supprimé pour de bon : le brouillon repasse aussi à « Aucun » (version de brouillon augmentée)", await waitFor(() => draftBlocks(PHOTOS).find((x) => x.uid === "d1")?.props.look?.frame?.kind === "none", 30000));
   });

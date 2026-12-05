@@ -16,5 +16,5 @@ export default async function PagesPage({ searchParams }: { searchParams: Promis
   // Plus d'onglet « Corbeille » ici : la corbeille est une page unique.
   if ((await searchParams).vue === "corbeille") redirect("/admin/corbeille");
   const summary = getTrashSummary();
-  return <PagesManager pages={listPagesForAdmin()} trashed={[]} view="liste" summary={summary} trashCount={summary.pages} />;
+  return <PagesManager pages={listPagesForAdmin()} trashCount={summary.pages} />;
 }

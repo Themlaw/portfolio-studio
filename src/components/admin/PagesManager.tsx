@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -15,17 +15,16 @@ import {
   setInMenuAction,
   setPublishedAction,
 } from "@/app/admin/(espace)/pages/actions";
-import type { AdminPageRow, TrashSummary } from "@/lib/admin";
+import type { AdminPageRow } from "@/lib/admin";
 import { NOT_FOUND_HELP } from "@/lib/special-pages";
 import { untranslatedLabel } from "@/lib/translation-gaps";
 import { slugify } from "@/lib/slug";
-import { daysLeft, lostWithPage, restoredMessage, TRASH_DAYS } from "@/lib/trash";
+import { restoredMessage, TRASH_DAYS } from "@/lib/trash";
 
 import { FormDialog, TlField } from "./ContentDialog";
 import { same, toast, undoToast } from "./editing";
 import PageHead from "./PageHead";
 import RowMenu, { type MenuItem } from "./RowMenu";
-import { EmptyTrash, PurgeItem } from "./TrashControls";
 import { DragHandle, SortableList } from "./Sortable";
 
 const isHome = (p: AdminPageRow) => p.slug.fr === "" && p.slug.en === "";
@@ -203,75 +202,6 @@ function RenamePage({ page, onClose }: { page: AdminPageRow | null; onClose: () 
   );
 }
 
-/* ---- Corbeille ------------------------------------------------------------ */
-
-function TrashList({ pages, summary }: { pages: AdminPageRow[]; summary: TrashSummary }) {
-  const router = useRouter();
-  const t = useTranslations("pagesMgr");
-  const format = useFormatter();
-  const [busy, start] = useTransition();
-  return (
-    <section className="a-panel" aria-labelledby="p-corbeille">
-      <h2 id="p-corbeille">{t("trashHeading")}</h2>
-      <p className="a-help a-panel-intro">
-        {t("trashIntro", { days: TRASH_DAYS })}
-      </p>
-      <EmptyTrash summary={summary} />
-      {pages.length === 0 ? (
-        <p className="muted" data-testid="corbeille-vide">{t("trashEmpty")}</p>
-      ) : (
-        <div className="a-table-wrap">
-          <table className="a-table a-table-stack">
-            <thead>
-              <tr>
-                <th scope="col">{t("colPage")}</th>
-                <th scope="col">{t("colDeleted")}</th>
-                <th scope="col">
-                  <span className="sr-only">{t("colActions")}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {pages.map((p) => (
-                <tr key={p.id} data-testid="corbeille-ligne">
-                  <td data-label={t("colPage")}>
-                    <strong>{p.title}</strong>
-                    <span className="a-sub">{addresses(p)}</span>
-                  </td>
-                  <td data-label={t("colDeleted")}>
-                    {p.deletedAt ? format.dateTime(new Date(p.deletedAt), { day: "numeric", month: "long" }) : ""}
-                    <span className="a-sub">
-                      {t("erasedIn", { count: p.deletedAt ? daysLeft(p.deletedAt) : TRASH_DAYS })}
-                    </span>
-                  </td>
-                  <td className="a-row-actions">
-                    <button
-                      type="button"
-                      className="a-btn a-btn-small"
-                      disabled={busy}
-                      onClick={() =>
-                        start(async () => {
-                          const r = await restorePageAction(p.id);
-                          if (!r.ok) return toast(r.message, "error");
-                          toast(restoredMessage(p.title, r.data));
-                          router.refresh();
-                        })
-                      }
-                    >
-                      {t("restore")}
-                    </button>
-                    <PurgeItem kind="page" id={p.id} name={p.title} lost={lostWithPage(p.blocks, p.hasDraft)} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
-  );
-}
-
 /* ---- Liste --------------------------------------------------------------- */
 
 type Pending = { kind: "delete"; page: AdminPageRow } | null;
@@ -280,15 +210,9 @@ const PREVIEW = "/admin/apercu";
 
 export default function PagesManager({
   pages: allPages,
-  trashed,
-  view,
-  summary,
   trashCount = 0,
 }: {
   pages: AdminPageRow[];
-  trashed: AdminPageRow[];
-  view: "liste" | "corbeille";
-  summary: TrashSummary;
   /** Pages à la corbeille (lien « Corbeille · n » de l'en-tête). */
   trashCount?: number;
 }) {
@@ -343,7 +267,6 @@ export default function PagesManager({
       router.refresh();
     });
 
-  if (view === "corbeille") return <TrashList pages={trashed} summary={summary} />;
 
   const move = (id: number, by: -1 | 1) => {
     const idx = pageOrder.findIndex((x) => x.id === id);

@@ -2,23 +2,19 @@
 
 /**
  * Médiathèque : la page /admin/medias est dans `MediaBrowser`. Ce module garde ce que partagent les autres écrans : la grille et
- * la loupe du sélecteur d'image (`MediaPickerDialog`, utilisé par les blocs, la fiche projet et les liens partagés) et la vue
- * « corbeille des médias » de la page Corbeille (`trashOnly`).
+ * la loupe du sélecteur d'image (`MediaPickerDialog`, utilisé par les blocs, la fiche projet et les liens partagés).
  */
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import TagInput from "@/app/admin/_fields/TagInput";
-import { mediaStatusAction, restoreMediaAction } from "@/app/admin/(espace)/medias/actions";
+import { mediaStatusAction } from "@/app/admin/(espace)/medias/actions";
 import { formatDuration, isLoop } from "@/lib/video/limits";
-import type { AdminMediaRow, TrashSummary } from "@/lib/admin";
-import { daysLeft, TRASH_DAYS } from "@/lib/trash";
+import type { AdminMediaRow } from "@/lib/admin";
 import type { TagRow } from "@/lib/tags";
 
 import AltMissing from "./AltMissing";
-import { EmptyTrash, PurgeItem } from "./TrashControls";
-import { ConfirmDialog, toast } from "./editing";
+import { ConfirmDialog } from "./editing";
 import MediaPreviewDialog from "./editor/MediaPreviewDialog";
 import { filterMedia } from "./LibraryStrip";
 import MediaBrowser, { type Quota } from "./MediaBrowser";
@@ -223,54 +219,6 @@ function useFiltered(media: AdminMediaRow[], tagOptions: TagRow[], initialFilter
   return { list, controls, filtered: Boolean(tags.length || query.trim() || kind !== "any" || filter !== "all") };
 }
 
-/** Détail d'un média à la corbeille : aperçu, délai avant la purge, « Restaurer ». */
-function TrashedDetail({ media, onClose }: { media: AdminMediaRow; onClose: () => void }) {
-  const router = useRouter();
-  const t = useTranslations("media");
-  const [busy, start] = useTransition();
-  const left = media.deletedAt ? daysLeft(media.deletedAt) : TRASH_DAYS;
-  return (
-    <aside className="a-sidepanel" aria-labelledby="md-title">
-      <div className="a-sidepanel-head">
-        <h2 id="md-title">{media.name}</h2>
-        <button type="button" className="a-icon-btn" aria-label={t("closeDetail")} onClick={onClose}>
-          ✕
-        </button>
-      </div>
-      <div className="a-media-preview" style={media.color ? { backgroundColor: media.color } : undefined}>
-        {media.preview ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={media.preview} alt="" />
-        ) : (
-          <span className="a-media-state">{statusLabel(media.status, t)}</span>
-        )}
-      </div>
-      <p className="a-help">
-        {t("trashedNote", { days: left })}
-      </p>
-      <div className="a-panel-actions">
-        <button
-          type="button"
-          className="a-btn a-btn-primary"
-          disabled={busy}
-          onClick={() =>
-            start(async () => {
-              const r = await restoreMediaAction(media.id);
-              if (!r.ok) return toast(r.message, "error");
-              toast(t("restoredNamed", { name: media.name }));
-              onClose();
-              setTimeout(() => router.refresh(), 0);
-            })
-          }
-        >
-          {t("restore")}
-        </button>
-      </div>
-      <PurgeItem kind="media" id={media.id} name={media.name} lost={t("purgeLost")} />
-    </aside>
-  );
-}
-
 /* ---- Choisir une image ------------------------------------------------------ */
 
 export function MediaPickerDialog({
@@ -336,35 +284,7 @@ export function MediaPickerDialog({
 
 /* ---- Écran ------------------------------------------------------------------- */
 
-/**
- * `trashOnly` : seule la corbeille des médias (section de la page Corbeille). Sinon : la médiathèque (`MediaBrowser`), qui n'a
- * plus de corbeille propre, seulement le lien « Corbeille · n » de son en-tête.
- */
-export default function MediaLibrary({ initial, trashed, summary, usage, focus, trashOnly = false }: { initial: AdminMediaRow[]; trashed: AdminMediaRow[]; summary: TrashSummary; trashOnly?: boolean; usage: Quota; focus?: { noalt?: boolean; media?: number } }) {
-  if (!trashOnly) return <MediaBrowser initial={initial} trashedCount={trashed.length} usage={usage} focus={focus} />;
-  return <MediaTrash trashed={trashed} summary={summary} />;
-}
-
-function MediaTrash({ trashed, summary }: { trashed: AdminMediaRow[]; summary: TrashSummary }) {
-  const t = useTranslations("media");
-  const [selected, setSelected] = useState<number | null>(null);
-  const current = trashed.find((m) => m.id === selected) ?? null;
-  return (
-    <div className="a-library" data-detail={current ? "open" : undefined}>
-      <div className="a-library-main">
-        <div role="tabpanel" id="panel-trash">
-          <p className="a-help a-panel-intro">{t("trashIntro", { days: TRASH_DAYS })}</p>
-          <EmptyTrash summary={summary} />
-          {trashed.length === 0 ? (
-            <p className="muted" data-testid="corbeille-vide">
-              {t("trashEmpty")}
-            </p>
-          ) : (
-            <MediaGrid items={trashed} selectedId={selected} onSelect={(m) => setSelected(m.id)} label={t("trashGridLabel")} />
-          )}
-        </div>
-      </div>
-      {current && <TrashedDetail key={current.id} media={current} onClose={() => setSelected(null)} />}
-    </div>
-  );
+/** La médiathèque (`MediaBrowser`) : la corbeille n'y est plus qu'un lien « Corbeille · n » de son en-tête (page unique /admin/corbeille). */
+export default function MediaLibrary({ initial, trashed, usage, focus }: { initial: AdminMediaRow[]; trashed: AdminMediaRow[]; usage: Quota; focus?: { noalt?: boolean; media?: number } }) {
+  return <MediaBrowser initial={initial} trashedCount={trashed.length} usage={usage} focus={focus} />;
 }

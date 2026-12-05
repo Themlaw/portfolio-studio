@@ -176,7 +176,7 @@ try {
   await page.reload({ waitUntil: "networkidle" });
   ok("A10 après rechargement, la page supprimée n'est pas dans la liste", (await row().count()) === 0);
   await goto("/admin/pages?vue=corbeille");
-  ok("A11 vue Corbeille : la page y est, avec le délai", (await page.locator('[data-testid="corbeille-ligne"]', { hasText: "Carnets 23" }).count()) === 1 && /effacée dans 30 jours?/.test(await page.locator('[data-testid="corbeille-ligne"]').first().innerText()));
+  ok("A11 vue Corbeille : la page y est, avec le délai", (await page.locator('[data-testid="corbeille-ligne"]', { hasText: "Carnets 23" }).count()) === 1 && /effacé dans 30 jours?/.test(await page.locator('[data-testid="corbeille-ligne"]', { hasText: "Carnets 23" }).innerText()));
   await shot("a11-corbeille-pages");
   await page.locator('[data-testid="corbeille-ligne"]', { hasText: "Carnets 23" }).getByRole("button", { name: "Restaurer" }).click();
   await toast("restaurée");
@@ -319,12 +319,11 @@ try {
   await page.locator("dialog[open]").getByRole("button", { name: "Supprimer", exact: true }).click();
   await toast("Supprimé");
   await goto("/admin/corbeille");
-  const trashed = page.locator(".a-media-tile", { hasText: "libre-23.png" });
+  const trashed = page.locator('[data-testid="corbeille-ligne"][data-kind="media"]', { hasText: "libre-23.png" });
   ok("C10 page Corbeille : le média y est (plus d'onglet Corbeille dans la médiathèque)", (await trashed.count()) === 1 && (await page.getByRole("tab", { name: /Corbeille/ }).count()) === 0);
   await shot("c10-medias-corbeille");
-  await trashed.click();
-  await page.getByRole("button", { name: "Restaurer", exact: true }).click();
-  await toast("restaurée");
+  await trashed.getByRole("button", { name: "Restaurer", exact: true }).click();
+  await toast("Restauré");
   ok("C11 Restaurer : de retour dans la médiathèque", await waitFor(() => dbq("select deleted_at d from media where id = ?", mid)[0]?.d === null));
   // Renvoyer le même fichier d'un média à la corbeille le ressort.
   await goto("/admin/medias");
@@ -449,14 +448,18 @@ try {
   ok("G2 projet à la corbeille : le média reste bloqué, et le dit", (await panel.getByRole("button", { name: "Supprimer l'image" }).isDisabled()) && /projet à la corbeille/.test(await panel.innerText()));
   await goto("/admin/pages?vue=corbeille");
   const prow = page.locator('[data-testid="corbeille-ligne"]', { hasText: "Bloqueur 23" });
-  await prow.getByRole("button", { name: "Supprimer définitivement" }).click();
+  const purgeVia = async (row) => {
+    await row.locator('[data-testid="menu-corbeille"]').click(); // « Supprimer définitivement » est dans le menu « … » de la ligne
+    await page.getByRole("menuitem", { name: "Supprimer définitivement" }).click();
+  };
+  await purgeVia(prow);
   const conf = page.locator('[data-testid="confirmation-definitive"]');
-  ok("G3 confirmation intégrée à la page (pas de boîte), elle nomme ce qui sera perdu", (await page.locator("dialog[open]").count()) === 0 && /Bloqueur 23/.test(await conf.innerText()) && /son emplacement|1 emplacement/.test(await conf.innerText()) && /ne s'annule pas/.test(await conf.innerText()), await conf.innerText());
+  ok("G3 confirmation dans une fenêtre (planche Corbeille), elle nomme ce qui sera perdu", (await page.locator("dialog[open]").count()) === 1 && /Bloqueur 23/.test(await conf.innerText()) && /son emplacement|1 emplacement/.test(await conf.innerText()) && /ne s'annule pas/.test(await conf.innerText()), await conf.innerText());
   await shot("g3-confirmation-definitive");
-  await conf.getByRole("button", { name: "Annuler" }).click();
-  ok("G3b Annuler : rien n'est supprimé", dbq("select id from projects where id = ?", bpid).length === 1 && (await conf.count()) === 0);
-  await prow.getByRole("button", { name: "Supprimer définitivement" }).click();
-  await conf.getByRole("button", { name: "Supprimer définitivement" }).click();
+  await page.locator("dialog[open]").getByRole("button", { name: "Annuler" }).click();
+  ok("G3b Annuler : rien n'est supprimé", dbq("select id from projects where id = ?", bpid).length === 1 && (await page.locator("dialog[open]").count()) === 0);
+  await purgeVia(prow);
+  await page.locator("dialog[open]").getByRole("button", { name: "Supprimer définitivement" }).click();
   await toast("supprimé définitivement");
   ok("G4 le projet est supprimé tout de suite (pas 30 jours)", await waitFor(() => dbq("select id from projects where id = ?", bpid).length === 0));
   created.projects.length = 0;
@@ -467,9 +470,8 @@ try {
   await toast("Supprimé");
   // La corbeille des médias est la section « Médias » de la page Corbeille (le lien « Corbeille · n » de la médiathèque y mène).
   await goto("/admin/corbeille");
-  await page.locator('#panel-trash .a-media-tile[title="bloque-23.png"]').click();
-  await page.locator("aside").getByRole("button", { name: "Supprimer définitivement" }).click();
-  await page.locator('[data-testid="confirmation-definitive"]').getByRole("button", { name: "Supprimer définitivement" }).click();
+  await purgeVia(page.locator('[data-testid="corbeille-ligne"][data-kind="media"]', { hasText: "bloque-23.png" }));
+  await page.locator("dialog[open]").getByRole("button", { name: "Supprimer définitivement" }).click();
   ok("G6 média supprimé définitivement (ligne effacée)", await waitFor(() => dbq("select id from media where id = ?", bmid).length === 0));
   created.media.length = 0;
 
@@ -485,13 +487,13 @@ try {
   await confirmDelete(page.locator("[data-testid=page-row]", { hasText: "Vidable 23" }));
   await toast("Supprimé");
   await goto("/admin/pages?vue=corbeille");
-  await page.getByRole("button", { name: "Vider la corbeille" }).first().click(); // la page Corbeille répète le bouton par section : le même effet partout
+  await page.locator('[data-testid="vider-corbeille"]').click();
   const conf2 = page.locator('[data-testid="confirmation-definitive"]');
   ok("G7 « Vider la corbeille » : confirmation intégrée, éléments comptés", /1 élément/.test(await conf2.innerText()) && /1 page/.test(await conf2.innerText()), await conf2.innerText());
-  await conf2.getByRole("button", { name: "Annuler" }).click();
+  await page.locator("dialog[open]").getByRole("button", { name: "Annuler" }).click();
   ok("G7b Annuler : la page est toujours à la corbeille", dbq("select id from pages where id = ?", vid).length === 1);
-  await page.getByRole("button", { name: "Vider la corbeille" }).first().click(); // la page Corbeille répète le bouton par section : le même effet partout
-  await page.locator('[data-testid="confirmation-definitive"]').getByRole("button", { name: "Vider la corbeille" }).click();
+  await page.locator('[data-testid="vider-corbeille"]').click();
+  await page.locator("dialog[open]").getByRole("button", { name: "Vider la corbeille" }).click();
   await toast("Corbeille vidée");
   ok("G8 corbeille vidée : plus rien, ni en base ni à l'écran", (await waitFor(async () => (await page.locator('[data-testid="corbeille-vide"]').count()) >= 1)) && dbq("select id from pages where id = ?", vid).length === 0);
   created.pages.length = 0;

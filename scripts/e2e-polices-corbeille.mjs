@@ -72,7 +72,7 @@ try {
   ok("C1 à la corbeille, la police est toujours servie par le site (feuille et fichier)", (await publicCss()) && (await fontStatus()) === 200);
 
   await gotoIdle(page, `${BASE}/admin/corbeille`);
-  ok("D1 la Corbeille montre la section Polices avec Caveat", (await page.locator('[data-testid="trash-font"]').count()) === 1 && /Caveat/.test((await page.locator('[data-testid="trash-font"]').textContent()) ?? ""));
+  ok("D1 la Corbeille montre la section Polices avec Caveat", (await page.locator('[data-testid="corbeille-ligne"][data-kind="font"]').count()) === 1 && /Caveat/.test((await page.locator('[data-testid="corbeille-ligne"][data-kind="font"]').textContent()) ?? ""));
   await page.locator('[data-testid="font-restore"]').click();
   ok("D2 Restaurer : la police sort de la corbeille", await waitFor(() => !trash().Caveat, 20000));
   await gotoIdle(page, `${BASE}/admin/polices`);
@@ -82,6 +82,7 @@ try {
   await page.locator("dialog[open]").getByRole("button", { name: "Mettre à la corbeille" }).click();
   await waitFor(() => Boolean(trash().Caveat), 20000);
   await gotoIdle(page, `${BASE}/admin/corbeille`);
+  await page.locator('[data-kind="font"] [data-testid="menu-corbeille"]').click(); // « Supprimer définitivement » est dans le menu « … »
   await page.locator('[data-testid="font-purge"]').click();
   const d2 = page.locator("dialog[open]");
   ok("E1 la confirmation nomme la police et dit que les fichiers sont effacés", /Caveat/.test((await d2.textContent()) ?? "") && /effacés/.test((await d2.textContent()) ?? ""));
