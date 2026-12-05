@@ -248,7 +248,7 @@ try {
   await page.goto(`${BASE}/admin/pages/${pageId}`, { waitUntil: "networkidle" });
   ok("B4a le formulaire n'a plus de liste de rubriques ni de « + Ajouter un bloc »", (await page.getByRole("button", { name: "+ Ajouter un bloc" }).count()) === 0 && (await page.locator(".a-block").count()) === 0);
   const toEditor = page.getByRole("link", { name: "Modifier le contenu dans l'éditeur" });
-  ok("B4b lien « Modifier le contenu dans l'éditeur » vers l'éditeur de la page", (await toEditor.getAttribute("href")) === `/admin/pages/${pageId}/editer` && /2 (rubriques|blocs)/.test(await page.locator("#pe-contenu").locator("..").innerText()));
+  ok("B4b lien « Modifier le contenu dans l'éditeur » vers l'éditeur de la page", (await toEditor.getAttribute("href")) === `/admin/pages/${pageId}/editer` && /2 (rubriques|blocs)/.test(await page.locator('[aria-labelledby="pe-contenu"]').innerText()));
   // Lot 51 : « Publier » dans l'éditeur a déjà mis la page en ligne (un seul geste) ; le formulaire le dit.
   ok("B4c0 le formulaire dit « En ligne » (mise en ligne faite par l'éditeur)", await page.getByRole("switch", { name: "En ligne" }).isChecked());
   await page.locator("label.tl-switch", { hasText: "Dans le menu" }).click();

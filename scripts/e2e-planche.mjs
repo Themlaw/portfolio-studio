@@ -125,20 +125,21 @@ try {
     null,
     { timeout: 120000 },
   );
-  ok("P2 3 images déposées : 3 emplacements prêts, sans titre", (await titles()).join(",") === "Emplacement 1,Emplacement 2,Emplacement 3", (await titles()).join(","));
+  // Sans titre, l'emplacement porte le nom du fichier (slotLabel, comme sur main) ; ce nom n'est jamais publié (P2b).
+  ok("P2 3 images déposées : 3 emplacements prêts, sans titre (nom du fichier en repli)", (await titles()).join(",") === "e2e-grand.jpg,e2e-transparent.png,e2e-paysage.webp", (await titles()).join(","));
   // Le nom de fichier n'est jamais publié : ni dans le HTML ni dans le flux RSC.
   {
     const html = await (await fetch(`${BASE}/fr/personnages`)).text();
     ok("P2b aucun nom de fichier sur le site (images sans titre)", !/e2e-(grand|transparent|paysage)/.test(html) && html.includes("/media/img/"));
   }
   // Titre suggéré d'après le nom du fichier, appliqué d'un clic.
-  for (const [i, title] of [[1, "E2e grand"], [2, "E2e transparent"], [3, "E2e paysage"]]) {
-    await openSlot(`Emplacement ${i}`);
+  for (const [file, title] of [["e2e-grand.jpg", "E2e grand"], ["e2e-transparent.png", "E2e transparent"], ["e2e-paysage.webp", "E2e paysage"]]) {
+    await openSlot(file);
     const panelS = page.locator(".a-slot-panel");
     await panelS.getByRole("button", { name: `Titre suggéré : ${title}` }).click();
     await panelS.getByRole("button", { name: "Enregistrer", exact: true }).click();
     await toast("Emplacement enregistré");
-    await page.waitForTimeout(500);
+    await tile(title).waitFor({ timeout: 10000 }); // l'emplacement porte son nouveau titre
   }
   ok("P2c titres suggérés appliqués", (await titles()).join(",") === "E2e grand,E2e transparent,E2e paysage", (await titles()).join(","));
   const w = await tile("E2e grand").evaluate((el) => el.getBoundingClientRect().width);
@@ -161,7 +162,7 @@ try {
 
   await page.locator(".a-strip .a-slot-empty").getByRole("button", { name: "Choisir dans la médiathèque" }).click();
   const picker = page.locator("dialog[open]");
-  await picker.getByPlaceholder("Rechercher par nom ou tag…").fill("e2e-grand");
+  await picker.getByPlaceholder(/Rechercher par nom ou (tag|étiquette)…/).fill("e2e-grand");
   await picker.locator(".a-media-tile", { hasText: "e2e-grand.jpg" }).first().click();
   await toast("Image placée");
   await page.waitForTimeout(800);
@@ -177,7 +178,7 @@ try {
 
   await openSlot("E2e grand");
   const panel = page.locator(".a-slot-panel");
-  ok("P9 avertissement : description manquante", await panel.locator(".a-notice", { hasText: "Description manquante" }).isVisible());
+  ok("P9 avertissement : description manquante", await panel.locator(".tl-banner--warn", { hasText: "Description manquante" }).isVisible());
   await panel.getByLabel("Description de l'image (pour les personnes malvoyantes et Google)", { exact: true }).fill("Rectangle jaune sur fond brique");
   await panel.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await toast("Emplacement enregistré");
@@ -193,9 +194,11 @@ try {
   ok("P11 srcset AVIF puis WebP, plusieurs largeurs", /\/media\/img\/[0-9a-f]{16}\/480\.avif 480w/.test(avif ?? "") && /\.webp \d+w/.test(webp ?? ""), `${avif} | ${webp}`);
   const html = await pub.content();
   ok("P12 l'original n'apparaît jamais, ni aucun nom de fichier", !html.includes("/media/originals/") && !/e2e-(grand|transparent|paysage)/.test(html));
-  const r = await fetch(`${BASE}${(avif ?? "").split(" ")[0]}`);
-  ok("P13 variante servie (image/avif, cache immuable)", r.status === 200 && r.headers.get("content-type") === "image/avif" && /immutable/.test(r.headers.get("cache-control") ?? ""));
-  const buf = Buffer.from(await (await fetch(`${BASE}${(webp ?? "").split(", ").at(-1).split(" ")[0]}`)).arrayBuffer());
+  // La protection des images exige la preuve de visite : on se présente comme le navigateur le ferait (même origine, destination image).
+  const asImage = { headers: { "sec-fetch-site": "same-origin", "sec-fetch-dest": "image" } };
+  const r = await fetch(`${BASE}${(avif ?? "").split(" ")[0]}`, asImage);
+  ok("P13 variante servie (image/avif, cache long : immuable, ou privé 24 h avec le pass visiteur)", r.status === 200 && r.headers.get("content-type") === "image/avif" && /immutable|max-age=\d{5,}/.test(r.headers.get("cache-control") ?? ""), `${r.status} ${r.headers.get("content-type")} ${r.headers.get("cache-control")} ${avif}`);
+  const buf = Buffer.from(await (await fetch(`${BASE}${(webp ?? "").split(", ").at(-1).split(" ")[0]}`, asImage)).arrayBuffer());
   const meta = await sharp(buf).metadata();
   ok("P14 aucune métadonnée EXIF/GPS dans les variantes", !meta.exif && !meta.xmp, JSON.stringify({ exif: Boolean(meta.exif) }));
   await strip.locator(".strip-rail button").nth(1).click();
@@ -217,7 +220,7 @@ try {
 
   // ---- Médiathèque --------------------------------------------------------------
   await page.goto(`${BASE}/admin/medias`, { waitUntil: "networkidle" });
-  await page.getByPlaceholder("Rechercher par nom ou tag…").fill("portrait");
+  await page.getByPlaceholder(/Rechercher par nom ou (tag|étiquette)…/).fill("portrait");
   await page.locator("figure.ml-thumb", { hasText: "portrait.svg" }).locator("[data-testid=media-tile]").click();
   await page.locator("[data-testid=media-detail]").getByRole("button", { name: "Supprimer l'image" }).click();
   await page.locator("dialog[open]").getByRole("button", { name: "Supprimer" }).click();
@@ -225,7 +228,7 @@ try {
   ok("P17 suppression bloquée par un bloc, liste affichée", /Profil/.test(await page.locator("dialog[open] .a-refs").innerText()));
   await page.locator("dialog[open]").getByRole("button", { name: "Annuler" }).click();
 
-  await page.getByPlaceholder("Rechercher par nom ou tag…").fill("e2e-grand");
+  await page.getByPlaceholder(/Rechercher par nom ou (tag|étiquette)…/).fill("e2e-grand");
   await page.locator("figure.ml-thumb", { hasText: "e2e-grand.jpg" }).locator("[data-testid=media-tile]").click();
   await page.locator("[data-testid=media-detail] [data-testid=media-usages] li").first().waitFor();
   await page.locator("[data-testid=media-detail]").getByRole("button", { name: "Supprimer l'image" }).click();
@@ -254,7 +257,7 @@ try {
     await page.reload({ waitUntil: "networkidle" });
   }
   await page.goto(`${BASE}/admin/medias`, { waitUntil: "networkidle" });
-  await page.getByPlaceholder("Rechercher par nom ou tag…").fill("e2e-");
+  await page.getByPlaceholder(/Rechercher par nom ou (tag|étiquette)…/).fill("e2e-");
   while (await page.locator("[data-testid=media-tile]").count()) {
     await page.locator("[data-testid=media-tile]").first().click();
     await page.locator("[data-testid=media-detail]").getByRole("button", { name: "Supprimer l'image" }).click();
