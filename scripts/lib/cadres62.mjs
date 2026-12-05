@@ -30,7 +30,7 @@ export async function installKitFrameTheme(page, base, onDraft, cmd = "cadre58a"
   await page.goto(`${base}/admin/themes/studio/kit`, { waitUntil: "networkidle" });
   await page.setInputFiles("[data-testid=\"kit-file\"]", edited);
   await page.waitForURL(/\/kit\?import=/, { timeout: 180000 });
-  await page.locator(".a-kit-card").nth(0).waitFor({ timeout: 240000 });
+  await page.locator(".th-kitcard").nth(0).waitFor({ timeout: 240000 });
   await page.waitForLoadState("networkidle");
   // Lot 60 : le kit crée une version de Mon thème, qu on publie (« Publier cette version »).
   await Promise.all([page.waitForURL(/\/admin\/themes\?nouvelle=\d+&via=kit/, { timeout: 60000 }), page.getByRole("button", { name: /^Appliquer à mon thème/ }).click()]);

@@ -138,7 +138,13 @@ async function pixelAt(p, idx, dx, dy) {
   const el = p.locator("main .media-frame").nth(idx);
   await el.scrollIntoViewIfNeeded();
   await sleep(300);
-  const b = await el.boundingBox();
+  let b = await el.boundingBox();
+  // L'en-tête collant (translucide) masque le haut d'une boîte plus haute que l'écran : on la descend sous l'en-tête avant de mesurer.
+  if (b.y < 120) {
+    await p.evaluate((dy) => window.scrollBy(0, dy), b.y - 120);
+    await sleep(300);
+    b = await el.boundingBox();
+  }
   const buf = await p.screenshot({ clip: { x: b.x, y: b.y, width: Math.min(40, b.width), height: Math.min(40, b.height) } });
   const { data, info } = await sharp(buf).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const i = (dy * info.width + dx) * info.channels;
@@ -191,6 +197,8 @@ let A = null;
 let B = null;
 if (run("L") || run("A") || run("M") || run("D") || run("Z"))
   await section("L", async () => {
+    // Rejouable : la bibliothèque repart vide (les cadres du run précédent, en corbeille depuis D3, ou ceux d'autres suites fausseraient les comptes).
+    sql((db) => db.prepare("insert into settings (key, value) values ('frameLibrary', ?) on conflict(key) do update set value = excluded.value").run(JSON.stringify({ frames: [] })));
     await page.goto(`${BASE}/admin/cadres`, { waitUntil: "networkidle" });
     const links = await page.locator(".tl-nav a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
     ok("L1 l'entrée « Cadres » est dans le menu, sous « Thèmes » (après Papiers peints, lot 78)", links.indexOf("/admin/cadres") === links.indexOf("/admin/papiers-peints") + 1 && links.indexOf("/admin/papiers-peints") === links.indexOf("/admin/themes") + 1, JSON.stringify(links));
