@@ -185,20 +185,20 @@ try {
 
   /* ---------------- E. onglet Projets ---------------- */
   await goto("/admin");
-  ok("E1 le menu a une entrée « Projets » (redirigée vers Pages)", (await page.locator(".tl-nav a", { hasText: /^Projets$/ }).count()) === 1);
+  ok("E1 le menu a une entrée « Projets »", (await page.locator(".tl-nav a", { hasText: /^Projets$/ }).count()) === 1);
   await goto("/admin/projets");
-  ok("E2 /admin/projets redirige vers Pages, section Projets", page.url() === `${BASE}/admin/pages#projets`, page.url());
+  ok("E2 /admin/projets est la liste des projets (plus de redirection)", page.url() === `${BASE}/admin/projets`, page.url());
   await goto("/admin/projets?vue=corbeille");
-  ok("E3 /admin/projets?vue=corbeille redirige vers la corbeille de Pages", page.url() === `${BASE}/admin/pages?vue=corbeille`, page.url());
-  await goto("/admin/pages");
-  ok("E4 Pages : section Projets avec « Nouveau projet »", (await page.locator("#projets").getByRole("button", { name: "Nouveau projet" }).count()) === 1);
-  ok("E5 Pages : les projets existants sont listés (cartes)", (await page.locator("#projets .a-project-card").count()) >= 1);
+  ok("E3 /admin/projets?vue=corbeille redirige vers la corbeille", page.url() === `${BASE}/admin/corbeille`, page.url());
+  await goto("/admin/projets");
+  ok("E4 Projets : « Nouveau projet » dans l'en-tête", (await page.getByRole("button", { name: "Nouveau projet" }).count()) === 1);
+  ok("E5 Pages : les projets existants sont listés (cartes)", (await page.locator("[data-testid=project-card]").count()) >= 1);
   await shot("e-pages-projets");
-  const pid = (await page.locator("#projets .a-project-card a.a-strong-link").first().getAttribute("href")).split("/").pop();
+  const pid = (await page.locator("[data-testid=project-card] .tl-thumb__name a").first().getAttribute("href")).split("/").pop();
   await goto(`/admin/projets/${pid}`);
-  ok("E6 l'écran d'un projet reste, avec retour vers Pages", (await page.getByRole("link", { name: /Pages et projets/ }).getAttribute("href")) === "/admin/pages#projets");
+  ok("E6 l'écran d'un projet reste, avec retour vers Projets", (await page.getByRole("link", { name: /^Projets$/ }).first().getAttribute("href")) === "/admin/projets");
   await goto("/admin");
-  ok("E7 tableau de bord : « Voir les projets » mène à Pages", (await page.getByRole("link", { name: "Voir les projets" }).getAttribute("href")) === "/admin/pages#projets");
+  ok("E7 tableau de bord : « Voir les projets » mène à Projets", (await page.getByRole("link", { name: "Voir les projets" }).getAttribute("href")) === "/admin/projets");
 
   ok("Z aucune erreur JavaScript", errors.length === 0, errors.slice(0, 3).join(" | "));
 } catch (e) {
