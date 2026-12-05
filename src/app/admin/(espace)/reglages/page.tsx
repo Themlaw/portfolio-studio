@@ -15,6 +15,8 @@ import { fontLibraryRows } from "@/lib/fonts/library";
 import { requireAdmin } from "@/lib/auth/guard";
 import { getAdminT } from "@/i18n/admin-server";
 
+import "@/app/admin/tl-apparence.css";
+
 export async function generateMetadata() {
   return { title: (await getAdminT("settings"))("title") };
 }

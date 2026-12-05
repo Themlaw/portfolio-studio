@@ -64,7 +64,7 @@ export function PurgeItem({ kind, id, name, lost }: { kind: "page" | "project" |
   );
 }
 
-/** « Vider la corbeille » : tout part, dans l'ordre (pages, projets, médias). */
+/** « Vider la corbeille » : tout part, dans l'ordre (pages, projets, papiers peints, médias, cadres, polices). */
 export function EmptyTrash({ summary }: { summary: TrashSummary }) {
   const router = useRouter();
   const t = useTranslations("trash");
@@ -75,6 +75,9 @@ export function EmptyTrash({ summary }: { summary: TrashSummary }) {
     summary.pages ? t("partPages", { count: summary.pages }) : "",
     summary.projects ? `${t("partProjects", { count: summary.projects })}${summary.slots ? ` (${t("withSlots", { count: summary.slots })})` : ` (${t("withoutSlot")})`}` : "",
     summary.media ? t("partMedia", { count: summary.media }) : "",
+    summary.wallpapers ? t("partWallpapers", { count: summary.wallpapers }) : "",
+    summary.frames ? t("partFrames", { count: summary.frames }) : "",
+    summary.fonts ? t("partFonts", { count: summary.fonts }) : "",
   ].filter(Boolean);
   return (
     <div className="a-trash-empty">
@@ -93,7 +96,7 @@ export function EmptyTrash({ summary }: { summary: TrashSummary }) {
               const r = await emptyTrashAction();
               setOpen(false);
               if (!r.ok) return toast(r.message, "error");
-              const n = r.data.pages + r.data.projects + r.data.media;
+              const n = r.data.pages + r.data.projects + r.data.media + r.data.wallpapers + r.data.frames + r.data.fonts;
               toast(t("emptied", { count: n, kept: r.data.kept ?? 0 }));
               router.refresh();
             })

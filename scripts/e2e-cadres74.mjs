@@ -331,7 +331,7 @@ if (run("M"))
   });
 
 /* ============================================================================================================================
- * D. Supprimer un cadre utilisé
+ * D. Supprimer un cadre utilisé (A4 : corbeille, puis suppression définitive depuis la Corbeille)
  * ========================================================================================================================== */
 if (run("D"))
   await section("D", async () => {
@@ -344,25 +344,45 @@ if (run("D"))
     await card.locator('[data-testid="frame-delete"]').click();
     const dlg = page.locator("dialog[open]");
     const text = (await dlg.locator('[data-testid="frame-delete-uses"]').textContent()) ?? "";
-    ok("D2 la boîte annonce « utilisé par N images » et « Aucun »", /utilisé par [1-9]\d* images?/.test(text) && /Aucun/.test(text), text);
+    ok("D2 la boîte annonce « utilisé par N images », qu'elles le gardent, et la Corbeille", /utilisé par [1-9]\d* images?/.test(text) && /gardent/.test(text) && /Corbeille/.test(text), text);
     await shot(page, "d-confirmation");
-    await dlg.getByRole("button", { name: "Supprimer", exact: true }).click();
-    ok("D3 le cadre quitte la bibliothèque", await waitFor(() => !library().some((f) => f.id === A.id), 30000));
+    await dlg.getByRole("button", { name: "Mettre à la corbeille" }).click();
+    ok("D3 le cadre est à la corbeille (restaurable) : plus dans la liste, toujours dans le réglage avec sa date", await waitFor(() => library().find((f) => f.id === A.id)?.deletedAt > 0, 30000) && (await waitFor(async () => (await page.locator(`[data-testid="frame"][data-frame-id="${A.id}"]`).count()) === 0, 20000)));
+    ok("D3 « Annuler » est proposé (toast 10 s)", (await page.getByRole("button", { name: "Annuler" }).count()) >= 1);
     const published = sql((db) => db.prepare("select props from blocks where props like '%\"custom\"%' or props like '%\"frame\"%'").all()).map((r) => r.props).join("\n");
-    ok("D4 plus aucune image publiée ne pointe vers lui (elles sont à « Aucun »)", !published.includes(A.id));
+    ok("D4 les images publiées le portent toujours (rien n'est touché à la mise à la corbeille)", published.includes(A.id));
+    const pub0 = await publicPage("/fr/decors");
+    const b0 = await boxes(pub0);
+    ok("D5 le site public l'affiche toujours (règle CSS gardée)", b0.length >= 7 && b0[1].frame === "custom" && b0[1].drawn, JSON.stringify(b0.map((x) => [x.frame, x.drawn])));
+    await pub0.context().close();
+    // Plus proposé au choix : la toile ne le propose plus (data-edit-frames) ; la Corbeille le montre.
+    await page.goto(`${BASE}/admin/corbeille`, { waitUntil: "networkidle" });
+    ok("D6 la Corbeille le montre, avec « utilisé par N images »", /Utilisé par [1-9]\d* images?/.test((await page.locator(`[data-testid="trash-frame-row"][data-trash-id="${A.id}"]`).textContent()) ?? ""));
+    await page.locator(`[data-trash-id="${A.id}"] [data-testid="frame-purge"]`).click();
+    const dlg2 = page.locator("dialog[open]");
+    const lost = (await dlg2.textContent()) ?? "";
+    ok("D7 « Supprimer définitivement » avertit : les images repassent à « Aucun »", /images? (le portent|le porte)/.test(lost) && /Aucun/.test(lost), lost);
+    await dlg2.getByRole("button", { name: "Supprimer définitivement" }).click();
+    ok("D8 le cadre quitte la bibliothèque", await waitFor(() => !library().some((f) => f.id === A.id), 30000));
+    const published2 = sql((db) => db.prepare("select props from blocks where props like '%\"custom\"%' or props like '%\"frame\"%'").all()).map((r) => r.props).join("\n");
+    ok("D9 plus aucune image publiée ne pointe vers lui (elles sont à « Aucun »)", !published2.includes(A.id));
     const board = JSON.stringify(boardDraft(project.id) ?? "") + JSON.stringify(sql((db) => db.prepare("select layout from projects").all()));
-    ok("D5 ni les planches", !board.includes(A.id));
+    ok("D10 ni les planches", !board.includes(A.id));
     const pub = await publicPage("/fr/decors");
     const b = await boxes(pub);
-    ok("D6 la page publique s'affiche toujours, sans cadre perso rouge ; le cadre bleu reste", b.length >= 7 && b[1].frame === "none" && b[2].frame === "custom" && b[2].drawn, JSON.stringify(b.map((x) => [x.frame])));
-    ok("D7 les images sans cadre ont la même taille qu'avant", near(b[1].w, b[0].w) && near(b[1].h, b[0].h), JSON.stringify([b[0], b[1]]));
+    ok("D11 la page publique s'affiche toujours, sans cadre perso rouge ; le cadre bleu reste", b.length >= 7 && b[1].frame === "none" && b[2].frame === "custom" && b[2].drawn, JSON.stringify(b.map((x) => [x.frame])));
+    ok("D12 les images sans cadre ont la même taille qu'avant", near(b[1].w, b[0].w) && near(b[1].h, b[0].h), JSON.stringify([b[0], b[1]]));
     await pub.context().close();
     // Le bleu : la même chose, mais sur un brouillon seulement (brouillon de page non publié).
     setDraft(PHOTOS, [img("d1", M.paysage, { look: { frame: FB() } })]);
     await page.goto(`${BASE}/admin/cadres`, { waitUntil: "networkidle" });
     await page.locator(`[data-testid="frame"][data-frame-id="${B.id}"] [data-testid="frame-delete"]`).click();
-    await page.locator("dialog[open]").getByRole("button", { name: "Supprimer", exact: true }).click();
-    ok("D8 un cadre utilisé seulement par un BROUILLON repasse aussi à « Aucun » (version de brouillon augmentée)", await waitFor(() => draftBlocks(PHOTOS).find((x) => x.uid === "d1")?.props.look?.frame?.kind === "none", 30000));
+    await page.locator("dialog[open]").getByRole("button", { name: "Mettre à la corbeille" }).click();
+    ok("D13 un cadre utilisé par un BROUILLON : la mise à la corbeille n'y touche pas", (await waitFor(() => library().find((f) => f.id === B.id)?.deletedAt > 0, 30000)) && draftBlocks(PHOTOS).find((x) => x.uid === "d1")?.props.look?.frame?.kind === "custom");
+    await page.goto(`${BASE}/admin/corbeille`, { waitUntil: "networkidle" });
+    await page.locator(`[data-trash-id="${B.id}"] [data-testid="frame-purge"]`).click();
+    await page.locator("dialog[open]").getByRole("button", { name: "Supprimer définitivement" }).click();
+    ok("D14 supprimé pour de bon : le brouillon repasse aussi à « Aucun » (version de brouillon augmentée)", await waitFor(() => draftBlocks(PHOTOS).find((x) => x.uid === "d1")?.props.look?.frame?.kind === "none", 30000));
   });
 
 /* ============================================================================================================================

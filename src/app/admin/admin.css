@@ -5975,47 +5975,6 @@ label.a-file-btn:focus-within {
   gap: 6px;
 }
 
-/* ---- Réglages → Polices téléchargées (intégration) ---- */
-
-.a-fonts {
-  margin-top: 24px;
-}
-
-.a-fonts-list {
-  display: grid;
-  gap: 8px;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.a-fonts-list li {
-  display: grid;
-  grid-template-columns: minmax(140px, 1fr) auto 2fr auto;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-  border: 1px solid var(--admin-line);
-  border-radius: var(--admin-radius);
-  background: var(--admin-surface);
-}
-
-.a-fonts-name {
-  font-weight: 600;
-}
-
-.a-fonts-meta,
-.a-fonts-uses {
-  color: var(--admin-ink-soft);
-  font-size: 0.875rem;
-}
-
-@media (max-width: 720px) {
-  .a-fonts-list li {
-      grid-template-columns: 1fr auto;
-    }
-}
-
 /* ---- Typographie du thème : un rôle par ligne (ThemeTypeEditor) ---------- */
 
 .a-type-grid {

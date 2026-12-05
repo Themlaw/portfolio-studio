@@ -258,7 +258,8 @@ const ADMIN_ACTIONS = [
   "siteDraftAction",
   "discardSiteDraftAction",
   "installFontAction",
-  "deleteFontAction",
+  "trashFontAction",
+  "restoreFontAction",
   "deleteMessageAction",
   "deleteAllMessagesAction",
   "createDraftProjectAction",
@@ -775,7 +776,7 @@ for (const name of ADMIN_ACTIONS.filter((n) => n !== "signOutAction")) {
     name === "applyKitImportAction" ? "/admin/themes/galerie-lumineuse/kit"
     : name === "saveThemeAction" || name === "importThemeLogoAction" ? "/admin/themes/galerie-lumineuse"
     : name === "savePageInfoAction" ? "/admin/pages/1"
-    : name === "deleteFontAction" ? "/admin/reglages"
+    : name === "trashFontAction" || name === "restoreFontAction" ? "/admin/polices"
     : name === "resetSiteColorsAction" ? "/admin/themes"
     : name === "closeEditSessionAction" || name === "duplicateThemeAction" ? "/admin/themes/galerie-lumineuse"
     : /[vV]ersion/.test(name) ? "/admin/themes/mon-theme/versions"
@@ -972,10 +973,10 @@ await sleep(500);
   ok("FT2 /fonts/<hors empreinte> → 404", r.status === 404, String(r.status));
   r = await http("/fonts/0123456789abcdef.woff2");
   ok("FT2b /fonts/<empreinte inconnue> → 404", r.status === 404, String(r.status));
-  // Suppression d'une police (Réglages) : famille absente ou charge invalide → refus propre, rien d'écrit.
+  // Mise à la corbeille d'une police (page Polices) : famille absente ou charge invalide → refus propre, rien d'écrit.
   for (const arg of ["Inexistante", { constructor: 1 }, "x".repeat(500)]) {
-    const del = await callActionJson(jar, ids.deleteFontAction, [arg], "/admin/reglages");
-    ok(`FT3 deleteFontAction(${JSON.stringify(arg).slice(0, 20)}) → refus, pas d'erreur 500`, del.status === 200 && del.text.includes('"ok":false'), `${del.status} ${del.text.slice(0, 120)}`);
+    const del = await callActionJson(jar, ids.trashFontAction, [arg], "/admin/polices");
+    ok(`FT3 trashFontAction(${JSON.stringify(arg).slice(0, 20)}) → refus, pas d'erreur 500`, del.status === 200 && del.text.includes('"ok":false'), `${del.status} ${del.text.slice(0, 120)}`);
   }
 
   await restartA("ED5");

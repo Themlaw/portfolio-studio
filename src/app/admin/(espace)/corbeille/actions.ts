@@ -9,11 +9,16 @@ import { z } from "zod";
 import { assertAdmin } from "@/lib/auth/guard";
 import { emptyTrash, purgeOne, type PurgeReport } from "@/lib/edit/trash";
 import { fail, type ActionResult } from "@/lib/edit/result";
-import { revalidateMedia, revalidateNav, revalidateProjects, revalidateWallpapers } from "@/lib/revalidate";
+import { revalidateFrames, revalidateMedia, revalidateNav, revalidatePage, revalidateProject, revalidateProjects, revalidateSettings, revalidateWallpapers } from "@/lib/revalidate";
 import { audited } from "@/lib/journal/audit";
 import { adminT } from "@/i18n/admin-msg";
 
-const Target = z.strictObject({ kind: z.enum(["page", "project", "media", "wallpaper"]), id: z.number().int().positive() });
+const Target = z.union([
+  z.strictObject({ kind: z.enum(["page", "project", "media", "wallpaper"]), id: z.number().int().positive() }),
+  // Cadres et polices (A4) : identifiant textuel (id du cadre, famille de la police).
+  z.strictObject({ kind: z.literal("frame"), id: z.string().min(1).max(80).regex(/^[a-z0-9-]+$/) }),
+  z.strictObject({ kind: z.literal("font"), id: z.string().min(1).max(80) }),
+]);
 
 /** Supprime définitivement UN élément de la corbeille (jamais un élément en ligne). */
 export const purgeTrashItemAction = audited("purgeTrashItemAction", async function purgeTrashItemAction(input: unknown): Promise<ActionResult<null>> {
@@ -26,6 +31,12 @@ export const purgeTrashItemAction = audited("purgeTrashItemAction", async functi
   // Rien de public n'a changé (l'élément n'y était plus) ; les compteurs et usages se relisent.
   revalidateMedia();
   revalidateWallpapers();
+  if (parsed.data.kind === "frame") {
+    revalidateFrames();
+    for (const p of result.touched?.pages ?? []) revalidatePage(p);
+    for (const p of result.touched?.projects ?? []) revalidateProject(p);
+  }
+  if (parsed.data.kind === "font") revalidateSettings();
   return { ok: true, data: null };
 });
 
@@ -37,5 +48,12 @@ export const emptyTrashAction = audited("emptyTrashAction", async function empty
   revalidateMedia();
   revalidateProjects();
   revalidateNav();
+  revalidateWallpapers();
+  if (report.frames) {
+    revalidateFrames();
+    for (const p of report.touched.pages) revalidatePage(p);
+    for (const p of report.touched.projects) revalidateProject(p);
+  }
+  if (report.fonts) revalidateSettings();
   return { ok: true, data: report };
 });

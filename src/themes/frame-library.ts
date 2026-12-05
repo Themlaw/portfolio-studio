@@ -42,6 +42,11 @@ export const FrameEntrySchema = z.strictObject({
   /** Le bord a été repéré automatiquement dans la transparence (sinon une valeur de repli est utilisée : à régler). */
   detected: z.boolean(),
   createdAt: z.number().int().nonnegative(),
+  /**
+   * Corbeille (A4) : date (ms) de la mise à la corbeille ; absent = cadre actif (un réglage d'avant, sans ce champ, se lit à l'identique).
+   * Un cadre à la corbeille garde sa règle CSS (ce qui le porte déjà continue de s'afficher) mais n'est plus proposé au choix.
+   */
+  deletedAt: z.number().int().nonnegative().optional(),
 });
 export type FrameEntry = z.infer<typeof FrameEntrySchema>;
 
@@ -61,6 +66,9 @@ export function readFrameLibrary(raw: unknown): FrameEntry[] {
   }
   return out;
 }
+
+/** Cadres proposés au choix (menu de la toile, admin) : ceux qui ne sont pas à la corbeille. */
+export const activeFrames = <T extends Pick<FrameEntry, "deletedAt">>(list: readonly T[]): T[] => list.filter((e) => e.deletedAt === undefined);
 
 /** Épaisseur affichée par côté (px CSS) : [haut, droite, bas, gauche], proportionnelle à la découpe. */
 export function frameWidths(e: Pick<FrameEntry, "slice" | "thickness">): [number, number, number, number] {

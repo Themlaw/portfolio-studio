@@ -14,7 +14,7 @@ import { getActiveTheme } from "@/lib/theme";
 import { sitePaletteCss } from "@/themes/css";
 import { pagePalette } from "@/themes/site-palette";
 import type { PaletteColors } from "@/themes/palette";
-import { frameChoiceOf, frameLibraryCss } from "@/themes/frame-library";
+import { activeFrames, frameChoiceOf, frameLibraryCss } from "@/themes/frame-library";
 import { readPagePaper, wallpaperVars } from "@/themes/wallpaper";
 
 /**
@@ -80,7 +80,7 @@ export default async function SiteLayout({
     <div className="site-frame" {...(frameAll ? { "data-frame-all": "" } : {})} {...(cardsOn ? { "data-wp-cards": "", style: cardVars as React.CSSProperties } : {})}>
       {paper && <div className="page-wallpaper" aria-hidden="true" data-mode={paper.mode} {...(Object.keys(paperVars).length ? { style: paperVars as React.CSSProperties } : {})} />}
       {(frames.length > 0 || edit) && <style id="site-frames" dangerouslySetInnerHTML={{ __html: frameLibraryCss(frames) }} />}
-      {edit && <span hidden data-edit-frames={JSON.stringify(frames.map(frameChoiceOf))} />}
+      {edit && <span hidden data-edit-frames={JSON.stringify(activeFrames(frames).map(frameChoiceOf))} />}
       {/* Vue brouillon seulement : la bibliothèque avec les noms des motifs (le rendu public n'en a pas, N9). */}
       {edit && <span hidden data-edit-wallpapers={JSON.stringify(listWallpaperCatalog())} />}
       {(paletteCss || edit) && <style id="site-palette" dangerouslySetInnerHTML={{ __html: paletteCss }} {...(edit ? { "data-edit-theme": JSON.stringify({ color: theme.tokens.color, palette: theme.tokens.palette ?? null }) } : {})} />}

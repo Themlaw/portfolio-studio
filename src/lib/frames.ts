@@ -8,16 +8,21 @@ import { frameWidths, type FrameEntry } from "@/themes/frame-library";
 
 export type AdminFrame = FrameEntry & { uses: number; widths: [number, number, number, number] };
 
-export function listFramesForAdmin(): AdminFrame[] {
+/** Cadres de la bibliothèque (hors corbeille) ; `trashed` : ceux de la corbeille, le plus récent d'abord. */
+export function listFramesForAdmin(trashed = false): AdminFrame[] {
   const uses = frameUseCounts();
-  return readLibraryRow().map((e) => ({ ...e, uses: uses.get(e.id) ?? 0, widths: frameWidths(e) }));
+  const rows = readLibraryRow()
+    .filter((e) => (e.deletedAt !== undefined) === trashed)
+    .map((e) => ({ ...e, uses: uses.get(e.id) ?? 0, widths: frameWidths(e) }));
+  return trashed ? rows.sort((a, b) => (b.deletedAt ?? 0) - (a.deletedAt ?? 0)) : rows;
 }
 
-export type ThemeFrameInfo = { thumb: string; w: number; h: number; slice: [number, number, number, number] } | null;
+export type ThemeFrameInfo = { thumb: string; w: number; h: number; slice: [number, number, number, number]; /** Écran du kit du thème en ligne. */ kitHref: string } | null;
 
 /** Le cadre du kit du thème en ligne, ou null si le thème n'en dessine pas. */
 export function themeFrameInfo(): ThemeFrameInfo {
-  const f = getLiveTheme()?.assets?.kit?.frame;
-  if (!f) return null;
-  return { thumb: f.image.svg ?? f.image.webp ?? "", w: f.image.w, h: f.image.h, slice: f.slice as [number, number, number, number] };
+  const theme = getLiveTheme();
+  const f = theme?.assets?.kit?.frame;
+  if (!theme || !f) return null;
+  return { kitHref: `/admin/themes/${encodeURIComponent(theme.id)}/kit`, thumb: f.image.svg ?? f.image.webp ?? "", w: f.image.w, h: f.image.h, slice: f.slice as [number, number, number, number] };
 }

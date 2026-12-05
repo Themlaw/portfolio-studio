@@ -1,5 +1,6 @@
 import "@/app/admin/tl-contenu.css";
 import "@/app/admin/tl-themes.css";
+import "@/app/admin/tl-apparence.css";
 import "@/app/admin/theme-guide.css";
 
 import { notFound } from "next/navigation";
@@ -69,7 +70,7 @@ export default async function ThemeEditPage({ params, searchParams }: { params: 
             <p className="tl-help">
               {t("edit.wallpapersIntro")}
             </p>
-            <WallpaperLibrary initial={listWallpapersForAdmin()} trashed={listWallpapersForAdmin(true)} counts={wallpaperUseCounts()} cards={getCardWallpaperSetting()} />
+            <WallpaperLibrary initial={listWallpapersForAdmin()} counts={wallpaperUseCounts()} cards={getCardWallpaperSetting()} />
           </>
         }
       />

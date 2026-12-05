@@ -1,0 +1,82 @@
+/* ==========================================================================
+   Apparence : Papiers peints, Cadres, Polices, et leurs lignes de la Corbeille (lot R8). Compose les composants tl-… ;
+   rien d'autre que des jetons. Importé par les pages /admin/papiers-peints, /cadres, /polices, /corbeille et /reglages
+   (jamais par un composant : les tests Node ne lisent pas le CSS).
+   ========================================================================== */
+
+/* Grille de cartes : papiers peints et cadres. */
+.ap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: var(--space-4); list-style: none; margin: 0; padding: 0; }
+.ap-card { display: grid; gap: var(--space-3); padding: var(--space-3); background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-md); align-content: start; min-width: 0; }
+.ap-card[data-status="failed"] { border-color: var(--danger); }
+.ap-card__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-width: 0; }
+.ap-card__head b { overflow-wrap: anywhere; }
+.ap-card__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
+
+/* Aperçu d'un motif : deux moitiés (fond clair, fond sombre : les motifs sont dessinés sur transparent). */
+.ap-tile { display: grid; grid-template-columns: 1fr 1fr; aspect-ratio: 4 / 3; border-radius: var(--radius-sm); border: 1px solid var(--border);
+  overflow: hidden; background: var(--surface); }
+.ap-tile[data-compact] { aspect-ratio: auto; height: 2.25rem; width: 3.5rem; flex: none; }
+.ap-half { position: relative; }
+.ap-half[data-tone="light"] { background: var(--surface); }
+.ap-half[data-tone="dark"] { background: var(--text); }
+.ap-layer { position: absolute; inset: 0; background-repeat: repeat; }
+
+/* Aperçu d'un cadre : l'image posée sur le fond clair et le fond sombre. */
+.ap-frame { display: grid; grid-template-columns: 1fr 1fr; aspect-ratio: 4 / 3; border-radius: var(--radius-sm); border: 1px solid var(--border); overflow: hidden; }
+.ap-frame[data-compact] { aspect-ratio: auto; height: 2.25rem; width: 3.5rem; flex: none; }
+.ap-frame > span { display: grid; place-items: center; padding: var(--space-2); min-width: 0; }
+.ap-frame[data-compact] > span { padding: 2px; }
+.ap-frame > span[data-tone="light"] { background: var(--surface-2); }
+.ap-frame > span[data-tone="dark"] { background: var(--text); }
+.ap-frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+/* Curseurs : libellé et valeur au-dessus. */
+.ap-range { display: grid; gap: var(--space-1); }
+.ap-range input[type="range"] { width: 100%; accent-color: var(--accent); }
+.ap-range__top { display: flex; justify-content: space-between; gap: var(--space-2); font-size: var(--step--1); }
+.ap-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+
+/* Motifs choisis comme papier des cartes : puces (rôle radio). */
+.ap-chip { gap: var(--space-2); }
+.ap-chip[aria-checked="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+
+/* Zone de dépôt : le champ de fichier reste dans le DOM, caché. */
+.ap-drop input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+.ap-drop { position: relative; }
+.ap-queue .tl-queue__art { display: grid; place-items: center; background: var(--surface-2); }
+.ap-queue .tl-queue__art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ap-queue__msg { font-size: var(--step--1); color: var(--danger); overflow-wrap: anywhere; }
+.ap-queue__item[data-phase="failed"] .tl-queue__name span { color: var(--danger); }
+
+/* Polices : une ligne par famille. */
+.ap-fonts { list-style: none; margin: 0; padding: 0; }
+.ap-fontrow { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 2fr) auto; gap: var(--space-4); align-items: center;
+  padding: var(--space-3) var(--space-5); border-top: 1px solid var(--border); }
+.ap-fontrow__name { font-size: var(--step-1); font-weight: 600; overflow-wrap: anywhere; }
+.ap-fontrow__end { min-width: 6rem; display: flex; justify-content: flex-end; }
+.ap-fontrow__end:empty { display: none; }
+.ap-fontsum { padding: 0 var(--space-5) var(--space-3); }
+
+/* Lignes de la Corbeille : cadres, polices, papiers peints. */
+.ap-trash { list-style: none; margin: 0; padding: 0; display: grid; }
+.ap-trash__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-4); align-items: center; padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border); }
+.ap-trash__row:first-child { border-top: 0; }
+.ap-trash__name { display: grid; gap: 2px; min-width: 0; }
+.ap-trash__name b { overflow-wrap: anywhere; }
+.ap-trash__font { font-size: var(--step-1); font-weight: 600; min-width: 6rem; }
+.ap-trash__acts { display: flex; gap: var(--space-2); flex-wrap: wrap; justify-content: flex-end; }
+
+@media (max-width: 56rem) {
+  .ap-two { grid-template-columns: minmax(0, 1fr); }
+  .ap-fontrow { grid-template-columns: minmax(0, 1fr) auto; padding: var(--space-3) var(--space-4); }
+  .ap-fontrow > .tl-meta:nth-child(3) { grid-column: 1 / -1; }
+  .ap-fontrow__end { grid-column: 1 / -1; min-width: 0; }
+  .ap-fontsum { padding: 0 var(--space-4) var(--space-3); }
+  .ap-trash__row { grid-template-columns: auto minmax(0, 1fr); }
+  .ap-trash__acts { grid-column: 1 / -1; justify-content: stretch; }
+  .ap-trash__acts .tl-btn { flex: 1; }
+}
+@media (max-width: 30rem) {
+  .ap-grid { grid-template-columns: minmax(0, 1fr); }
+}

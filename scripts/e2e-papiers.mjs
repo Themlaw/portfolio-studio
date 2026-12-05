@@ -308,7 +308,7 @@ await section("A", async () => {
   await card.locator('[data-testid="wallpaper-size"]').fill("200");
   await card.locator('[data-testid="wallpaper-opacity"]').fill("80");
   ok("A7 taille et opacité par défaut du motif enregistrées", await waitFor(() => wallpapers()[0].size === 200 && Math.abs(wallpapers()[0].opacity - 0.8) < 0.001), JSON.stringify(wallpapers()[0]));
-  const prev = await card.locator(".a-wp-preview .a-wp-half").evaluateAll((els) => els.map((e) => [e.getAttribute("data-tone"), getComputedStyle(e).backgroundColor, getComputedStyle(e.firstElementChild).backgroundImage.startsWith("url(")]));
+  const prev = await card.locator(".ap-tile .ap-half").evaluateAll((els) => els.map((e) => [e.getAttribute("data-tone"), getComputedStyle(e).backgroundColor, getComputedStyle(e.firstElementChild).backgroundImage.startsWith("url(")]));
   ok("A8 vignette sur un fond clair ET sur un fond sombre", prev.length === 2 && prev[0][0] === "light" && prev[1][0] === "dark" && prev[0][1] !== prev[1][1] && prev.every((x) => x[2]), JSON.stringify(prev));
   ok("A9 aucune alerte de transparence pour un PNG transparent", (await page.locator('[data-testid="wallpaper-opaque"]').count()) === 0);
   await page.screenshot({ path: path.join(SHOTS, "a-bibliotheque.png"), fullPage: true });
@@ -607,7 +607,8 @@ await section("F", async () => {
   await dlg.waitFor({ state: "detached" });
   ok("F3 le motif est à la corbeille (restaurable), plus dans la bibliothèque", await waitFor(() => wallpapers().find((w) => w.id === POIS_ID)?.deletedAt != null) && (await waitFor(async () => (await page.locator(`[data-testid="wallpaper"][data-wallpaper-id="${POIS_ID}"]`).count()) === 0)));
   ok("F3 « Annuler » est proposé 10 s (toast)", (await page.getByRole("button", { name: "Annuler" }).count()) >= 1);
-  ok("F3 la corbeille des papiers peints le montre", await page.locator('[data-testid="wallpaper-trash"]').getByText("Petits pois").first().waitFor({ timeout: 20000 }).then(() => true, () => false));
+  await page.goto(`${BASE}/admin/corbeille`, { waitUntil: "networkidle" });
+  ok("F3 la Corbeille le montre", await page.locator('[data-testid="trash-wallpaper"]').getByText("Petits pois").first().waitFor({ timeout: 20000 }).then(() => true, () => false));
 
   // Rendu propre : le motif disparaît, le reste de la page est intact.
   const { c, p } = await anonPage();
@@ -627,7 +628,7 @@ await section("F", async () => {
   await page.keyboard.press("Escape");
 
   // Restauration : tout revient.
-  await page.goto(`${BASE}/admin/papiers-peints`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/admin/corbeille`, { waitUntil: "networkidle" });
   await page.locator('[data-testid="wallpaper-restore"]').first().click();
   ok("F6 restaurer : le motif revient dans la bibliothèque", await waitFor(() => wallpapers().find((w) => w.id === POIS_ID)?.deletedAt == null));
   const again = await anonPage();

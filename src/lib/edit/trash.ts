@@ -19,9 +19,16 @@ import { findMediaUsages, findPageReferences, findProjectReferences } from "@/li
 import { getStorage } from "@/lib/storage";
 import { TRASH_DAYS } from "@/lib/trash";
 
+import { deleteFont, purgeTrashedFonts } from "@/lib/fonts/library";
+
+import { purgeFrame, purgeTrashedFrames } from "./frame-store";
 import { purgeWallpaper } from "./wallpapers";
 
-export type PurgeReport = { pages: number; projects: number; media: number; wallpapers: number };
+export type PurgeReport = { pages: number; projects: number; media: number; wallpapers: number; frames: number; fonts: number };
+
+/** Pages et planches dont un cadre supprimé pour de bon a changé le contenu (à revalider). */
+export type TrashTouched = { pages: number[]; projects: number[] };
+
 
 /**
  * Page : ses blocs partent avec elle, la surcouche de planches portée par son brouillon est abandonnée.
@@ -124,7 +131,7 @@ export async function purgeTrash(now: number = Date.now()): Promise<PurgeReport>
   const db = getDb();
   // Mis à la corbeille avant ce seuil = délai écoulé.
   const cutoff = new Date(now - TRASH_DAYS * 86_400_000);
-  const report: PurgeReport = { pages: 0, projects: 0, media: 0, wallpapers: 0 };
+  const report: PurgeReport = { pages: 0, projects: 0, media: 0, wallpapers: 0, frames: 0, fonts: 0 };
   for (const p of db.select({ id: schema.pages.id }).from(schema.pages).where(and(isNotNull(schema.pages.deletedAt), lt(schema.pages.deletedAt, cutoff))).all()) {
     if (purgePage(p.id)) report.pages++;
   }
@@ -138,20 +145,31 @@ export async function purgeTrash(now: number = Date.now()): Promise<PurgeReport>
   for (const m of db.select({ id: schema.media.id }).from(schema.media).where(and(isNotNull(schema.media.deletedAt), lt(schema.media.deletedAt, cutoff))).all()) {
     if (await purgeMedia(m.id)) report.media++;
   }
-  if (report.pages || report.projects || report.media || report.wallpapers) {
-    console.log(`[corbeille] purgés après ${TRASH_DAYS} jours : ${report.pages} page(s), ${report.projects} projet(s), ${report.media} média(s), ${report.wallpapers} papier(s) peint(s)`);
+  // Cadres et polices (A4) : même délai. Une police re-citée depuis (ou un cadre) n'est pas un cas particulier ici : voir deleteFont / purgeFrame.
+  report.frames = (await purgeTrashedFrames(TRASH_DAYS * 86_400_000, now)).purged;
+  report.fonts = (await purgeTrashedFonts(TRASH_DAYS * 86_400_000, now)).purged.length;
+  if (report.pages || report.projects || report.media || report.wallpapers || report.frames || report.fonts) {
+    console.log(`[corbeille] purgés après ${TRASH_DAYS} jours : ${report.pages} page(s), ${report.projects} projet(s), ${report.media} média(s), ${report.wallpapers} papier(s) peint(s), ${report.frames} cadre(s), ${report.fonts} police(s)`);
   }
   return report;
 }
 
-export type TrashKind = "page" | "project" | "media" | "wallpaper";
+export type TrashKind = "page" | "project" | "media" | "wallpaper" | "frame" | "font";
 
 /**
  * « Supprimer définitivement » un élément de la corbeille, sans attendre les 30 jours (même purge que le job,
  * pour cet élément seul). Refusé si l'élément n'est pas à la corbeille, ou s'il est encore cité par un bloc.
  */
-export async function purgeOne(kind: TrashKind, id: number): Promise<{ ok: true } | { ok: false; message: string }> {
+export async function purgeOne(kind: TrashKind, id: number | string): Promise<{ ok: true; touched?: TrashTouched } | { ok: false; message: string }> {
   const db = getDb();
+  if (kind === "frame" || kind === "font") {
+    // Cadres et polices (A4) : identifiants textuels (`id` du cadre, famille de la police).
+    if (typeof id !== "string") return { ok: false, message: "Cet élément n'est pas dans la corbeille." };
+    const r = kind === "frame" ? await purgeFrame(id) : await deleteFont(id);
+    if (!r.ok) return { ok: false, message: r.message };
+    return kind === "frame" ? { ok: true, touched: (r.data as { touched: TrashTouched }).touched } : { ok: true };
+  }
+  if (typeof id !== "number") return { ok: false, message: "Cet élément n'est pas dans la corbeille." };
   const row =
     kind === "page"
       ? db.select({ d: schema.pages.deletedAt }).from(schema.pages).where(eq(schema.pages.id, id)).get()
@@ -166,23 +184,30 @@ export async function purgeOne(kind: TrashKind, id: number): Promise<{ ok: true 
 }
 
 /**
- * « Vider la corbeille » : purge immédiate de tout (les papiers peints ont leur propre corbeille, dans leur écran : ils ne partent pas ici), dans l'ordre du job (pages, projets, puis médias que les
- * premiers libèrent). Plusieurs tours : une page peut ne devenir supprimable qu'une fois une autre partie.
- * `kept` : éléments encore cités, restés à la corbeille.
+ * « Vider la corbeille » : purge immédiate de tout, dans l'ordre du job (pages, projets, papiers peints, puis médias que les
+ * premiers libèrent, cadres et polices). Plusieurs tours : une page peut ne devenir supprimable qu'une fois une autre partie.
+ * `kept` : éléments encore cités, restés à la corbeille ; `touched` : pages et planches dont un cadre supprimé a changé le contenu.
  */
-export async function emptyTrash(): Promise<PurgeReport & { kept: number }> {
+export async function emptyTrash(): Promise<PurgeReport & { kept: number; touched: TrashTouched }> {
   const db = getDb();
-  const report: PurgeReport = { pages: 0, projects: 0, media: 0, wallpapers: 0 };
+  const report: PurgeReport = { pages: 0, projects: 0, media: 0, wallpapers: 0, frames: 0, fonts: 0 };
   for (let pass = 0; pass < 5; pass++) {
-    const before = report.pages + report.projects + report.media;
+    const before = report.pages + report.projects + report.media + report.wallpapers;
     for (const p of db.select({ id: schema.pages.id }).from(schema.pages).where(isNotNull(schema.pages.deletedAt)).all()) if (purgePage(p.id)) report.pages++;
     for (const p of db.select({ id: schema.projects.id }).from(schema.projects).where(isNotNull(schema.projects.deletedAt)).all()) if (purgeProject(p.id)) report.projects++;
+    for (const w of db.select({ id: schema.wallpapers.id }).from(schema.wallpapers).where(isNotNull(schema.wallpapers.deletedAt)).all()) if (purgeWallpaper(w.id)) report.wallpapers++;
     for (const m of db.select({ id: schema.media.id }).from(schema.media).where(isNotNull(schema.media.deletedAt)).all()) if (await purgeMedia(m.id)) report.media++;
-    if (report.pages + report.projects + report.media === before) break;
+    if (report.pages + report.projects + report.media + report.wallpapers === before) break;
   }
+  const frames = await purgeTrashedFrames(0);
+  report.frames = frames.purged;
+  const fonts = await purgeTrashedFonts(0);
+  report.fonts = fonts.purged.length;
   const kept =
     db.select({ id: schema.pages.id }).from(schema.pages).where(isNotNull(schema.pages.deletedAt)).all().length +
     db.select({ id: schema.projects.id }).from(schema.projects).where(isNotNull(schema.projects.deletedAt)).all().length +
-    db.select({ id: schema.media.id }).from(schema.media).where(isNotNull(schema.media.deletedAt)).all().length;
-  return { ...report, kept };
+    db.select({ id: schema.wallpapers.id }).from(schema.wallpapers).where(isNotNull(schema.wallpapers.deletedAt)).all().length +
+    db.select({ id: schema.media.id }).from(schema.media).where(isNotNull(schema.media.deletedAt)).all().length +
+    fonts.kept.length;
+  return { ...report, kept, touched: frames.touched };
 }

@@ -16,5 +16,22 @@
   "pageIntro": "Ce que tu supprimes reste ici {days} jours : tu peux le restaurer, puis c'est effacé pour de bon.",
   "sectionPages": "Pages",
   "sectionProjects": "Projets",
-  "sectionMedia": "Médias"
+  "sectionMedia": "Médias",
+  "link": "Corbeille",
+  "linkCount": "Corbeille · {count}",
+  "sectionWallpapers": "Papiers peints",
+  "sectionFrames": "Cadres",
+  "sectionFonts": "Polices",
+  "restore": "Restaurer",
+  "restored": "Restauré · « {name} »",
+  "daysLeft": "{count, plural, one {# jour restant} other {# jours restants}}",
+  "lostWallpaper": "le fichier est effacé ; les endroits qui l'utilisaient perdent leur motif.",
+  "lostFrameFree": "ses fichiers sont effacés.",
+  "lostFrameUsed": "{count, plural, one {# image le porte encore : elle repasse à « Aucun »} other {# images le portent encore : elles repassent à « Aucun »}} et ses fichiers sont effacés.",
+  "lostFont": "ses fichiers sont effacés du site ; tu pourras la rechoisir dans l'éditeur (elle sera retéléchargée).",
+  "usedBy": "{count, plural, one {Utilisé par # image} other {Utilisé par # images}}",
+  "partWallpapers": "{count, plural, one {# papier peint} other {# papiers peints}}",
+  "partFrames": "{count, plural, one {# cadre} other {# cadres}}",
+  "partFonts": "{count, plural, one {# police} other {# polices}}",
+  "purgeTitle": "Supprimer « {name} » définitivement ?"
 }

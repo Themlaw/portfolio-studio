@@ -16,5 +16,22 @@
   "pageIntro": "What you delete stays here for {days} days: you can restore it, then it is erased for good.",
   "sectionPages": "Pages",
   "sectionProjects": "Projects",
-  "sectionMedia": "Media"
+  "sectionMedia": "Media",
+  "link": "Trash",
+  "linkCount": "Trash · {count}",
+  "sectionWallpapers": "Wallpapers",
+  "sectionFrames": "Frames",
+  "sectionFonts": "Fonts",
+  "restore": "Restore",
+  "restored": "Restored · “{name}”",
+  "daysLeft": "{count, plural, one {# day left} other {# days left}}",
+  "lostWallpaper": "the file is erased; the places that used it lose their pattern.",
+  "lostFrameFree": "its files are erased.",
+  "lostFrameUsed": "{count, plural, one {# image still uses it: it goes back to “None”} other {# images still use it: they go back to “None”}} and its files are erased.",
+  "lostFont": "its files are erased from the site; you will be able to pick it again in the editor (it will be downloaded again).",
+  "usedBy": "{count, plural, one {Used by # image} other {Used by # images}}",
+  "partWallpapers": "{count, plural, one {# wallpaper} other {# wallpapers}}",
+  "partFrames": "{count, plural, one {# frame} other {# frames}}",
+  "partFonts": "{count, plural, one {# font} other {# fonts}}",
+  "purgeTitle": "Permanently delete “{name}”?"
 }
