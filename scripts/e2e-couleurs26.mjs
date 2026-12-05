@@ -190,7 +190,7 @@ if (run("V")) {
 
   // Liste des thèmes : mêmes six rôles.
   await gotoIdle(page, `${BASE}/admin/themes`);
-  const sw = await page.locator(".th-sw").first().locator(".th-sw li").evaluateAll((els) => els.map((e) => (e.getAttribute("title") ?? "").replace(/ #?[0-9a-fA-F]{3,8}$/, "")));
+  const sw = await page.locator(".th-sw").first().locator("li").evaluateAll((els) => els.map((e) => (e.getAttribute("title") ?? "").replace(/ #?[0-9a-fA-F]{3,8}$/, "")));
   ok("V6 miniature d'un thème : les six rôles dans l'ordre", JSON.stringify(sw) === JSON.stringify(ROLES), JSON.stringify(sw));
 
   // « Accent de la page » → « Boutons et liens de cette page », avec les autres réglages de la page.

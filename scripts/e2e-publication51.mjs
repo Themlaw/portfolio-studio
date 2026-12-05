@@ -134,7 +134,9 @@ ok("A8 liste : « En ligne », pas « Pas encore en ligne »", await waitFor(asy
 await page.screenshot({ path: `${SHOTS}/A8-liste.png` });
 
 console.log("== B. Retirer du site");
-await tr().getByRole("button", { name: "Retirer du site" }).click();
+// « Retirer du site » est dans le menu ⋯ de la ligne (planche Pages).
+await tr().getByRole("button", { name: /^Plus d.actions pour/ }).click();
+await page.getByRole("menuitem", { name: "Retirer du site" }).click();
 await toastOf("retirée du site");
 ok("B1 public : 404", await waitFor(async () => (await anon("/fr/carnets-51")).status === 404));
 ok("B2 liste : « Pas encore en ligne » et bouton « Mettre en ligne »", await waitFor(async () => (await tr().getByText("Pas encore en ligne").count()) === 1 && (await tr().getByRole("button", { name: "Mettre en ligne" }).count()) === 1, 15000));
@@ -184,7 +186,7 @@ ok("D3 nouvelle adresse : 200", (await anon("/fr/croquis-51")).status === 200);
 // Deuxième changement, case décochée : l'adresse précédente n'est pas gardée, la première suit la page (chaîne).
 await page.goto(`${BASE}/admin/pages/${id}`, { waitUntil: "networkidle" });
 await page.getByLabel("Adresse en français").fill("croquis-51b");
-await page.locator("label.a-toggle", { hasText: "Garder l'ancienne adresse" }).click();
+await page.locator("label.tl-switch", { hasText: "Garder l'ancienne adresse" }).click();
 await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
 await toastOf("ne marcheront plus");
 ok("D4 case décochée : l'adresse quittée répond 404", (await anon("/fr/croquis-51")).status === 404);
