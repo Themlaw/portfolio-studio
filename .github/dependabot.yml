@@ -1,11 +1,13 @@
 # Mises à jour automatiques (optionnel) : une demande de tirage par semaine et par écosystème,
-# plafonnée. Les actions du dépôt sont épinglées par SHA : Dependabot met à jour le SHA.
+# plafonnée. Une version n'est proposée qu'après 7 jours (cooldown) : le temps qu'un paquet piégé soit repéré. Les actions du dépôt sont épinglées par SHA : Dependabot met à jour le SHA.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     groups:
       dependances:
@@ -14,4 +16,6 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 3
