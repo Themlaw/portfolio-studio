@@ -144,6 +144,10 @@ try {
     ok("polices : suppression d'une police utilisée refusée", !r.ok && /utilisée/.test(r.message));
     markUsed(Object.keys(lib.readFontLibrary()).slice(1));
     r = await lib.deleteFont(used);
+    ok("polices : suppression définitive refusée hors de la corbeille", !r.ok && /corbeille/.test(r.message), r.ok ? "acceptée" : r.message);
+    r = await lib.trashFont(used);
+    ok("polices : mise à la corbeille d'une police inutilisée", r.ok && used in lib.readFontLibrary());
+    r = await lib.deleteFont(used);
     ok("polices : suppression d'une police inutilisée, ses fichiers effacés", r.ok && !(used in lib.readFontLibrary()) && fontFiles().length === before - 2, `${fontFiles().length} / ${before - 2}`);
     // Installation ratée en cours de route : fichiers déjà écrits effacés, bibliothèque inchangée.
     failFiles = true;

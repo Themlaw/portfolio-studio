@@ -30,7 +30,7 @@ import { memoryGate, memoryGateEnabled } from "@/lib/jobs/memory-gate";
 import { getStorage } from "@/lib/storage";
 import { videoLimits } from "@/lib/video/limits";
 import { transcodeVideo } from "@/lib/video/transcode";
-import { notifyMediaChanged } from "@/lib/jobs/notify";
+import { notifyFramesChanged, notifyMediaChanged } from "@/lib/jobs/notify";
 import { runKitJob } from "@/lib/kit/export-job";
 import { isImportId, purgeKitImports, removeImportSources, runKitImportJob } from "@/lib/kit/import-job";
 import { isPdfTmpName, processPdf } from "@/lib/pdf/render";
@@ -549,7 +549,7 @@ export async function startWorker() {
   }
   await purgeTmp();
   // Corbeille (lot 23) : éléments supprimés depuis plus de 30 jours.
-  await purgeTrash().catch((e) => console.error("[corbeille] purge impossible", e));
+  await purgeTrash(Date.now(), (touched) => void notifyFramesChanged(touched)).catch((e) => console.error("[corbeille] purge impossible", e));
   // Préchauffage des recadrages de chaque page publiée (les jobs en file d'une exécution précédente sont refaits).
   db.delete(schema.jobs).where(and(eq(schema.jobs.kind, "crop-warm"), inArray(schema.jobs.status, ["queued", "running"]))).run();
   const warmed = enqueueCropWarmAll();
@@ -557,6 +557,6 @@ export async function startWorker() {
   s.timer = setInterval(() => wakeWorker(), 2000);
   s.timer.unref();
   setInterval(() => void purgeTmp(), PURGE_EVERY_MS).unref();
-  setInterval(() => void purgeTrash().catch((e) => console.error("[corbeille] purge impossible", e)), PURGE_EVERY_MS).unref();
+  setInterval(() => void purgeTrash(Date.now(), (touched) => void notifyFramesChanged(touched)).catch((e) => console.error("[corbeille] purge impossible", e)), PURGE_EVERY_MS).unref();
   wakeWorker();
 }

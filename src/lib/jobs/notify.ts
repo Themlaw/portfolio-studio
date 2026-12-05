@@ -47,3 +47,28 @@ export async function notifyMediaChanged(mediaId: number): Promise<void> {
     console.error(`[jobs] invalidation du cache après le média ${mediaId} impossible`, error);
   }
 }
+
+/**
+ * Cadres supprimés pour de bon par la purge du worker : réglages (feuille des cadres), médias, et pages / planches dont un cadre a été
+ * retiré. Même chemin que `notifyMediaChanged` (étiquettes directement si possible, sinon requête interne).
+ */
+export async function notifyFramesChanged(touched: { pages: number[]; projects: number[] }): Promise<void> {
+  const body = { settings: true, pages: [...new Set(touched.pages)], projects: [...new Set(touched.projects)] };
+  try {
+    const { revalidateTag } = await import("next/cache");
+    for (const tag of [TAGS.settings, TAGS.media, ...body.pages.map(TAGS.page), ...body.projects.map(TAGS.project)]) revalidateTag(tag, { expire: 0 });
+    return;
+  } catch {
+    // hors contexte de requête : requête interne ci-dessous
+  }
+  const port = process.env.PORT || process.env.PORTFOLIO_SELF_PORT || "3000";
+  try {
+    await fetch(`http://127.0.0.1:${port}/api/internal/revalidate`, {
+      method: "POST",
+      headers: { [INTERNAL_TOKEN_HEADER]: internalToken(), "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch (error) {
+    console.error("[corbeille] invalidation du cache après la purge des cadres impossible", error);
+  }
+}

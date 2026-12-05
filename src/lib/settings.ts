@@ -9,7 +9,7 @@ import { parseJson } from "./json";
 import { fontFaceCss, readLibrary } from "./fonts/faces";
 import { readThemeFrameAll, SiteStylesSchema, type SiteStyles } from "./look";
 import { readCardWallpaper, type CardWallpaper } from "@/themes/wallpaper";
-import { readFrameLibrary, type FrameEntry } from "@/themes/frame-library";
+import { readFrameLibrary, readFrameTrash, type FrameEntry, type FrameTrash } from "@/themes/frame-library";
 import { isReadyImage } from "./media-alive";
 import { parseProtection, type Protection } from "./protection/settings";
 import { readSeo, withLiveFavicon, type SeoStored } from "./seo-schema";
@@ -102,6 +102,12 @@ export async function getThemeFrameAll(): Promise<boolean> {
 /** Bibliothèque de cadres importés (lot 74, réglage `frameLibrary`) : vide sans import. Lecture tolérante. */
 export async function getFrameLibrary(): Promise<FrameEntry[]> {
   return readFrameLibrary((await getRawSettings()).frameLibrary);
+}
+
+/** Cadres à la corbeille (A4, réglage `frameTrash`) : toujours dans la bibliothèque (donc rendus), mais plus proposés au choix. */
+export async function getFrameTrash(): Promise<FrameTrash> {
+  const raw = await getRawSettings();
+  return readFrameTrash(raw.frameTrash, raw.frameLibrary);
 }
 
 /** Styles du site publiés (lot 2) : rôles de texte, arrondi ; absents = thème seul. */

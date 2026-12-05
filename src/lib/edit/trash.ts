@@ -127,7 +127,11 @@ export async function purgeIcons(id: number): Promise<void> {
   }
 }
 
-export async function purgeTrash(now: number = Date.now()): Promise<PurgeReport> {
+/**
+ * Purge à 30 jours (worker). `onFramesPurged` : appelée si des cadres sont partis, avec les pages et planches dont un cadre a été retiré
+ * (le worker tourne hors requête : il demande au serveur d'invalider le cache, sinon les pages en cache garderaient un cadre sans fichier).
+ */
+export async function purgeTrash(now: number = Date.now(), onFramesPurged?: (touched: TrashTouched) => void): Promise<PurgeReport> {
   const db = getDb();
   // Mis à la corbeille avant ce seuil = délai écoulé.
   const cutoff = new Date(now - TRASH_DAYS * 86_400_000);
@@ -146,7 +150,9 @@ export async function purgeTrash(now: number = Date.now()): Promise<PurgeReport>
     if (await purgeMedia(m.id)) report.media++;
   }
   // Cadres et polices (A4) : même délai. Une police re-citée depuis (ou un cadre) n'est pas un cas particulier ici : voir deleteFont / purgeFrame.
-  report.frames = (await purgeTrashedFrames(TRASH_DAYS * 86_400_000, now)).purged;
+  const frames = await purgeTrashedFrames(TRASH_DAYS * 86_400_000, now);
+  report.frames = frames.purged;
+  if (frames.purged) onFramesPurged?.(frames.touched);
   report.fonts = (await purgeTrashedFonts(TRASH_DAYS * 86_400_000, now)).purged.length;
   if (report.pages || report.projects || report.media || report.wallpapers || report.frames || report.fonts) {
     console.log(`[corbeille] purgés après ${TRASH_DAYS} jours : ${report.pages} page(s), ${report.projects} projet(s), ${report.media} média(s), ${report.wallpapers} papier(s) peint(s), ${report.frames} cadre(s), ${report.fonts} police(s)`);

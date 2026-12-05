@@ -26,7 +26,7 @@ import { isSpecialPage, isSpecialSlug } from "./special-pages";
 import { allBlocks, findMediaUsages, findWallpaperUsages, LOGO_USAGE_TYPE, mediaUsagesByMedia, wallpaperUsages } from "./references";
 import { listWallpaperChoices } from "./wallpapers";
 import { trashedFontCount } from "./fonts/library";
-import { FRAME_LIBRARY_KEY, readFrameLibrary } from "@/themes/frame-library";
+import { readTrashRow } from "./edit/frame-store";
 import { readCardWallpaper, readPagePaper, type CardWallpaper, type PagePaper } from "@/themes/wallpaper";
 import { tagsByMedia, type MediaTag } from "./tags";
 import type { FaviconInput } from "./favicon-spec";
@@ -274,7 +274,7 @@ export function getTrashSummary(): TrashSummary {
   const trashedProjects = db.select({ id: schema.projects.id }).from(schema.projects).where(isNotNull(schema.projects.deletedAt)).all().map((p) => p.id);
   const slots = db.select({ p: schema.slots.projectId }).from(schema.slots).all().filter((s) => trashedProjects.includes(s.p)).length;
   const wallpapers = db.select({ n: count() }).from(schema.wallpapers).where(isNotNull(schema.wallpapers.deletedAt)).get()?.n ?? 0;
-  const frames = readFrameLibrary(parseJson(db.select().from(schema.settings).where(eq(schema.settings.key, FRAME_LIBRARY_KEY)).get()?.value)).filter((f) => f.deletedAt !== undefined).length;
+  const frames = Object.keys(readTrashRow()).length;
   const fonts = trashedFontCount();
   return { pages, projects: trashedProjects.length, media, slots, wallpapers, frames, fonts, total: pages + media + trashedProjects.length + wallpapers + frames + fonts };
 }

@@ -175,12 +175,28 @@ async function store(bytes: Buffer, dir = fontsDir()): Promise<{ file: string; c
  * en cours n'est jamais pris pour un orphelin, deux installations ne
  * dépassent jamais ensemble les bornes). La bibliothèque elle-même s'écrit
  * dans une transaction IMMEDIATE (relue et revérifiée au moment d'écrire).
+ * Le verrou est sur `globalThis` : Next charge ce module plusieurs fois (instrumentation du worker, routes), une variable de module
+ * ne verrouillerait pas la purge du worker contre une installation lancée par une route.
  */
-let chain: Promise<unknown> = Promise.resolve();
+const LOCK_KEY = Symbol.for("pf.fontLock");
+type LockHolder = { [LOCK_KEY]?: Promise<unknown> };
 function withFontLock<T>(fn: () => Promise<T>): Promise<T> {
-  const run = chain.then(fn, fn);
-  chain = run.catch(() => {});
+  const g = globalThis as LockHolder;
+  const run = (g[LOCK_KEY] ?? Promise.resolve()).then(fn, fn);
+  g[LOCK_KEY] = run.catch(() => {});
   return run;
+}
+
+/** Efface les fichiers donnés, sauf ceux que la bibliothèque cite encore (même empreinte partagée). Rien d'autre n'est touché. */
+async function removeFiles(files: Iterable<string>, lib: FontLibrary): Promise<number> {
+  const keep = libraryFiles(lib);
+  let n = 0;
+  for (const name of new Set(files)) {
+    if (!FONT_FILE.test(name) || keep.has(name)) continue;
+    await rm(path.join(fontsDir(), name), { force: true });
+    n++;
+  }
+  return n;
 }
 
 /** Fichiers .woff2 du dossier que la bibliothèque ne cite plus : supprimés. */
@@ -303,12 +319,14 @@ export function deleteFont(familyIn: unknown): Promise<ActionResult<{ library: F
     const uses = fontUsage().get(family) ?? [];
     if (uses.length) return fail(`« ${family} » est utilisée (${uses.slice(0, 3).join(", ")}) : retire-la de ces styles d'abord.`);
     const sqlite = getSqlite();
+    let files: string[] = [];
     const outcome = sqlite
       .transaction((): { library: FontLibrary } | { error: string } => {
         const lib = readFontLibrary();
         if (!Object.hasOwn(lib, family)) return { error: "Cette police n'est plus dans la bibliothèque." };
         const trash = readFontTrash();
         if (!Object.hasOwn(trash, family)) return { error: "Cette police n'est pas dans la corbeille." };
+        files = lib[family].map((f) => f.file);
         delete lib[family];
         delete trash[family];
         writeLibrary(lib);
@@ -323,7 +341,8 @@ export function deleteFont(familyIn: unknown): Promise<ActionResult<{ library: F
         writeLeases(rest);
       })
       .immediate();
-    await removeOrphanFiles(outcome.library);
+    // Seulement les fichiers de la famille retirée : un fichier tout juste téléchargé par une installation (pas encore dans la bibliothèque) n'est jamais balayé.
+    await removeFiles(files, outcome.library);
     return done({ library: outcome.library });
   });
 }
@@ -332,8 +351,29 @@ export function deleteFont(familyIn: unknown): Promise<ActionResult<{ library: F
 export async function purgeTrashedFonts(maxAgeMs: number, now = Date.now()): Promise<{ purged: string[]; kept: string[] }> {
   const purged: string[] = [];
   const kept: string[] = [];
-  for (const [family, at] of Object.entries(readFontTrash())) {
-    if (now - at < maxAgeMs) continue;
+  const lib = readFontLibrary();
+  const trash = readFontTrash();
+  // Entrées fantômes (famille absente de la bibliothèque : retour arrière, ramasse-miettes, restauration) : nettoyées, jamais comptées.
+  const ghosts = Object.keys(trash).filter((f) => !Object.hasOwn(lib, f));
+  if (ghosts.length) {
+    await withFontLock(async () => {
+      getSqlite()
+        .transaction(() => {
+          const current = readFontTrash();
+          const present = readFontLibrary();
+          let changed = false;
+          for (const f of Object.keys(current)) {
+            if (Object.hasOwn(present, f)) continue;
+            delete current[f];
+            changed = true;
+          }
+          if (changed) writeFontTrash(current);
+        })
+        .immediate();
+    });
+  }
+  for (const [family, at] of Object.entries(trash)) {
+    if (!Object.hasOwn(lib, family) || now - at < maxAgeMs) continue;
     const r = await deleteFont(family);
     (r.ok ? purged : kept).push(family);
   }

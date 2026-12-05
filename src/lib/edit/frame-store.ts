@@ -1,6 +1,6 @@
 /**
- * Bibliothèque de cadres : lecture et écriture du réglage `frameLibrary`, où un cadre sert, corbeille (A4 : champ `deletedAt` de
- * l'entrée), restauration et suppression définitive. Module SANS sharp ni svgo (le traitement des images est dans ./frames.ts) : le
+ * Bibliothèque de cadres : lecture et écriture du réglage `frameLibrary`, où un cadre sert, corbeille (A4 : réglage à part
+ * `frameTrash`, la bibliothèque garde sa forme d'avant), restauration et suppression définitive. Module SANS sharp ni svgo (le traitement des images est dans ./frames.ts) : le
  * worker (purge de la corbeille) et les tests Node le chargent tel quel.
  */
 import { eq, sql } from "drizzle-orm";
@@ -8,24 +8,57 @@ import { eq, sql } from "drizzle-orm";
 import { getDb, getSqlite, schema } from "@/lib/db";
 import { parseJson } from "@/lib/json";
 import { getStorage } from "@/lib/storage";
-import { FRAME_LIBRARY_KEY, readFrameLibrary, visitCustomFrames, type FrameEntry } from "@/themes/frame-library";
+import { FRAME_LIBRARY_KEY, FRAME_TRASH_KEY, readFrameLibrary, readFrameTrash, visitCustomFrames, type FrameEntry, type FrameTrash } from "@/themes/frame-library";
 
 import { done, fail, type ActionResult } from "./result";
 
 /* ---- Lecture directe (admin, sans cache) ---------------------------------------------------------------------------------------- */
 
+const settingRow = (key: string) => parseJson(getDb().select().from(schema.settings).where(eq(schema.settings.key, key)).get()?.value);
+
 export function readLibraryRow(): FrameEntry[] {
-  return readFrameLibrary(parseJson(getDb().select().from(schema.settings).where(eq(schema.settings.key, FRAME_LIBRARY_KEY)).get()?.value));
+  return readFrameLibrary(settingRow(FRAME_LIBRARY_KEY));
 }
 
-export function writeLibrary(frames: FrameEntry[]): void {
+/** Cadres à la corbeille : identifiant → date (ms). Lecture tolérante d'un ancien champ `deletedAt` (converti à la première écriture). */
+export function readTrashRow(): FrameTrash {
+  return readFrameTrash(settingRow(FRAME_TRASH_KEY), settingRow(FRAME_LIBRARY_KEY));
+}
+
+function putSetting(key: string, value: string | null): void {
   const db = getDb();
-  if (!frames.length) {
-    db.delete(schema.settings).where(eq(schema.settings.key, FRAME_LIBRARY_KEY)).run();
-    return;
-  }
-  const value = JSON.stringify({ frames });
-  db.insert(schema.settings).values({ key: FRAME_LIBRARY_KEY, value }).onConflictDoUpdate({ target: schema.settings.key, set: { value } }).run();
+  if (value === null) db.delete(schema.settings).where(eq(schema.settings.key, key)).run();
+  else db.insert(schema.settings).values({ key, value }).onConflictDoUpdate({ target: schema.settings.key, set: { value } }).run();
+}
+
+/**
+ * Écrit la bibliothèque ET sa corbeille ensemble (à appeler dans une transaction) : la corbeille ne garde que les cadres présents ; la
+ * bibliothèque est toujours réécrite sans ancien champ `deletedAt`. Sans cadre, plus de réglage.
+ */
+export function writeState(frames: FrameEntry[], trash: FrameTrash): void {
+  putSetting(FRAME_LIBRARY_KEY, frames.length ? JSON.stringify({ frames }) : null);
+  const ids = new Set(frames.map((e) => e.id));
+  const kept = Object.fromEntries(Object.entries(trash).filter(([id]) => ids.has(id)));
+  putSetting(FRAME_TRASH_KEY, Object.keys(kept).length ? JSON.stringify(kept) : null);
+}
+
+/** Écrit la bibliothèque seule (renommer, épaisseur, ajout) : la corbeille suit (identifiants disparus écartés). */
+export function writeLibrary(frames: FrameEntry[]): void {
+  writeState(frames, readTrashRow());
+}
+
+/**
+ * Verrou du processus : import, suppression définitive et fichiers du kit passent l'un après l'autre (un fichier écrit par un import
+ * n'est jamais effacé par une suppression qui passe au même moment). Sur `globalThis` : Next charge ce module plusieurs fois
+ * (instrumentation du worker, routes).
+ */
+const LOCK_KEY = Symbol.for("pf.frameLock");
+type LockHolder = { [LOCK_KEY]?: Promise<unknown> };
+export function withFrameLock<T>(fn: () => Promise<T>): Promise<T> {
+  const g = globalThis as LockHolder;
+  const run = (g[LOCK_KEY] ?? Promise.resolve()).then(fn, fn);
+  g[LOCK_KEY] = run.catch(() => {});
+  return run;
 }
 
 /* ---- Où un cadre sert ------------------------------------------------------------------------------------------------------------ */
@@ -103,75 +136,92 @@ export type FrameTouched = { pages: number[]; projects: number[] };
 
 /** Cadre à la corbeille (restaurable). Les images qui le portent ne changent pas : il reste affiché là où il est posé. */
 export function trashFrame(id: string): ActionResult<{ name: string; images: number }> {
-  const library = readLibraryRow();
-  const entry = library.find((e) => e.id === id);
-  if (!entry || entry.deletedAt !== undefined) return fail("Ce cadre n'existe plus.");
-  writeLibrary(library.map((e) => (e.id === id ? { ...e, deletedAt: Date.now() } : e)));
+  const entry = getSqlite()
+    .transaction(() => {
+      const library = readLibraryRow();
+      const trash = readTrashRow();
+      const found = library.find((e) => e.id === id);
+      if (!found || Object.hasOwn(trash, id)) return null;
+      writeState(library, { ...trash, [id]: Date.now() });
+      return found;
+    })
+    .immediate();
+  if (!entry) return fail("Ce cadre n'existe plus.");
   return done({ name: entry.name, images: frameUseCounts().get(id) ?? 0 });
 }
 
 export function restoreFrame(id: string): ActionResult<{ name: string }> {
-  const library = readLibraryRow();
-  const entry = library.find((e) => e.id === id);
-  if (!entry || entry.deletedAt === undefined) return fail("Ce cadre n'est pas dans la corbeille.");
-  writeLibrary(
-    library.map((e) => {
-      if (e.id !== id) return e;
-      const { deletedAt: _out, ...back } = e;
-      return back;
-    }),
-  );
-  return done({ name: entry.name });
+  const entry = getSqlite()
+    .transaction(() => {
+      const library = readLibraryRow();
+      const { [id]: at, ...rest } = readTrashRow();
+      const found = library.find((e) => e.id === id);
+      if (!found || at === undefined) return null;
+      writeState(library, rest);
+      return found;
+    })
+    .immediate();
+  return entry ? done({ name: entry.name }) : fail("Ce cadre n'est pas dans la corbeille.");
 }
 
-/** Un chemin /media/kit/… est-il cité par un thème (en cours, publié, versions) ou par un autre cadre ? */
-function kitPathInUse(file: string, except: string): boolean {
+/** Un chemin /media/kit/… est-il cité par un thème (en cours, publié, versions) ou par un cadre de la bibliothèque ? */
+function kitPathInUse(file: string): boolean {
   const sqlite = getSqlite();
   const like = `%${file}%`;
   if (sqlite.prepare("select 1 from themes where data like ? or live_data like ? limit 1").get(like, like)) return true;
   if (sqlite.prepare("select 1 from theme_versions where data like ? limit 1").get(like)) return true;
-  return readLibraryRow().some((e) => e.id !== except && Object.values(e.image).some((v) => v === file));
+  return readLibraryRow().some((e) => Object.values(e.image).some((v) => v === file));
 }
 
 /**
  * Suppression DÉFINITIVE d'un cadre À LA CORBEILLE : les images qui le portent repassent à « Aucun » (publié, brouillons, planches), il
  * quitte la bibliothèque, puis ses fichiers sont effacés (sauf ceux qu'un thème ou un autre cadre cite : partagés par hash avec le kit).
+ * Lecture, contrôle et écriture dans UNE transaction ; le tout sous le verrou des cadres (un import ne réécrit pas une liste périmée).
  */
-export async function purgeFrame(id: string): Promise<ActionResult<{ name: string; images: number; touched: FrameTouched }>> {
-  const library = readLibraryRow();
-  const entry = library.find((e) => e.id === id);
-  if (!entry) return fail("Ce cadre n'existe plus.");
-  if (entry.deletedAt === undefined) return fail("Ce cadre n'est pas dans la corbeille.");
-  const images = frameUseCounts().get(id) ?? 0;
-  const touched: FrameTouched = { pages: [], projects: [] };
-  const db = getDb();
-  db.transaction(() => {
-    const { published, drafts } = holders();
-    for (const h of [...published, ...drafts]) {
-      const tree = h.read();
-      const r = visitCustomFrames(tree, (x) => x === id);
-      if (!r.changed) continue;
-      h.write(tree);
-      if (h.page !== null) touched.pages.push(h.page);
-      if (h.project !== undefined) touched.projects.push(h.project);
+export function purgeFrame(id: string): Promise<ActionResult<{ name: string; images: number; touched: FrameTouched }>> {
+  return withFrameLock(async () => {
+    const touched: FrameTouched = { pages: [], projects: [] };
+    const outcome = getSqlite()
+      .transaction((): { entry: FrameEntry; images: number } | { error: string } => {
+        const library = readLibraryRow();
+        const trash = readTrashRow();
+        const entry = library.find((e) => e.id === id);
+        if (!entry) return { error: "Ce cadre n'existe plus." };
+        if (!Object.hasOwn(trash, id)) return { error: "Ce cadre n'est pas dans la corbeille." };
+        const images = frameUseCounts().get(id) ?? 0;
+        const { published, drafts } = holders();
+        for (const h of [...published, ...drafts]) {
+          const tree = h.read();
+          const r = visitCustomFrames(tree, (x) => x === id);
+          if (!r.changed) continue;
+          h.write(tree);
+          if (h.page !== null) touched.pages.push(h.page);
+          if (h.project !== undefined) touched.projects.push(h.project);
+        }
+        const { [id]: _gone, ...rest } = trash;
+        writeState(library.filter((e) => e.id !== id), rest);
+        return { entry, images };
+      })
+      .immediate();
+    if ("error" in outcome) return fail(outcome.error);
+    const { entry, images } = outcome;
+    const storage = getStorage();
+    for (const file of new Set([entry.image.svg, entry.image.avif, entry.image.webp])) {
+      // Relu après le retrait de l'entrée : un autre cadre (même fichier) ou un thème qui le cite le garde.
+      if (!file || !file.startsWith("/media/kit/") || kitPathInUse(file)) continue;
+      await storage.delete(file.slice("/media/".length)).catch((e) => console.error(`[cadres] suppression de ${file} impossible`, e));
     }
-    writeLibrary(library.filter((e) => e.id !== id));
+    return done({ name: entry.name, images, touched });
   });
-  const storage = getStorage();
-  for (const file of new Set([entry.image.svg, entry.image.avif, entry.image.webp])) {
-    if (!file || !file.startsWith("/media/kit/") || kitPathInUse(file, id)) continue;
-    await storage.delete(file.slice("/media/".length)).catch((e) => console.error(`[cadres] suppression de ${file} impossible`, e));
-  }
-  return done({ name: entry.name, images, touched });
 }
 
 /** Cadres à la corbeille depuis plus de `maxAgeMs` (0 = tous) : suppression définitive. */
 export async function purgeTrashedFrames(maxAgeMs: number, now = Date.now()): Promise<{ purged: number; touched: FrameTouched }> {
   const touched: FrameTouched = { pages: [], projects: [] };
   let purged = 0;
-  for (const e of readLibraryRow()) {
-    if (e.deletedAt === undefined || now - e.deletedAt < maxAgeMs) continue;
-    const r = await purgeFrame(e.id);
+  for (const [id, at] of Object.entries(readTrashRow())) {
+    if (now - at < maxAgeMs) continue;
+    const r = await purgeFrame(id);
     if (!r.ok) continue;
     purged++;
     touched.pages.push(...r.data.touched.pages);
