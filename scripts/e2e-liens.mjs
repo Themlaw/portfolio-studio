@@ -62,6 +62,14 @@ const vidRow = q1("select original_name from media where kind = 'video' and stat
 ok("image de test présente", !!imgRow?.original_name);
 ok("vidéo de test présente", !!vidRow?.original_name);
 
+// Menu « … » d'une ligne : ouvre, puis choisit l'entrée (data-testid de l'entrée).
+async function rowAction(row, id) {
+  await row.getByTestId("link-menu").click();
+  await row.getByTestId(id).click();
+}
+const formDialog = () => page.locator("dialog[open]").filter({ has: page.getByTestId("link-form") });
+const saveForm = () => formDialog().getByRole("button", { name: "Enregistrer" }).click();
+
 async function createLink(slug, title, mediaName, allowDownload = true, enabled = true) {
   await page.goto(`${BASE}/admin/liens`, { waitUntil: "networkidle" });
   await page.getByTestId("link-create").click();
@@ -69,8 +77,8 @@ async function createLink(slug, title, mediaName, allowDownload = true, enabled 
   await form.getByTestId("link-slug").fill(slug);
   await form.getByTestId("link-title-fr").fill(title);
   await form.getByTestId("link-pick-media").click();
-  const dialog = page.locator("dialog[open]");
-  await dialog.getByTitle(mediaName).click();
+  const dialog = page.locator("dialog[open]").last();
+  await dialog.getByTitle(mediaName).first().click();
   await page.waitForTimeout(800);
   const cbDl = form.getByTestId("link-allow-download");
   if (allowDownload) await cbDl.check(); else await cbDl.uncheck();
@@ -78,7 +86,7 @@ async function createLink(slug, title, mediaName, allowDownload = true, enabled 
   const enState = await swEn.getAttribute("aria-checked");
   if (enabled && enState !== "true") await swEn.click();
   if (!enabled && enState === "true") await swEn.click();
-  await form.getByTestId("link-save").click();
+  await saveForm();
   await page.waitForTimeout(1500);
 }
 
@@ -104,19 +112,45 @@ for (const [slug, expectDl] of [[slugPdf, true], [slugImg, false], [slugVid, tru
 // désactivation
 await page.goto(`${BASE}/admin/liens`, { waitUntil: "networkidle" });
 const row = page.locator("[data-testid='link-row']", { hasText: slugPdf });
-await row.getByTestId("link-edit").click();
+await rowAction(row, "link-edit");
 const form = page.getByTestId("link-form");
 const swDis = form.getByTestId("link-enabled-switch");
 if (await swDis.getAttribute("aria-checked") === "true") await swDis.click();
-await form.getByTestId("link-save").click();
+await saveForm();
 await page.waitForTimeout(1500);
 const resDisabled = await fetch(`${BASE}/fr/l/${slugPdf}`);
 ok("lien désactivé : 404", resDisabled.status === 404, String(resDisabled.status));
 
+// A7 : changer le nom court d'un lien existant demande confirmation (pas à la création)
+await page.goto(`${BASE}/admin/liens`, { waitUntil: "networkidle" });
+const rowA7 = page.locator("[data-testid='link-row']", { hasText: slugImg });
+await rowAction(rowA7, "link-edit");
+await page.getByTestId("link-slug").fill(`${slugImg}-b`);
+await saveForm();
+await page.waitForTimeout(500);
+ok("A7 : avertissement avant de changer le nom court", await page.getByTestId("slug-warning").isVisible());
+ok("A7 : rien n'est encore enregistré", q1("select count(*) n from share_links where slug = ?", `${slugImg}-b`).n === 0);
+await page.locator("dialog[open]").last().getByRole("button", { name: "Annuler" }).click();
+await page.waitForTimeout(300);
+await saveForm();
+await page.waitForTimeout(500);
+await page.locator("dialog[open]").last().getByRole("button", { name: "Changer le nom court" }).click();
+await page.waitForTimeout(1500);
+ok("A7 : le nom court change après confirmation", q1("select count(*) n from share_links where slug = ?", `${slugImg}-b`).n === 1);
+const rGone = await fetch(`${BASE}/fr/l/${slugImg}`);
+ok("A7 : l'ancienne adresse ne répond plus", rGone.status === 404, String(rGone.status));
+// on remet le nom d'origine pour la suite
+await page.goto(`${BASE}/admin/liens`, { waitUntil: "networkidle" });
+await rowAction(page.locator("[data-testid='link-row']", { hasText: `${slugImg}-b` }), "link-edit");
+await page.getByTestId("link-slug").fill(slugImg);
+await saveForm();
+await page.locator("dialog[open]").last().getByRole("button", { name: "Changer le nom court" }).click();
+await page.waitForTimeout(1500);
+
 // suppression
 await page.goto(`${BASE}/admin/liens`, { waitUntil: "networkidle" });
 const row2 = page.locator("[data-testid='link-row']", { hasText: slugPdf });
-await row2.getByTestId("link-delete").click();
+await rowAction(row2, "link-delete");
 await page.locator("dialog[open]").getByRole("button", { name: "Supprimer" }).click();
 await page.waitForTimeout(1500);
 const resDeleted = await fetch(`${BASE}/fr/l/${slugPdf}`);
@@ -166,7 +200,7 @@ async function createAudioLink(slug, allowDownload) {
   await form.getByTestId("link-title-fr").fill("Audio test");
   await form.locator('input[type="file"]').first().setInputFiles(wavPath);
   for (let i = 0; i < 60; i++) {
-    const r = q1("select id, status from media where original_name = ? order by id desc", wavName);
+    const r = q1("select id, status from media where original_name = ? or (kind = 'audio' and original_name like 'audio-test-%') order by id desc", wavName);
     if (r?.status === "ready") break;
     await page.waitForTimeout(2000);
   }
@@ -175,7 +209,7 @@ async function createAudioLink(slug, allowDownload) {
   if (allowDownload) await cbDl.check().catch(() => {}); else await cbDl.uncheck().catch(() => {});
   const swEn = form.getByTestId("link-enabled-switch");
   if (await swEn.getAttribute("aria-checked") !== "true") await swEn.click();
-  await form.getByTestId("link-save").click();
+  await saveForm();
   await page.waitForTimeout(1500);
 }
 
@@ -195,7 +229,7 @@ const htmlDl = await resDl.text();
 ok("audio dl : bouton présent", htmlDl.includes('data-testid="share-download"'));
 
 // Service du média : audio/wav, pas attachment, Range -> 206
-const audioRow = q1("select key from media where original_name = ? and kind = 'audio' order by id desc", wavName);
+const audioRow = q1("select key from media where kind = 'audio' and (original_name = ? or original_name like 'audio-test-%') order by id desc", wavName);
 const mediaUrl = `${BASE}/media/${audioRow.key}`;
 const rHead = await fetch(mediaUrl);
 ok("audio media : 200", rHead.status === 200, String(rHead.status));
@@ -212,8 +246,8 @@ ok("audio media dl : attachment", (rDl.headers.get("content-disposition") || "")
 // ---- Nouveaux comportements (modale, aperçu, interrupteur) ------------------
 await page.goto(`${BASE}/admin/liens`, { waitUntil: "networkidle" });
 await page.getByTestId("link-create").click();
-ok("formulaire dans dialog[open]", await page.locator("dialog[open][data-testid='link-form']").count() === 1);
-await page.getByTestId("link-cancel").click();
+ok("formulaire dans dialog[open]", await formDialog().count() === 1);
+await formDialog().getByRole("button", { name: "Annuler" }).click();
 await page.waitForTimeout(300);
 
 // normalisation du slug pendant la frappe
@@ -222,32 +256,34 @@ const fNorm = page.getByTestId("link-form");
 await fNorm.getByTestId("link-slug").fill("Bande_Demo");
 const slugNorm = await fNorm.getByTestId("link-slug").inputValue();
 ok("slug normalisé pendant la frappe", slugNorm === "bande-demo", slugNorm);
-const addrText = (await fNorm.locator("p.mono").first().textContent()) || "";
-ok("adresse finale affichée", addrText.endsWith("/l/bande-demo"), addrText);
-await fNorm.getByTestId("link-cancel").click();
+const addrText = (await fNorm.locator(".tl-affix__part").first().textContent()) || "";
+ok("préfixe de l'adresse affiché", addrText.trim() === "/fr/l/", addrText);
+await formDialog().getByRole("button", { name: "Annuler" }).click();
 await page.waitForTimeout(300);
 
 // aucune balise média dans la liste par défaut
-const mediaInList = await page.locator("[data-testid='link-row'] img, [data-testid='link-row'] video, [data-testid='link-row'] audio").count();
-ok("aucun média dans la liste par défaut", mediaInList === 0);
+const mediaInList = await page.locator("[data-testid='link-row'] video, [data-testid='link-row'] audio").count();
+ok("aucun lecteur vidéo/audio dans la liste par défaut (vignettes seulement)", mediaInList === 0);
 
 // aperçu s'ouvre et se ferme
 const firstRow = page.locator("[data-testid='link-row']").first();
-await firstRow.getByTestId("link-preview").click();
+await rowAction(firstRow, "link-preview");
 await page.waitForTimeout(500);
-ok("aperçu ouvert", await page.locator("[data-testid='link-preview-dialog'][open]").count() === 1);
+ok("aperçu ouvert", await page.getByTestId("link-preview-dialog").isVisible());
 await page.keyboard.press("Escape");
 await page.waitForTimeout(500);
-ok("aperçu fermé", await page.locator("[data-testid='link-preview-dialog'][open]").count() === 0);
+ok("aperçu fermé", (await page.getByTestId("link-preview-dialog").count()) === 0);
 
 // ---- Remplacement du fichier d'un lien -------------------------------------
 const slugPdfReplace = `pdf-replace-${suffix}`;
 await createLink(slugPdfReplace, "Titre PDF remplace", pdfName, true, true);
 
 const replaceRow = page.locator("[data-testid='link-row']", { hasText: slugPdfReplace }).first();
-await replaceRow.getByTestId("link-replace").click();
+await rowAction(replaceRow, "link-replace");
+await page.waitForTimeout(500);
+await page.locator("dialog[open]").getByRole("button", { name: "Choisir dans la médiathèque" }).click();
 await page.waitForTimeout(800);
-await page.locator("dialog[open]").getByTitle(imgRow.original_name).click();
+await page.locator("dialog[open]").last().getByTitle(imgRow.original_name).first().click();
 await page.waitForTimeout(2000);
 
 const resReplace = await fetch(`${BASE}/fr/l/${slugPdfReplace}`);
