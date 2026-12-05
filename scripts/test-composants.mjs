@@ -322,6 +322,8 @@ live.exec("ALTER TABLE projects DROP COLUMN layout; ALTER TABLE projects DROP CO
 live.exec("ALTER TABLE media DROP COLUMN last_import_at; ALTER TABLE media DROP COLUMN taken_at; ALTER TABLE media DROP COLUMN taken_checked;");
 // 0032 (liens partageables) : table rejouée aussi.
 live.exec("DROP TABLE IF EXISTS share_links;");
+// 0034 (lot Messages) : colonne read_at sur messages rejouée aussi.
+live.exec("ALTER TABLE messages DROP COLUMN read_at;");
 // 0033 (lot fichiers partageables) : colonne purpose sur uploads rejouée aussi.
 live.exec("ALTER TABLE uploads DROP COLUMN purpose;");
 // 0029 (lot 60, Mon thème) : rejouée aussi.
