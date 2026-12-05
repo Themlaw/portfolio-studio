@@ -84,6 +84,8 @@ async function framePng(color = RED, bottom = 60) {
 /** SVG 300 × 300 : cadre bleu de 30 de large, trou central (evenodd). */
 const frameSvg = () => Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><path fill-rule="evenodd" fill="rgb(30,60,200)" d="M0 0H300V300H0Z M30 30V270H270V30Z"/></svg>');
 const library = () => JSON.parse(q1("select value from settings where key = 'frameLibrary'")?.value ?? '{"frames":[]}').frames;
+/** Corbeille des cadres : réglage à part `frameTrash` (id → date en ms). */
+const trashedAt = (id) => JSON.parse(q1("select value from settings where key = 'frameTrash'")?.value ?? "{}")[id];
 
 /* ---- Aides de la toile ----------------------------------------------------------------------------------------------------- */
 async function canvas() {
@@ -199,6 +201,7 @@ if (run("L") || run("A") || run("M") || run("D") || run("Z"))
   await section("L", async () => {
     // Rejouable : la bibliothèque repart vide (les cadres du run précédent, en corbeille depuis D3, ou ceux d'autres suites fausseraient les comptes).
     sql((db) => db.prepare("insert into settings (key, value) values ('frameLibrary', ?) on conflict(key) do update set value = excluded.value").run(JSON.stringify({ frames: [] })));
+    sql((db) => db.prepare("delete from settings where key = 'frameTrash'").run());
     await page.goto(`${BASE}/admin/cadres`, { waitUntil: "networkidle" });
     const links = await page.locator(".tl-nav a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
     ok("L1 l'entrée « Cadres » est dans le menu, sous « Thèmes » (après Papiers peints, lot 78)", links.indexOf("/admin/cadres") === links.indexOf("/admin/papiers-peints") + 1 && links.indexOf("/admin/papiers-peints") === links.indexOf("/admin/themes") + 1, JSON.stringify(links));
@@ -355,7 +358,7 @@ if (run("D"))
     ok("D2 la boîte annonce « utilisé par N images », qu'elles le gardent, et la Corbeille", /utilisé par [1-9]\d* images?/.test(text) && /gardent/.test(text) && /Corbeille/.test(text), text);
     await shot(page, "d-confirmation");
     await dlg.getByRole("button", { name: "Mettre à la corbeille" }).click();
-    ok("D3 le cadre est à la corbeille (restaurable) : plus dans la liste, toujours dans le réglage avec sa date", await waitFor(() => library().find((f) => f.id === A.id)?.deletedAt > 0, 30000) && (await waitFor(async () => (await page.locator(`[data-testid="frame"][data-frame-id="${A.id}"]`).count()) === 0, 20000)));
+    ok("D3 le cadre est à la corbeille (restaurable) : plus dans la liste, toujours dans le réglage avec sa date", await waitFor(() => (library().some((f) => f.id === A.id) && trashedAt(A.id) > 0), 30000) && (await waitFor(async () => (await page.locator(`[data-testid="frame"][data-frame-id="${A.id}"]`).count()) === 0, 20000)));
     ok("D3 « Annuler » est proposé (toast 10 s)", (await page.getByRole("button", { name: "Annuler" }).count()) >= 1);
     const published = sql((db) => db.prepare("select props from blocks where props like '%\"custom\"%' or props like '%\"frame\"%'").all()).map((r) => r.props).join("\n");
     ok("D4 les images publiées le portent toujours (rien n'est touché à la mise à la corbeille)", published.includes(A.id));
@@ -386,7 +389,7 @@ if (run("D"))
     await page.goto(`${BASE}/admin/cadres`, { waitUntil: "networkidle" });
     await page.locator(`[data-testid="frame"][data-frame-id="${B.id}"] [data-testid="frame-delete"]`).click();
     await page.locator("dialog[open]").getByRole("button", { name: "Mettre à la corbeille" }).click();
-    ok("D13 un cadre utilisé par un BROUILLON : la mise à la corbeille n'y touche pas", (await waitFor(() => library().find((f) => f.id === B.id)?.deletedAt > 0, 30000)) && draftBlocks(PHOTOS).find((x) => x.uid === "d1")?.props.look?.frame?.kind === "custom");
+    ok("D13 un cadre utilisé par un BROUILLON : la mise à la corbeille n'y touche pas", (await waitFor(() => (library().some((f) => f.id === B.id) && trashedAt(B.id) > 0), 30000)) && draftBlocks(PHOTOS).find((x) => x.uid === "d1")?.props.look?.frame?.kind === "custom");
     await page.goto(`${BASE}/admin/corbeille`, { waitUntil: "networkidle" });
     await page.locator(`[data-trash-id="${B.id}"] [data-testid="frame-purge"]`).click();
     await page.locator("dialog[open]").getByRole("button", { name: "Supprimer définitivement" }).click();
