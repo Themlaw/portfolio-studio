@@ -1207,6 +1207,18 @@ if (ONLY === "J") {
 }
 
 // Vérification de fin de suite, rejouée par chaque partie (ONLY=…) : comptée PASS une seule fois (PREP_QUIET=1 dans les autres, lib/parts.mjs).
+// Remise en état : menu et réseaux publiés par la section I, nom du site publié par la section Q (les suites suivantes repartent du jeu de départ).
+{
+  const db = new Database(path.join(process.env.DATA_DIR ?? "data", "portfolio.db"));
+  db.pragma("busy_timeout = 5000");
+  const put = db.prepare("insert into settings (key, value) values (?, ?) on conflict(key) do update set value = excluded.value");
+  put.run("nav", JSON.stringify([2, 3, 4, 5].map((pageId) => ({ kind: "page", pageId }))));
+  put.run("socials", JSON.stringify(["Instagram", "Tumblr", "LinkedIn"].map((label) => ({ label, href: "#" }))));
+  const site = JSON.parse(db.prepare("select value from settings where key = 'site'").get()?.value ?? "{}");
+  if (site.name?.fr === "Atelier Camille") put.run("site", JSON.stringify({ ...site, name: { fr: "Nom synthétique 97", en: "" } }));
+  db.close();
+}
+resetSeedPages(); // contenu des pages (formulaire de contact posé sur « À propos », planches, grille de vidéos…)
 sharedOk(ok)("aucune erreur JavaScript", errors.length === 0, errors.slice(0, 3).join(" | "));
 await browser.close();
 console.log(failures ? `${failures} échec(s)` : "tout est passé");

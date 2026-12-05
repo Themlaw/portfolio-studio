@@ -32,6 +32,8 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { chromium } from "playwright";
 
+import { resetSeedPages } from "./lib/seed-pages.mjs";
+
 const BASE = process.env.BASE ?? "http://localhost:3001";
 const EMAIL = process.env.ADMIN_EMAIL;
 const PASSWORD = process.env.ADMIN_PASSWORD;
@@ -63,6 +65,15 @@ const q = (sql, ...args) => {
 const draftOf = (id) => JSON.parse(q("select draft from pages where id = ?", id)[0]?.draft ?? "null");
 const setting = (key) => JSON.parse(q("select value from settings where key = ?", key)[0]?.value ?? "null");
 const run = (k) => !ONLY || ONLY.split(",").includes(k);
+
+// Rejouable : pages du jeu de départ et menu d'origine (une autre suite y laisse un formulaire de contact, un lien « Boutique »…).
+resetSeedPages();
+{
+  const db = new Database(path.join(process.env.DATA_DIR ?? "data", "portfolio.db"));
+  db.pragma("busy_timeout = 5000");
+  db.prepare("insert into settings (key, value) values ('nav', ?) on conflict(key) do update set value = excluded.value").run(JSON.stringify([2, 3, 4, 5].map((pageId) => ({ kind: "page", pageId }))));
+  db.close();
+}
 
 const browser = await chromium.launch({ args: ["--disable-gpu", "--renderer-process-limit=2", "--disable-extensions", "--js-flags=--max-old-space-size=256"] });
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -793,23 +804,26 @@ if (run("C")) {
     ok("C9 panneau : clic dans la toile, le menu des polices se ferme", await waitFor(async () => (await page.locator(".fm").count()) === 0, 5000));
   }
 
-  /* C10. Admin en largeur de téléphone : menu repliable. */
+  /* C10. Admin en largeur de téléphone : onglets en bas, bouton « Plus » qui ouvre la feuille des autres écrans (Table lumineuse). */
   const mobile = await ctx.newPage();
   await mobile.setViewportSize({ width: 390, height: 800 });
   await mobile.goto(`${BASE}/admin`, { waitUntil: "domcontentloaded" });
-  // Un clic avant l'hydratation est perdu : on recommence tant que le menu n'est pas ouvert.
-  const sidebarOpen = async () => (await mobile.locator("#a-sidebar").getAttribute("data-open")) === "true";
+  // Un clic avant l'hydratation est perdu : on recommence tant que la feuille n'est pas ouverte.
+  const moreOpen = async () => (await mobile.locator("#a-more").count()) === 1;
   ok(
-    "C10 menu mobile ouvert",
+    "C10 menu mobile ouvert (feuille « Plus »)",
     await waitFor(async () => {
-      if (await sidebarOpen()) return true;
-      await mobile.getByRole("button", { name: "Menu" }).click();
+      if (await moreOpen()) return true;
+      await mobile.locator(".tl-tabbar").getByRole("button", { name: "Plus" }).click();
       await sleep(500);
-      return sidebarOpen();
+      return moreOpen();
     }, 20000),
   );
-  await mobile.mouse.click(380, 790);
-  ok("C10 clic à l'extérieur : le menu mobile se ferme", await waitFor(async () => (await mobile.locator("#a-sidebar").getAttribute("data-open")) === "false", 5000));
+  // Au-dessus de la feuille (si elle ne couvre pas tout l'écran), sinon Échap : les deux ferment la feuille (useDismiss).
+  const sheetBox = await mobile.locator("#a-more").boundingBox();
+  if (sheetBox && sheetBox.y > 24) await mobile.mouse.click(195, sheetBox.y / 2);
+  else await mobile.keyboard.press("Escape");
+  ok("C10 clic à l'extérieur (ou Échap) : la feuille se ferme", await waitFor(async () => (await mobile.locator("#a-more").count()) === 0, 5000));
   await mobile.close();
 
   /* C11. Barre « Changer le fond » de l'ouverture (en bas à droite) : entière dans la toile, sur une ligne. */
