@@ -97,8 +97,13 @@ const toast = async (text) => {
 const goto = (p, opts = { waitUntil: "networkidle" }) => page.goto(`${BASE}${p}`, opts);
 /** Supprime depuis une ligne / carte : bouton « Supprimer » puis confirmation du dialogue. */
 async function confirmDelete(row, confirmName = "Supprimer") {
-  await row.getByRole("button", { name: "Supprimer" }).click();
+  await openDelete(row);
   await page.locator("dialog[open]").getByRole("button", { name: confirmName, exact: true }).click();
+}
+/** Menu « … » de la ligne (page) ou de la carte (projet), puis « Supprimer… » : la fenêtre de confirmation s'ouvre. */
+async function openDelete(row) {
+  await row.getByRole("button", { name: /^Plus d'actions pour / }).click();
+  await page.getByRole("menuitem", { name: "Supprimer…" }).click();
 }
 
 const created = { pages: [], projects: [], media: [] };
@@ -136,16 +141,16 @@ try {
 
   // Publiée depuis la liste, pour voir la page quitter le site.
   await goto("/admin/pages");
-  const row = () => page.locator("tr", { hasText: "Carnets 23" });
+  const row = () => page.locator("[data-testid=page-row]", { hasText: "Carnets 23" });
   await row().getByRole("button", { name: "Mettre en ligne", exact: true }).click();
   await toast("en ligne");
   ok("A6 page publiée : 200 en public", (await anon("/fr/carnets-23")).status === 200);
 
   // F1 : l'adresse est en petit et en gris sous le titre.
-  const sub = row().locator(".a-sub");
+  const sub = row().locator(".tl-table__sub");
   const subStyle = await sub.evaluate((el) => {
     const s = getComputedStyle(el);
-    const t = getComputedStyle(el.closest("td").querySelector("a"));
+    const t = getComputedStyle(el.closest("td").querySelector(".tl-table__title a"));
     return { size: parseFloat(s.fontSize), color: s.color, titleColor: t.color, titleSize: parseFloat(t.fontSize), text: el.textContent };
   });
   ok("F1 Pages : le titre d'abord, l'adresse en petit et en gris dessous", subStyle.size < subStyle.titleSize && subStyle.color !== subStyle.titleColor && /\/fr\/carnets-23/.test(subStyle.text), JSON.stringify(subStyle));
@@ -158,7 +163,7 @@ try {
   const undo = page.locator(".tl-toast__action", { hasText: "Annuler" });
   ok("B1 toast « Supprimé · Annuler » affiché", (await undo.count()) === 1);
   await shot("a-toast-supprime");
-  ok("A7 la page quitte le site (404), liste et menu public", (await anon("/fr/carnets-23")).status === 404 && (await row().count()) === 0);
+  ok("A7 la page quitte le site (404), liste et menu public", (await waitFor(async () => (await anon("/fr/carnets-23")).status === 404)) && (await waitFor(async () => (await row().count()) === 0)));
   ok("A8 la ligne est gardée à la corbeille (date posée), pas effacée", Boolean(dbq("select deleted_at d from pages where id = ?", pageId)[0]?.d));
   await sleep(8000);
   ok("A9 le toast est toujours là après 8 s", await undo.isVisible());
@@ -196,22 +201,22 @@ try {
 
   // Page montrée par un bloc : refus annoncé d'avance.
   await goto("/admin/pages");
-  await page.locator("tr", { hasText: "Personnages" }).getByRole("button", { name: "Supprimer" }).click();
+  await openDelete(page.locator("[data-testid=page-row]", { hasText: "Personnages" }));
   d = page.locator("dialog[open]");
-  const refs = await d.locator(".a-refs").innerText();
+  const refs = await d.locator(".pc-refs").innerText();
   ok("A16 page citée : les rubriques sont listées dès l'ouverture du dialogue", /Entrées des collections|Projet mis en avant|Lien vers une page/.test(refs) && /Accueil/.test(refs), refs);
   ok("A16b le bouton « Supprimer » est inactif (jamais proposé pour un refus annoncé)", await d.getByRole("button", { name: "Supprimer", exact: true }).isDisabled());
-  ok("A16c chaque bloc cité est un lien vers l'éditeur de sa page", (await d.locator(".a-refs a").first().getAttribute("href"))?.endsWith("/editer") === true);
+  ok("A16c chaque bloc cité est un lien vers l'éditeur de sa page", (await d.locator(".pc-refs a").first().getAttribute("href"))?.endsWith("/editer") === true);
   await shot("a16-page-citee");
   await d.getByRole("button", { name: "Annuler" }).click();
 
   /* ======================= B. Projets ======================= */
-  await goto("/admin/pages#projets");
+  await goto("/admin/projets");
   await createProjectUi(page, "Projet 23");
   const projectId = Number(page.url().split("/").pop());
   created.projects.push(projectId);
-  await goto("/admin/pages#projets");
-  const card = () => page.locator(".a-project-card", { hasText: "Projet 23" });
+  await goto("/admin/projets");
+  const card = () => page.locator("[data-testid=project-card]", { hasText: "Projet 23" });
   await confirmDelete(card(), "Supprimer le projet");
   await toast("Supprimé");
   ok("B2 projet supprimé : hors de la liste, gardé à la corbeille", (await waitFor(async () => (await card().count()) === 0)) && Boolean(dbq("select deleted_at d from projects where id = ?", projectId)[0]?.d));
@@ -225,7 +230,7 @@ try {
   ok("B4 vue Corbeille des projets", (await page.locator('[data-testid="corbeille-ligne"]', { hasText: "Projet 23" }).count()) === 1);
   await page.locator('[data-testid="corbeille-ligne"]', { hasText: "Projet 23" }).getByRole("button", { name: "Restaurer" }).click();
   await toast("restauré");
-  await goto("/admin/pages#projets");
+  await goto("/admin/projets");
   ok("B5 Restaurer : de retour dans la liste", (await card().count()) === 1);
   await confirmDelete(card(), "Supprimer le projet");
   await toast("Supprimé");
@@ -235,10 +240,10 @@ try {
 
   // Projet cité : refus annoncé d'avance.
   const cited = dbq("select p.id, json_extract(p.title,'$.fr') t from projects p where exists (select 1 from blocks b where b.props like '%\"project\":\"' || p.slug || '\"%') limit 1")[0];
-  await goto("/admin/pages#projets");
-  await page.locator(".a-project-card", { hasText: cited.t }).first().getByRole("button", { name: "Supprimer" }).click();
+  await goto("/admin/projets");
+  await openDelete(page.locator("[data-testid=project-card]", { hasText: cited.t }).first());
   d = page.locator("dialog[open]");
-  ok("B7 projet cité : blocs listés, bouton « Supprimer le projet » inactif", (await d.locator(".a-refs li").count()) > 0 && (await d.getByRole("button", { name: "Supprimer le projet" }).isDisabled()));
+  ok("B7 projet cité : blocs listés, bouton « Supprimer le projet » inactif", (await d.locator(".pc-refs li").count()) > 0 && (await d.getByRole("button", { name: "Supprimer le projet" }).isDisabled()));
   await d.getByRole("button", { name: "Annuler" }).click();
 
   /* ======================= C. Médias ======================= */
@@ -344,6 +349,8 @@ try {
   created.media.length = 0;
 
   /* ======================= D. Thèmes (lot 60 : modèles, Mon thème) ======================= */
+  // E2E_SANS_THEMES=1 : saute cette section (elle change le thème en ligne : à ne pas lancer pendant qu'une autre suite travaille sur les thèmes).
+  if (process.env.E2E_SANS_THEMES !== "1") {
   await goto("/admin/themes", { waitUntil: "load" });
   await page.locator('[data-testid="mine-section"]').waitFor();
   await page.waitForTimeout(700);
@@ -374,9 +381,11 @@ try {
   await page.waitForURL(/\/admin\/themes\/mon-theme\/kit/);
   ok("D6b « Renvoyer le kit rempli… » ouvre l'écran du kit de Mon thème", true);
 
+  }
+
   /* ======================= E. Réglages ======================= */
   await goto("/admin/reglages");
-  const adv = page.locator("details.a-adv");
+  const adv = page.locator("details.a-advanced");
   ok("E1 « Avancé » est replié par défaut, le diagnostic réseau y est caché", (await adv.count()) === 1 && (await adv.getAttribute("open")) === null && !(await page.locator("#diagnostic").isVisible()));
   await adv.locator("summary").click();
   ok("E1b ouvert : le diagnostic apparaît", await page.locator("#diagnostic").isVisible());
@@ -417,7 +426,7 @@ try {
   ok("G0 média de test traité", await waitFor(() => dbq("select status s from media where original_name = 'bloque-23.png'")[0]?.s === "ready", 60000));
   const bmid = dbq("select id from media where original_name = 'bloque-23.png'")[0].id;
   created.media.push(bmid);
-  await goto("/admin/pages#projets");
+  await goto("/admin/projets");
   await createProjectUi(page, "Bloqueur 23");
   const bpid = Number(page.url().split("/").pop());
   created.projects.push(bpid);
@@ -430,8 +439,8 @@ try {
   };
   await openMedia();
   ok("G1 média utilisé par un projet : suppression bloquée", await panel.getByRole("button", { name: "Supprimer l'image" }).isDisabled());
-  await goto("/admin/pages#projets");
-  await confirmDelete(page.locator(".a-project-card", { hasText: "Bloqueur 23" }), "Supprimer le projet");
+  await goto("/admin/projets");
+  await confirmDelete(page.locator("[data-testid=project-card]", { hasText: "Bloqueur 23" }), "Supprimer le projet");
   await toast("Supprimé");
   await openMedia();
   ok("G2 projet à la corbeille : le média reste bloqué, et le dit", (await panel.getByRole("button", { name: "Supprimer l'image" }).isDisabled()) && /projet à la corbeille/.test(await panel.innerText()));
@@ -453,9 +462,10 @@ try {
   await panel.getByRole("button", { name: "Supprimer l'image" }).click();
   await page.locator("dialog[open]").getByRole("button", { name: "Supprimer", exact: true }).click();
   await toast("Supprimé");
-  await page.getByRole("tab", { name: /Corbeille/ }).click();
-  await page.locator("figure.ml-thumb", { hasText: "bloque-23.png" }).locator("[data-testid=media-tile]").click();
-  await page.getByRole("button", { name: "Supprimer définitivement" }).click();
+  // La corbeille des médias est la section « Médias » de la page Corbeille (le lien « Corbeille · n » de la médiathèque y mène).
+  await goto("/admin/corbeille");
+  await page.locator('#panel-trash .a-media-tile[title="bloque-23.png"]').click();
+  await page.locator("aside").getByRole("button", { name: "Supprimer définitivement" }).click();
   await page.locator('[data-testid="confirmation-definitive"]').getByRole("button", { name: "Supprimer définitivement" }).click();
   ok("G6 média supprimé définitivement (ligne effacée)", await waitFor(() => dbq("select id from media where id = ?", bmid).length === 0));
   created.media.length = 0;
@@ -469,24 +479,24 @@ try {
   const vid = Number(page.url().split("/").at(-2));
   created.pages.push(vid);
   await goto("/admin/pages");
-  await confirmDelete(page.locator("tr", { hasText: "Vidable 23" }));
+  await confirmDelete(page.locator("[data-testid=page-row]", { hasText: "Vidable 23" }));
   await toast("Supprimé");
   await goto("/admin/pages?vue=corbeille");
-  await page.getByRole("button", { name: "Vider la corbeille" }).click();
+  await page.getByRole("button", { name: "Vider la corbeille" }).first().click(); // la page Corbeille répète le bouton par section : le même effet partout
   const conf2 = page.locator('[data-testid="confirmation-definitive"]');
   ok("G7 « Vider la corbeille » : confirmation intégrée, éléments comptés", /1 élément/.test(await conf2.innerText()) && /1 page/.test(await conf2.innerText()), await conf2.innerText());
   await conf2.getByRole("button", { name: "Annuler" }).click();
   ok("G7b Annuler : la page est toujours à la corbeille", dbq("select id from pages where id = ?", vid).length === 1);
-  await page.getByRole("button", { name: "Vider la corbeille" }).click();
+  await page.getByRole("button", { name: "Vider la corbeille" }).first().click(); // la page Corbeille répète le bouton par section : le même effet partout
   await page.locator('[data-testid="confirmation-definitive"]').getByRole("button", { name: "Vider la corbeille" }).click();
   await toast("Corbeille vidée");
-  ok("G8 corbeille vidée : plus rien, ni en base ni à l'écran", (await waitFor(async () => (await page.locator('[data-testid="corbeille-vide"]').count()) === 1)) && dbq("select id from pages where id = ?", vid).length === 0);
+  ok("G8 corbeille vidée : plus rien, ni en base ni à l'écran", (await waitFor(async () => (await page.locator('[data-testid="corbeille-vide"]').count()) >= 1)) && dbq("select id from pages where id = ?", vid).length === 0);
   created.pages.length = 0;
 
   ok("Z aucune erreur JavaScript dans l'admin", errors.length === 0, errors.slice(0, 3).join(" | "));
 } catch (e) {
   failures++;
-  console.log("FAIL exception :", e.message.split("\n")[0]);
+  console.log("FAIL exception :", e.message.split("\n").slice(0, 3).join(" | "), "@", /e2e-admin23\.mjs:\d+/.exec(e.stack ?? "")?.[0] ?? "");
   await page.screenshot({ path: path.join(SHOTS ?? ".", "e2e-admin23-echec.png"), fullPage: true }).catch(() => {});
 } finally {
   // Remise en état : brouillon du site retiré, éléments de l'essai (corbeille comprise) purgés.
