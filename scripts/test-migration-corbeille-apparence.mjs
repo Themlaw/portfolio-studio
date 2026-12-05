@@ -9,7 +9,7 @@
  *     base de dev) est converti sans perdre d'entrée ;
  *  3. RETOUR ARRIÈRE : le lecteur de `main` (instantané du schéma d'avant, copié ici) relit un état écrit par cette version avec TOUS
  *     les cadres, corbeille comprise, et la même feuille CSS ; une réécriture par `main` ne perd donc rien. Quand git est disponible,
- *     le lecteur est le VRAI `src/themes/frame-library.ts` de `main` (`git show`), et la copie recopiée ici est comparée à lui ;
+ *     le lecteur est le VRAI `src/themes/frame-library.ts` de la v1.5.0, dernière version sans corbeille des cadres (`git show v1.5.0`), et la copie recopiée ici est comparée à lui ;
  *     une base au format de la première corbeille (champ `deletedAt`) est convertie une seule fois au démarrage (idempotent) ;
  *  4. un cadre à la corbeille garde sa règle CSS mais n'est plus proposé ; vrai réimport du même dessin (SVG réel) : il ressort de la
  *     corbeille sous son ancien nom, sans doublon ;
@@ -201,7 +201,7 @@ const mainReadCopy = (raw) => {
 const loadMainReader = async () => {
   try {
     const { execFileSync } = await import("node:child_process");
-    const src = execFileSync("git", ["show", "main:src/themes/frame-library.ts"], { cwd: ROOT, stdio: ["ignore", "pipe", "ignore"], encoding: "utf8" });
+    const src = execFileSync("git", ["show", "v1.5.0:src/themes/frame-library.ts"], { cwd: ROOT, stdio: ["ignore", "pipe", "ignore"], encoding: "utf8" });
     // Sous node_modules/.cache : `zod` se résout depuis là ; supprimé aussitôt chargé.
     const dirCache = path.join(ROOT, "node_modules", ".cache");
     mkdirSync(dirCache, { recursive: true });
@@ -218,7 +218,7 @@ const loadMainReader = async () => {
 };
 const realMainRead = await loadMainReader();
 const mainRead = realMainRead ?? mainReadCopy;
-console.log(realMainRead ? "(lecteur de main : git show main:src/themes/frame-library.ts)" : "(git indisponible : lecteur de main = copie du test)");
+console.log(realMainRead ? "(lecteur de la v1.5.0 : git show v1.5.0:src/themes/frame-library.ts)" : "(git indisponible : lecteur de main = copie du test)");
 
 await test("le lecteur de main recopié ici est fidèle au vrai (git show main), quand git est disponible", () => {
   if (!realMainRead) return;
