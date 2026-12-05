@@ -2859,7 +2859,7 @@ let r;
 r = await act("setMediaTagsAction", [mA, ["x".repeat(41)]]);
 ok("TAG1 libellé de 41 caractères refusé (40 au plus)", !good(r) && /40 caractères/.test(r.text), r.text.slice(0, 160));
 r = await act("setMediaTagsAction", [mA, Array.from({ length: 21 }, (_, i) => `tag ${i}`)]);
-ok("TAG2 21 tags sur un média refusés (20 au plus)", !good(r) && /20 tags au plus/.test(r.text), r.text.slice(0, 160));
+ok("TAG2 21 tags sur un média refusés (20 au plus)", !good(r) && /20 étiquettes au plus/.test(r.text), r.text.slice(0, 160));
 r = await act("setMediaTagsAction", [mA, Array.from({ length: 20 }, (_, i) => `tag ${i}`)]);
 ok("TAG2b 20 tags acceptés", good(r) && tagsOf(mA).length === 20);
 // Équivalences Unicode : un seul tag ; clé vide refusée.
@@ -2949,7 +2949,7 @@ ok("TAG11 ingestion refusée (415) : le tag demandé n'est pas créé", wavT.sta
   const img = await pngT("#a0a0a0");
   const first = await simple(JSON.stringify(Array.from({ length: 20 }, (_, i) => `plein ${i}`)), img, "plein.png");
   const again = await simple(JSON.stringify(["vingt et unième"]), img, "plein-bis.png");
-  ok("TAG12 dédoublonnage vers un média à 20 tags : envoi accepté, tagWarning, tags inchangés", first.status === 200 && again.status === 200 && again.body.media.id === first.body.media.id && /20 tags au plus/.test(again.body.media.tagWarning ?? "") && tagsOf(first.body.media.id).length === 20, JSON.stringify(again.body).slice(0, 160));
+  ok("TAG12 dédoublonnage vers un média à 20 tags : envoi accepté, tagWarning, tags inchangés", first.status === 200 && again.status === 200 && again.body.media.id === first.body.media.id && /20 étiquettes au plus/.test(again.body.media.tagWarning ?? "") && tagsOf(first.body.media.id).length === 20, JSON.stringify(again.body).slice(0, 160));
 }
 // Ajout / retrait : ids inexistants, mélangés, au-delà de 1000 ; lot sur plusieurs médias.
 {
@@ -2961,7 +2961,7 @@ ok("TAG11 ingestion refusée (415) : le tag demandé n'est pas créé", wavT.sta
   // Lot : A a 20 tags, C en a peu → refus global (rollback), C intact.
   const cBefore = tagsOf(mC);
   const batch = await act("addMediaTagsAction", [[mC, mA], ["lot 1", "lot 2"]]);
-  ok("TAG14 ajout par lot dépassant 20 sur un média : refus global, aucun média modifié", !good(batch) && /20 tags au plus/.test(batch.text) && JSON.stringify(tagsOf(mC)) === JSON.stringify(cBefore) && !query(dirT, "select id from tags where key = 'lot 1'"), batch.text.slice(0, 120));
+  ok("TAG14 ajout par lot dépassant 20 sur un média : refus global, aucun média modifié", !good(batch) && /20 étiquettes au plus/.test(batch.text) && JSON.stringify(tagsOf(mC)) === JSON.stringify(cBefore) && !query(dirT, "select id from tags where key = 'lot 1'"), batch.text.slice(0, 120));
 }
 // Fusion, suppression, renommage : intégrité.
 {

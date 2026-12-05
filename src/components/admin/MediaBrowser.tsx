@@ -187,7 +187,8 @@ function MediaDetail({ media, onClose, onDeleted }: { media: AdminMediaRow; onCl
   const [refusal, setRefusal] = useState<string | null>(null);
   const [busy, start] = useTransition();
   const dirty = !same(alt, savedAlt);
-  const hasAlt = media.kind === "image";
+  // Une vidéo garde son champ : le titre de la demoreel hébergée (bloc Vidéo) est la description du média.
+  const hasAlt = media.kind === "image" || media.kind === "video";
   const { tags: tagOptions, refreshTags } = useUploadQueue();
   const [tags, setTags] = useState(media.tags.map((tag) => tag.label));
 
@@ -322,7 +323,7 @@ function MediaDetail({ media, onClose, onDeleted }: { media: AdminMediaRow; onCl
         {hasAlt && (
           <>
             <AltField value={alt} onChange={setAlt} />
-            {!alt.fr.trim() && (
+            {media.kind === "image" && !alt.fr.trim() && (
               <div className="tl-banner tl-banner--warn" role="status">
                 <Ico d={WARN} />
                 <div className="tl-banner__body">

@@ -42,10 +42,10 @@ export function tagKey(input: string): string {
 /** Message d'erreur d'un libellé, ou null s'il convient. */
 export function tagLabelProblem(input: string): string | null {
   const label = cleanTagLabel(input);
-  if (!label) return "Un tag ne peut pas être vide.";
+  if (!label) return "Une étiquette ne peut pas être vide.";
   // Que des accents ou des signes combinants : clé vide, tag introuvable ensuite.
-  if (!tagKey(label)) return "Un tag doit contenir au moins une lettre, un chiffre ou un signe visible.";
-  if ([...label].length > MAX_TAG_LENGTH) return `Un tag fait ${MAX_TAG_LENGTH} caractères au plus.`;
+  if (!tagKey(label)) return "Une étiquette doit contenir au moins une lettre, un chiffre ou un signe visible.";
+  if ([...label].length > MAX_TAG_LENGTH) return `Une étiquette fait ${MAX_TAG_LENGTH} caractères au plus.`;
   return null;
 }
 
