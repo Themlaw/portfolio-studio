@@ -159,7 +159,7 @@ function devDraftCookie(): string | null {
   if (process.env.NODE_ENV === "production") return null;
   const read = (file: string, pick: (json: { previewModeId?: unknown; preview?: { previewModeId?: unknown } }) => unknown): string | null => {
     try {
-      const id = pick(JSON.parse(readFileSync(path.join(process.cwd(), file), "utf8")));
+      const id = pick(JSON.parse(readFileSync(path.join(/* turbopackIgnore: true */ process.cwd(), file), "utf8")));
       return typeof id === "string" ? id : null;
     } catch {
       return null;
