@@ -28,6 +28,7 @@ import Database from "better-sqlite3";
 import { chromium } from "playwright";
 import sharp from "sharp";
 import { createProjectUi } from "./lib/projet111.mjs";
+import { resetThemes } from "./lib/theme-reset.mjs";
 
 const BASE = process.env.BASE ?? "http://localhost:3001";
 const EMAIL = process.env.ADMIN_EMAIL;
@@ -351,6 +352,8 @@ try {
   /* ======================= D. Thèmes (lot 60 : modèles, Mon thème) ======================= */
   // E2E_SANS_THEMES=1 : saute cette section (elle change le thème en ligne : à ne pas lancer pendant qu'une autre suite travaille sur les thèmes).
   if (process.env.E2E_SANS_THEMES !== "1") {
+  // La section suppose une base sans « Mon thème » (un passage précédent, ou une autre suite, peut l'avoir créé) : remise à zéro.
+  resetThemes();
   await goto("/admin/themes", { waitUntil: "load" });
   await page.locator('#contenu [data-testid="mine-section"]').waitFor();
   await page.waitForTimeout(700);
