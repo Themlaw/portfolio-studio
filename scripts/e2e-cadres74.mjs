@@ -175,6 +175,8 @@ const regBlocks = () => [
 ];
 let before = null;
 
+// Rejouable : le réglage « Cadre du thème sur toutes les photos » (laissé par d'autres suites) est retiré avant la première capture (D12 compare une image sans choix à une image « Aucun »).
+sql((db) => db.prepare("delete from settings where key = 'themeFrameAll'").run());
 await section("K0", async () => {
   const active = q1("select value from settings where key = 'activeThemeId'")?.value;
   const data = active ? q1("select data from themes where id = ?", JSON.parse(active))?.data : null;
@@ -200,8 +202,6 @@ let B = null;
 if (run("L") || run("A") || run("M") || run("D") || run("Z"))
   await section("L", async () => {
     // Rejouable : la bibliothèque repart vide (les cadres du run précédent, en corbeille depuis D3, ou ceux d'autres suites fausseraient les comptes).
-    // Et le réglage « Cadre du thème sur toutes les photos » (laissé par d'autres suites) est retiré : D12 compare une image sans choix à une image « Aucun ».
-    sql((db) => db.prepare("delete from settings where key = 'themeFrameAll'").run());
     sql((db) => db.prepare("insert into settings (key, value) values ('frameLibrary', ?) on conflict(key) do update set value = excluded.value").run(JSON.stringify({ frames: [] })));
     sql((db) => db.prepare("delete from settings where key = 'frameTrash'").run());
     await page.goto(`${BASE}/admin/cadres`, { waitUntil: "networkidle" });
