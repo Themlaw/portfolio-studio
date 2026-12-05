@@ -124,7 +124,9 @@ export const SPECS: Record<string, Spec> = {
   deleteTagAction: { label: "Étiquette supprimée", type: "suppression", target: 0 },
   deleteUnusedTagsAction: { label: "Étiquettes inutilisées supprimées", type: "suppression" },
   // Messages (jamais le texte des messages)
-  markMessagesSeenAction: { label: "Messages marqués comme lus", type: "modification", values: [] },
+  markMessageReadAction: { label: "Message marqué comme lu", type: "modification", target: 0, values: [] },
+  markAllMessagesReadAction: { label: "Messages marqués comme lus", type: "modification", values: [] },
+  restoreMessageAction: { label: "Message rétabli", type: "restauration", values: [] },
   deleteMessageAction: { label: "Message supprimé", type: "suppression", target: 0 },
   deleteAllMessagesAction: { label: "Tous les messages supprimés", type: "suppression", values: [] },
   // Papiers peints, cadres

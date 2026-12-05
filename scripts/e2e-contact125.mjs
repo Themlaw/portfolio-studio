@@ -176,7 +176,10 @@ if (run("C")) {
   ok("C4 message : objet, page d'origine, réponse à, champs", m && m.subject === "Message depuis le site" && m.page_id === HOME && m.reply_to === "lou@example.test" && fields.some((f) => f.label === "Ton message" && /lot 125/.test(f.value)), JSON.stringify(m));
   await page.goto(`${BASE}/admin/messages`, { waitUntil: "networkidle" });
   const list = (await page.locator('[data-testid="messages"]').textContent()) ?? "";
-  ok("C5 Admin › Messages : le message est là (objet, texte, adresse de réponse)", /Message depuis le site/.test(list) && /message de test du lot 125/.test(list) && /lou@example\.test/.test(list));
+  await page.locator('[data-testid="message-item"]', { hasText: "Message depuis le site" }).first().click();
+  await page.waitForSelector('[data-testid="message-reader"]');
+  const reader = (await page.locator('[data-testid="message-reader"]').textContent()) ?? "";
+  ok("C5 Admin › Messages : le message est là (objet dans la liste ; texte et adresse de réponse à l'ouverture)", /Message depuis le site/.test(list) && /message de test du lot 125/.test(reader) && /lou@example\.test/.test(reader));
   await pub.keyboard.press("Escape");
 }
 

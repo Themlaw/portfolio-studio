@@ -7,7 +7,7 @@
  *  AL  Description des images : champ visible dans la médiathèque et au choix ; avertissement NON bloquant à la publication
  *      (liste, lien) ; bouton « Agrandir l'image » annoncé avec la description ou le titre, jamais la date.
  *  TR  Page non traduite : pastille dans la liste des pages et avertissement à la publication.
- *  MS  Messages : pastille du menu, carte du tableau de bord, ligne « Les messages arrivent ici », retour à zéro après la visite.
+ *  MS  Messages : pastille du menu, carte du tableau de bord, ligne « Les messages arrivent ici », lu par message, « Tout marquer comme lu », retour à zéro.
  * Usage : ADMIN_EMAIL=… ADMIN_PASSWORD=… DATA_DIR=… BASE=… [ONLY=PT,SM] [SHOTS=dossier] node scripts/e2e-partage52.mjs
  */
 import { mkdirSync } from "node:fs";
@@ -330,7 +330,7 @@ if (run("TR")) await section("TR", async () => {
 if (run("MS")) await section("MS", async () => {
   sql((db) => db.prepare("delete from messages").run());
   await page.goto(`${BASE}/admin`, { waitUntil: "networkidle" });
-  ok("MS1 sans message : pas de pastille, carte « Aucun nouveau message »", (await page.getByTestId("messages-badge").count()) === 0 && /Aucun nouveau message/.test(await page.getByTestId("dash-messages").innerText()));
+  ok("MS1 sans message : pas de pastille, carte « Aucun message pour l'instant »", (await page.getByTestId("messages-badge").count()) === 0 && /Aucun message pour l'instant/.test(await page.getByTestId("dash-messages").innerText()));
   const ins = sql((db) => {
     const s = db.prepare("insert into messages (subject, fields, reply_to, ip_hash) values (?, ?, ?, ?)");
     s.run("Question sur une commande", JSON.stringify([{ label: "Ton nom", value: "Alice" }, { label: "Ton message", value: "Bonjour !" }]), "alice@example.org", "h1");
@@ -345,14 +345,21 @@ if (run("MS")) await section("MS", async () => {
   const card = page.getByTestId("dash-messages");
   ok("MS3 carte « 2 nouveaux messages » sur le tableau de bord", /2 nouveaux messages/.test(await card.innerText()) && (await card.getAttribute("data-unread")) === "2", await card.innerText());
   await page.screenshot({ path: path.join(SHOTS, "ms-tableau.png") });
-  await card.getByRole("link").click();
+  await card.getByRole("link", { name: /Tout voir/ }).click();
   await page.waitForURL(/\/admin\/messages/);
-  ok("MS4 « Les messages arrivent ici. Pense à passer voir. » quand aucun e-mail n'est configuré", (await page.getByTestId("messages-no-email").innerText()).trim() === "Les messages arrivent ici. Pense à passer voir.");
-  ok("MS4 les 2 messages sont marqués « Nouveau »", (await page.locator(".a-message[data-new]").count()) === 2 && /2 nouveaux messages/.test(await page.getByTestId("messages-new-count").innerText()));
+  ok("MS4 « Les messages arrivent ici. Pense à passer voir. » quand aucun e-mail n'est configuré", /^Les messages arrivent ici\. Pense à passer voir\./.test((await page.getByTestId("messages-no-email").innerText()).trim()));
+  ok("MS4 les 2 messages sont non lus (pastille dans la liste, « 2 » dans l'en-tête)", (await page.locator('[data-testid="message-item"][data-unread]').count()) === 2 && (await page.getByTestId("messages-unread-count").innerText()).trim() === "2");
   await page.screenshot({ path: path.join(SHOTS, "ms-messages.png") });
   await sleep(1500);
-  const seen = JSON.parse(sql((db) => db.prepare("select value from settings where key = 'messagesSeen'").get())?.value ?? "0");
-  ok("MS5 la visite marque les messages comme vus", seen >= 2, String(seen));
+  const readCount = () => sql((db) => db.prepare("select count(*) n from messages where read_at is not null").get().n);
+  ok("MS5 arriver sur la page ne marque plus rien comme lu (état « lu » par message)", readCount() === 0);
+  await page.locator('[data-testid="message-item"]', { hasText: "Collaboration" }).click();
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid="message-item"][data-unread]').length === 1, null, { timeout: 15000 });
+  ok("MS5 ouvrir un message le marque lu (lui seul)", readCount() === 1 && (await page.getByTestId("messages-unread-count").innerText()).trim() === "1");
+  await page.getByTestId("messages-menu").click();
+  await page.getByTestId("messages-mark-all").click();
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid="message-item"][data-unread]').length === 0, null, { timeout: 15000 });
+  ok("MS5 « Tout marquer comme lu » : plus aucun non lu", readCount() === 2);
   await page.goto(`${BASE}/admin`, { waitUntil: "networkidle" });
   ok("MS5 de retour : plus de pastille, carte à zéro", (await page.getByTestId("messages-badge").count()) === 0 && (await page.getByTestId("dash-messages").getAttribute("data-unread")) === "0");
   sql((db) => db.prepare("insert into messages (subject, fields, ip_hash) values (?, ?, ?)").run("Encore un", JSON.stringify([{ label: "Ton message", value: "Salut" }]), "h3"));

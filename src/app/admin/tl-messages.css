@@ -1,0 +1,33 @@
+/* ==========================================================================
+   Messages (lot R6). Compose les composants tl-… ; rien d'autre que des jetons.
+   Importé par la page /admin/messages (jamais par un composant : les tests Node ne lisent pas le CSS).
+   ========================================================================== */
+.ms-page, .ms-page > .tl-stack, .ms-split { min-width: 0; max-width: 100%; }
+.ms-summary { padding: var(--space-2) var(--space-4); }
+.ms-item { min-width: 0; }
+.ms-item[aria-current="true"] { background: var(--accent-soft); }
+.ms-item__text { min-width: 0; display: block; }
+.ms-item__title { font-weight: 600; overflow-wrap: anywhere; white-space: normal; }
+.ms-item__title[data-read] { font-weight: 500; }
+.ms-item__meta { overflow-wrap: anywhere; white-space: normal; }
+.ms-dot-gap { width: 0.5rem; display: block; }
+.ms-reading { min-width: 0; }
+.ms-back { display: none; }
+.ms-fields { display: grid; gap: var(--space-4); margin: 0; }
+.ms-fields dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ms-foot { align-items: center; justify-content: space-between; }
+.ms-foot > .tl-meta { flex: 1 1 14rem; }
+.ms-reply { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; height: auto; min-height: var(--touch, 2.75rem); padding-block: var(--space-2); }
+
+/* Mobile : la liste occupe l'écran ; ouvrir un message = la lecture seule, avec « ‹ Messages » pour revenir. */
+@media (max-width: 56rem) {
+  .ms-split { grid-template-columns: minmax(0, 1fr); } /* tl-split--list (24 rem) passe après la règle mobile de tl-split dans tl.css */
+  .ms-choose { display: none; }
+  .ms-page[data-open] .ms-list,
+  .ms-page[data-open] .ms-banners { display: none; }
+  /* Le titre de page reste pour les lecteurs d'écran (un seul h1) mais s'efface à l'écran. */
+  .ms-page[data-open] > .tl-pagehead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .ms-back { display: flex; align-items: center; min-height: var(--touch); }
+  .ms-foot { display: grid; justify-content: stretch; }
+  .ms-foot .tl-btn { width: 100%; justify-content: center; }
+}

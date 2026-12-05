@@ -8,7 +8,7 @@ import LiveThumb from "@/components/admin/LiveThumb";
 import PageHeader from "@/components/admin/PageHeader";
 import { intlLocale } from "@/i18n/admin-lang";
 import { getAdminLang, getAdminT } from "@/i18n/admin-server";
-import { countUnreadMessages, getAdminCounts, getHomePageId, getOnboarding, lastSeenMessageId, getThemeOverview, listMediaForAdmin, listMessages, listPagesForAdmin } from "@/lib/admin";
+import { countUnreadMessages, getAdminCounts, getHomePageId, getOnboarding, getThemeOverview, listMediaForAdmin, listMessages, listPagesForAdmin } from "@/lib/admin";
 import { countActiveShareLinks, getLiveThemeInfo, lastBackupAt } from "@/lib/admin-dashboard";
 import { requireAdmin } from "@/lib/auth/guard";
 import { BASE_KEYS, ROLE_NAMES } from "@/themes/palette";
@@ -54,7 +54,6 @@ export default async function Dashboard() {
   const media = safe(listMediaForAdmin);
   const unread = safe(countUnreadMessages);
   const messages = safe(() => listMessages(4));
-  const seen = safe(lastSeenMessageId);
   const onboarding = safe(getOnboarding);
   const home = safe(getHomePageId);
 
@@ -286,7 +285,7 @@ export default async function Dashboard() {
               {messageList.map((m) => (
                 <li key={m.id}>
                   <Link className="tl-item tl-item--link" href="/admin/messages">
-                    {seen.ok && m.id > seen.value ? <span className="tl-unread" role="img" aria-label={t("unread")} /> : <span aria-hidden="true" />}
+                    {m.readAt === null ? <span className="tl-unread" role="img" aria-label={t("unread")} /> : <span aria-hidden="true" />}
                     <span>
                       <span className="tl-item__title">{sender(m)}</span>
                       <span className="tl-item__meta">{m.subject}</span>

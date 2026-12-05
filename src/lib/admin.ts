@@ -745,7 +745,7 @@ export function overlayProjectSlugs(pageId: number): string[] {
 
 /* ---- Messages du formulaire de contact (v0.13) --------------------------- */
 
-export type AdminMessage = { id: number; subject: string; replyTo: string | null; fields: { label: string; value: string }[]; createdAt: Date; page: string | null };
+export type AdminMessage = { id: number; subject: string; replyTo: string | null; fields: { label: string; value: string }[]; createdAt: Date; page: string | null; /** Ouverture du message ; null = non lu. */ readAt: Date | null };
 
 /** Derniers messages reçus (lecture directe). */
 export function listMessages(limit = 200): AdminMessage[] {
@@ -760,7 +760,7 @@ export function listMessages(limit = 200): AdminMessage[] {
     .map((m) => {
       const parsed = parseJson(m.fields);
       const fields = Array.isArray(parsed) ? parsed.filter((f) => f && typeof f.label === "string" && typeof f.value === "string") : [];
-      return { id: m.id, subject: m.subject, replyTo: m.replyTo, fields, createdAt: m.createdAt, page: m.pageId ? (titles.get(m.pageId) ?? null) : null };
+      return { id: m.id, subject: m.subject, replyTo: m.replyTo, fields, createdAt: m.createdAt, page: m.pageId ? (titles.get(m.pageId) ?? null) : null, readAt: m.readAt };
     });
 }
 
@@ -770,16 +770,9 @@ export function listMessages(limit = 200): AdminMessage[] {
  */
 export const messagesEmailConfigured = (): boolean => false;
 
-/** Numéro du dernier message déjà vu (réglage `messagesSeen`), 0 si jamais. */
-export function lastSeenMessageId(): number {
-  const row = getDb().select().from(schema.settings).where(eq(schema.settings.key, "messagesSeen")).get();
-  const v = row ? parseJson(row.value) : undefined;
-  return Number.isInteger(v) && (v as number) > 0 ? (v as number) : 0;
-}
-
-/** Messages arrivés depuis la dernière visite de la page Messages (pastille du menu, carte du tableau de bord). */
+/** Messages non lus (`read_at` vide) : pastille du menu, carte du tableau de bord. La vérité est la colonne, plus l'ancien repère `messagesSeen`. */
 export function countUnreadMessages(): number {
-  return getDb().select({ n: count() }).from(schema.messages).where(sql`${schema.messages.id} > ${lastSeenMessageId()}`).get()?.n ?? 0;
+  return getDb().select({ n: count() }).from(schema.messages).where(isNull(schema.messages.readAt)).get()?.n ?? 0;
 }
 
 export { MESSAGES_CAP } from "./contact-form";
