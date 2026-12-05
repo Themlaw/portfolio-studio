@@ -1,7 +1,6 @@
 {
   "title": "Journal",
   "intro": "Tout ce qui a été modifié sur le site : quand, depuis quelle page, avec quel résultat. Les erreurs vues dans ton navigateur y sont aussi. On garde 30 jours (20 000 lignes au plus). Aucun mot de passe, e-mail ni contenu d'image n'y est écrit.",
-  "backToSettings": "Retour aux réglages",
   "fPage": "Page",
   "optAllF": "Toutes",
   "optNoPage": "Hors page (réglages, thèmes, médiathèque…)",
@@ -50,5 +49,22 @@
   "result_ok": "Réussi",
   "result_refus": "Refusé",
   "result_conflit": "Conflit",
-  "result_erreur": "Erreur"
+  "result_erreur": "Erreur",
+  "details": "Détails",
+  "colWhen": "Date et heure",
+  "colEntry": "Entrée",
+  "filtersLabel": "Filtres du journal",
+  "detailsOf": "Détails : {label}",
+  "chipPage": "Page : {v}",
+  "chipType": "Type : {v}",
+  "chipResult": "Résultat : {v}",
+  "chipFrom": "Du : {v}",
+  "chipTo": "Au : {v}",
+  "optNoPageShort": "Hors page",
+  "removeFilter": "Retirer le filtre : {label}",
+  "emptyTitle": "Rien n'a encore été modifié",
+  "emptyText": "Dès que tu publies une page, changes un réglage ou envoies une image, une ligne apparaît ici, avec l'heure et le résultat.",
+  "noResultTitle": "Aucune entrée ne correspond à ces filtres.",
+  "noResultText": "Essaie une autre période, ou retire un filtre.",
+  "range": "{from}–{to} sur {total} · Page {p} sur {pages}"
 }

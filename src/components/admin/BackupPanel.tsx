@@ -6,7 +6,10 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { backupNowAction, backupStatusAction, saveBackupSettingsAction, unlockBackupDownloadAction } from "@/app/admin/(espace)/sauvegardes/actions";
 import type { ArchiveRow, BackupStatus } from "@/lib/backup/service";
 
-import { ConfirmDialog, SaveBar, toast } from "./editing";
+import { ConfirmDialog, SaveBar, toast, useUnsavedGuard } from "./editing";
+import PageHead from "./PageHead";
+import RowMenu from "./RowMenu";
+import { Setting } from "./SettingsParts";
 
 const REASON_KEYS = ["premier", "calme", "delai", "manuel"];
 
@@ -75,6 +78,8 @@ export default function BackupPanel({ initial }: { initial: BackupStatus }) {
   const [touched, setTouched] = useState<Set<Field>>(new Set());
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, startSave] = useTransition();
+  // « Comment restaurer » : la sauvegarde dont on affiche la procédure.
+  const [howTo, setHowTo] = useState<ArchiveRow | null>(null);
   const [launching, setLaunching] = useState(false);
   const wasRunning = useRef(initial.running);
 
@@ -128,26 +133,33 @@ export default function BackupPanel({ initial }: { initial: BackupStatus }) {
     setForm((x) => ({ ...x, [f]: typeof x[f] === "boolean" ? b[f] : String(b[f]) }) as Form);
   };
 
+  /** Enregistre les réglages et dit si c'est fait (aussi appelé par « Enregistrer et quitter »). */
+  const persist = async (): Promise<boolean> => {
+    const send = (f: Field): unknown => {
+      if (reset.has(f)) return null;
+      if (!touched.has(f) && status.settings.sources[f] !== "reglage") return null;
+      if (f === "enabled" || f === "media") return form[f];
+      return touched.has(f) ? (form[f] === "" ? NaN : Number(form[f].replace(",", "."))) : status.settings[f];
+    };
+    const r = await saveBackupSettingsAction({ enabled: send("enabled"), media: send("media"), keep: send("keep"), quietMin: send("quietMin"), maxHours: send("maxHours") });
+    if (!r.ok) {
+      setErrors(r.fieldErrors ?? {});
+      toast(r.message, "error");
+      return false;
+    }
+    setErrors({});
+    setStatus(r.data);
+    setForm(toForm(r.data));
+    setTouched(new Set());
+    setReset(new Set());
+    toast(t("settingsSaved"));
+    return true;
+  };
   const save = () =>
     startSave(async () => {
-      const send = (f: Field): unknown => {
-        if (reset.has(f)) return null;
-        if (!touched.has(f) && status.settings.sources[f] !== "reglage") return null;
-        if (f === "enabled" || f === "media") return form[f];
-        return touched.has(f) ? (form[f] === "" ? NaN : Number(form[f].replace(",", "."))) : status.settings[f];
-      };
-      const r = await saveBackupSettingsAction({ enabled: send("enabled"), media: send("media"), keep: send("keep"), quietMin: send("quietMin"), maxHours: send("maxHours") });
-      if (!r.ok) {
-        setErrors(r.fieldErrors ?? {});
-        return toast(r.message, "error");
-      }
-      setErrors({});
-      setStatus(r.data);
-      setForm(toForm(r.data));
-      setTouched(new Set());
-      setReset(new Set());
-      toast(t("settingsSaved"));
+      await persist();
     });
+  useUnsavedGuard(dirty, undefined, { object: t("settingsTitle"), save: persist });
 
   const now = async () => {
     setLaunching(true);
@@ -175,22 +187,24 @@ export default function BackupPanel({ initial }: { initial: BackupStatus }) {
           : t("nextAt", { date: fmtDate(status.next.at!), when: fmtIn(status.next.at! - status.now) });
 
   const row = (label: string, value: React.ReactNode, testId?: string) => (
-    <>
-      <dt>{label}</dt>
-      <dd data-testid={testId}>{value}</dd>
-    </>
+    <tr>
+      <th scope="row" style={{ width: "30%", fontWeight: 500 }}>
+        {label}
+      </th>
+      <td data-testid={testId}>{value}</td>
+    </tr>
   );
 
   const src = (f: Field) => {
     const s = sourceOf(f);
     return (
-      <span className="a-help" data-testid={`source-${f}`} data-source={s}>
+      <span className="tl-help" data-testid={`source-${f}`} data-source={s}>
         {t(`source_${s}`)}
-        {s === "env" && <span className="mono"> ({FIELD_ENV[f]})</span>}
+        {s === "env" && <span className="tl-mono"> ({FIELD_ENV[f]})</span>}
         {s === "reglage" && (
           <>
-            {" · "}
-            <button type="button" className="a-btn a-btn-small a-btn-quiet" onClick={() => back(f)}>
+            {" "}
+            <button type="button" className="tl-btn tl-btn--sm tl-btn--quiet" onClick={() => back(f)}>
               {t("backToDefault")}
             </button>
           </>
@@ -199,119 +213,218 @@ export default function BackupPanel({ initial }: { initial: BackupStatus }) {
     );
   };
 
+  const copyName = async (name: string) => {
+    try {
+      await navigator.clipboard.writeText(name);
+      toast(t("nameCopied"));
+    } catch {
+      toast(t("nameCopyFailed"), "error");
+    }
+  };
+  const fmtShort = (ms: number) => format.dateTime(new Date(ms), { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const used = status.free && status.free.total > 0 ? Math.min(100, Math.max(0, Math.round(((status.free.total - status.free.bytes) / status.free.total) * 100))) : null;
+
+  const numberSetting = (f: "keep" | "quietMin" | "maxHours", id: string, testId: string, label: string, unit: string, min: number, max: number, help?: React.ReactNode) => (
+    <Setting label={label} help={help} htmlFor={id} error={errors[f]}>
+      <div className="tl-affix" style={{ maxWidth: "12rem" }}>
+        <input id={id} className="tl-input tl-input--short tl-num" type="number" inputMode="numeric" min={min} max={max} step={1} value={form[f]} aria-invalid={errors[f] ? true : undefined} onChange={(e) => set(f, e.target.value)} data-testid={testId} />
+        <span className="tl-affix__part">{unit}</span>
+      </div>
+      {src(f)}
+    </Setting>
+  );
+  const switchSetting = (f: "enabled" | "media", testId: string, label: string, toggle: string, help?: string) => (
+    <Setting label={label} help={help} labelId={`sv-${f}-label`}>
+      <label className="tl-switch">
+        <input type="checkbox" role="switch" aria-labelledby={`sv-${f}-label`} checked={form[f]} onChange={(e) => set(f, e.target.checked)} data-testid={testId} />
+        <span>{toggle}</span>
+      </label>
+      {src(f)}
+    </Setting>
+  );
+
   return (
     <>
-      <p className="a-notice" role="note" data-testid="conseil-copie">
-        {t("advice")}
-      </p>
+      <PageHead
+        title={t("title")}
+        intro={t("intro")}
+        actions={
+          <button type="button" className="tl-btn tl-btn--primary" onClick={now} disabled={busy} aria-busy={busy || undefined} data-testid="sauvegarder-maintenant">
+            <svg className="tl-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M7 18a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.6 1.3A3.5 3.5 0 0 1 17 18z" />
+            </svg>
+            {busy ? t("backingUp") : t("backupNow")}
+          </button>
+        }
+      />
+      <div className="tl-banner tl-banner--info" role="note" data-testid="conseil-copie">
+        <svg className="tl-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0" />
+          <path d="M12 11v5M12 8h.01" />
+        </svg>
+        <div className="tl-banner__body">
+          <b>{t("adviceTitle")}</b>
+          <p>{t("advice")}</p>
+        </div>
+      </div>
 
       <span hidden data-testid="activite-sauvegarde" data-last-change={status.activity?.lastChangeAt ?? ""} data-last-user={status.activity?.lastUserAt ?? ""} data-changes={status.activity?.changes ?? ""} />
       {status.alert && (
-        <p className="a-notice a-notice-danger" role="alert" data-testid="alerte-sauvegarde" data-kind={status.alert.kind}>
-          {t("alert", { message: status.alert.message, date: fmtDate(status.alert.since) })}
-        </p>
-      )}
-      <section className="a-section" aria-labelledby="sv-etat">
-        <h2 id="sv-etat">{t("state")}</h2>
-        <div className="a-table-wrap">
-          <dl className="a-dl">
-            {row(t("kept"), String(status.archives.length), "etat-nombre")}
-            {row(
-              t("retentionRule"),
-              t("retentionText", { keep: String(status.settings.keep), days: String(status.settings.keepDays) }),
-              "etat-conservation",
-            )}
-            {row(t("delayLabel"), t("delayText", { maxHours: num(status.settings.maxHours), quietMin: num(status.settings.quietMin) }), "etat-delai")}
-            {row(t("next"), nextText, "etat-prochaine")}
-            {row(
-              t("lastError"),
-              status.lastError ? (
-                <span className="a-danger-text">
-                  {status.lastError.message} <span className="muted">({fmtDate(status.lastError.at)})</span>
-                </span>
-              ) : (
-                <span className="muted">{t("none")}</span>
-              ),
-              "etat-erreur",
-            )}
-            {row(t("freeSpace"), status.free ? t("freeOf", { free: fmtSz(status.free.bytes), total: fmtSz(status.free.total) }) : <span className="muted">{t("unknown")}</span>, "etat-espace")}
-          </dl>
+        <div className="tl-banner tl-banner--danger" role="alert" data-testid="alerte-sauvegarde" data-kind={status.alert.kind} style={{ marginTop: "var(--space-4)" }}>
+          <div className="tl-banner__body">
+            <p>{t("alert", { message: status.alert.message, date: fmtDate(status.alert.since) })}</p>
+          </div>
         </div>
-        <div className="a-toolbar" style={{ marginTop: 12 }}>
-          <button type="button" className="a-btn a-btn-primary" onClick={now} disabled={busy} data-testid="sauvegarder-maintenant">
-            {busy ? t("backingUp") : t("backupNow")}
-          </button>
-          <span className="a-help" role="status" aria-live="polite" data-testid="progression">
+      )}
+
+      <section className="tl-section tl-site-block" aria-labelledby="sv-etat">
+        <div className="tl-section__head">
+          <h2 className="tl-section__title" id="sv-etat">
+            {t("state")}
+          </h2>
+        </div>
+        <div className="tl-tablewrap">
+          <table className="tl-table" style={{ fontSize: "var(--step--1)" }}>
+            <tbody>
+              {row(t("kept"), <span className="tl-num">{status.archives.length}</span>, "etat-nombre")}
+              {row(t("retentionRule"), t("retentionText", { keep: String(status.settings.keep), days: String(status.settings.keepDays) }), "etat-conservation")}
+              {row(t("delayLabel"), t("delayText", { maxHours: num(status.settings.maxHours), quietMin: num(status.settings.quietMin) }), "etat-delai")}
+              {row(t("next"), busy ? t("nextRunning") : nextText, "etat-prochaine")}
+              {row(
+                t("lastError"),
+                status.lastError ? (
+                  <span style={{ color: "var(--danger)" }}>
+                    {status.lastError.message} <span className="tl-meta">({fmtDate(status.lastError.at)})</span>
+                  </span>
+                ) : (
+                  <span className="tl-muted">{t("none")}</span>
+                ),
+                "etat-erreur",
+              )}
+              {row(
+                t("freeSpace"),
+                status.free ? (
+                  <div className="tl-meter" style={{ minWidth: "16rem" }}>
+                    {used !== null && (
+                      <div className="tl-progress" role="progressbar" aria-valuenow={used} aria-valuemin={0} aria-valuemax={100} aria-label={t("spaceUsed")}>
+                        <i style={{ width: `${used}%` }} />
+                      </div>
+                    )}
+                    <span>{t("freeOf", { free: fmtSz(status.free.bytes), total: fmtSz(status.free.total) })}</span>
+                  </div>
+                ) : (
+                  <span className="tl-muted">{t("unknown")}</span>
+                ),
+                "etat-espace",
+              )}
+            </tbody>
+          </table>
+        </div>
+        <div className="tl-stack" style={{ gap: "var(--space-2)", marginTop: "var(--space-3)" }} role="status" aria-live="polite" data-testid="progression">
+          {busy && p?.phase === "ecriture" && p.total > 0 && (
+            <div className="tl-progress" role="progressbar" aria-valuenow={Math.round((p.done / p.total) * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={t("writingLabel")}>
+              <i style={{ width: `${Math.round((p.done / p.total) * 100)}%` }} />
+            </div>
+          )}
+          <span className="tl-meta">
             {busy
               ? p?.phase === "ecriture"
                 ? t("writing", { done: p.done, total: p.total })
                 : t("preparing")
               : status.lastRun
-                ? t("lastRun", { name: status.lastRun.name, size: fmtSz(status.lastRun.bytes) })
+                ? t.rich("lastRun", { name: status.lastRun.name, size: fmtSz(status.lastRun.bytes), mono: (c) => <span className="tl-mono">{c}</span> })
                 : ""}
           </span>
         </div>
       </section>
 
-      <section className="a-section" aria-labelledby="sv-liste">
-        <h2 id="sv-liste">{t("listTitle")}</h2>
+      <section className="tl-section tl-site-block" aria-labelledby="sv-liste">
+        <div className="tl-section__head">
+          <h2 className="tl-section__title" id="sv-liste">
+            {t("listTitle")}
+          </h2>
+        </div>
         {status.archives.length === 0 ? (
-          <p className="muted" data-testid="sauvegardes-vide">{t("empty")}</p>
+          <div className="tl-noresult" data-testid="sauvegardes-vide">
+            <p className="tl-noresult__title">{t("empty")}</p>
+            <p>{t("emptyHelp")}</p>
+            <button type="button" className="tl-btn tl-btn--primary" onClick={now} disabled={busy}>
+              {busy ? t("backingUp") : t("backupNow")}
+            </button>
+          </div>
         ) : (
           <>
-          {latestMissing && (
-            <p className="a-notice a-notice-danger" role="alert" data-testid="avertissement-sauvegarde">
-              {t.rich("missing", { count: latestMissing.count, samples: latestMissing.samples.slice(0, 3).join(", "), mono: (c) => <span className="mono">{c}</span> })}
-            </p>
-          )}
-          <div className="a-table-wrap">
-            <table className="a-table a-table-stack" data-testid="liste-sauvegardes">
-              <thead>
-                <tr>
-                  <th scope="col">{t("colDate")}</th>
-                  <th scope="col">{t("colSize")}</th>
-                  <th scope="col">{t("colContent")}</th>
-                  <th scope="col">{t("colVersion")}</th>
-                  <th scope="col">{t("colWhy")}</th>
-                  <th scope="col">
-                    <span className="sr-only">{t("download")}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {status.archives.map((a: ArchiveRow) => (
-                  <tr key={a.name} data-testid="ligne-sauvegarde" data-name={a.name}>
-                    <td data-label={t("colDate")}>
-                      {fmtDate(a.at)}
-                      {a.retention && (
-                        <span className={`a-badge${a.retention.kind === "recente" ? "" : " a-badge-muted"}`} data-testid="conservation" data-kind={a.retention.kind} data-day={a.retention.day}>
-                          {" "}
-                          {a.retention.kind === "recente" ? t("retRecent") : t("retDay")}
-                        </span>
-                      )}
-                    </td>
-                    <td data-label={t("colSize")}>{fmtSz(a.size)}</td>
-                    <td data-label={t("colContent")}>
-                      {a.withMedia === null ? "?" : a.withMedia ? t("withMedia") : t("dbOnly")}
-                      {a.old && (
-                        <span className="a-help" data-testid="sauvegarde-ancienne">
-                          {" "}
-                          {t("oldBackup")}
-                        </span>
-                      )}
-                    </td>
-                    <td data-label={t("colVersion")}>{a.version ?? "?"}</td>
-                    <td data-label={t("colWhy")}>{a.reason ? (REASON_KEYS.includes(a.reason) ? t(`reason_${a.reason}`) : a.reason) : "?"}</td>
-                    <td className="a-row-actions">
-                      <button type="button" className="a-btn a-btn-small" onClick={() => void download(a.name)} disabled={unlocking} data-testid="telecharger">
-                        {t("download")}
-                      </button>
-                    </td>
+            {latestMissing && (
+              <div className="tl-banner tl-banner--danger" role="alert" data-testid="avertissement-sauvegarde" style={{ marginBottom: "var(--space-3)" }}>
+                <div className="tl-banner__body">
+                  <p>{t.rich("missing", { count: latestMissing.count, samples: latestMissing.samples.slice(0, 3).join(", "), mono: (c) => <span className="tl-mono">{c}</span> })}</p>
+                </div>
+              </div>
+            )}
+            <div className="tl-tablewrap pc-menus-visible">
+              <table className="tl-table pc-stack-table" data-testid="liste-sauvegardes">
+                <thead>
+                  <tr>
+                    <th scope="col">{t("colDate")}</th>
+                    <th scope="col" className="tl-num">
+                      {t("colSize")}
+                    </th>
+                    <th scope="col">{t("colContent")}</th>
+                    <th scope="col">{t("colVersion")}</th>
+                    <th scope="col">{t("colWhy")}</th>
+                    <th scope="col">
+                      <span className="tl-sr">{t("actions")}</span>
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {status.archives.map((a: ArchiveRow) => (
+                    <tr key={a.name} data-testid="ligne-sauvegarde" data-name={a.name}>
+                      <td data-label={t("colDate")}>
+                        <span className="tl-table__title">{fmtShort(a.at)}</span>
+                        <span className="tl-table__sub tl-mono">{a.name}</span>
+                        {a.retention && (
+                          <span className={`tl-badge${a.retention.kind === "recente" ? "" : " tl-badge--neutral"}`} data-testid="conservation" data-kind={a.retention.kind} data-day={a.retention.day}>
+                            {a.retention.kind === "recente" ? t("retRecent") : t("retDay")}
+                          </span>
+                        )}
+                      </td>
+                      <td data-label={t("colSize")} className="tl-num">
+                        {fmtSz(a.size)}
+                      </td>
+                      <td data-label={t("colContent")}>
+                        {a.withMedia === null ? "?" : a.withMedia ? t("withMedia") : t("dbOnly")}
+                        {a.old && (
+                          <span className="tl-table__sub tl-meta" data-testid="sauvegarde-ancienne">
+                            {t("oldBackup")}
+                          </span>
+                        )}
+                      </td>
+                      <td data-label={t("colVersion")} className="tl-mono">
+                        {a.version ?? "?"}
+                      </td>
+                      <td data-label={t("colWhy")} className="tl-meta" style={{ maxWidth: "20rem" }}>
+                        {a.reason ? (REASON_KEYS.includes(a.reason) ? t(`reason_${a.reason}`) : a.reason) : "?"}
+                      </td>
+                      <td className="tl-actions">
+                        <button type="button" className="tl-btn tl-btn--sm" onClick={() => void download(a.name)} disabled={unlocking} data-testid="telecharger">
+                          {t("download")}
+                        </button>{" "}
+                        <RowMenu
+                          label={t("moreFor", { date: fmtShort(a.at) })}
+                          title={t("menuTitle", { date: fmtShort(a.at) })}
+                          testId="menu-sauvegarde"
+                          items={[
+                            { key: "restore", label: t("howToRestoreMenu"), icon: "info", onSelect: () => setHowTo(a), testId: "comment-restaurer" },
+                            { key: "copy", label: t("copyName"), icon: "check", onSelect: () => void copyName(a.name), testId: "copier-nom" },
+                          ]}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </>
         )}
       </section>
@@ -330,62 +443,88 @@ export default function BackupPanel({ initial }: { initial: BackupStatus }) {
         }}
       >
         <form
-          className="a-field"
+          className="tl-stack"
+          style={{ gap: "var(--space-2)" }}
           onSubmit={(e) => {
             e.preventDefault();
             if (unlockFor && password) void download(unlockFor, password);
           }}
         >
           <p>{t("unlockBody")}</p>
-          <label htmlFor="sv-password">{t("password")}</label>
-          <input id="sv-password" className="a-input" type="password" autoComplete="current-password" maxLength={256} value={password} onChange={(e) => setPassword(e.target.value)} data-testid="mot-de-passe-telechargement" autoFocus />
+          <label className="tl-setting__label" htmlFor="sv-password">
+            {t("password")}
+          </label>
+          <input id="sv-password" className="tl-input" type="password" autoComplete="current-password" maxLength={256} value={password} aria-invalid={unlockError ? true : undefined} onChange={(e) => setPassword(e.target.value)} data-testid="mot-de-passe-telechargement" autoFocus />
           {unlockError && (
-            <span className="a-field-error" role="alert" data-testid="erreur-mot-de-passe">
+            <span className="tl-field__error" role="alert" data-testid="erreur-mot-de-passe">
               {unlockError}
             </span>
           )}
         </form>
       </ConfirmDialog>
 
-      <section className="a-section" aria-labelledby="sv-reglages">
-        <h2 id="sv-reglages">{t("settingsTitle")}</h2>
-        <div className="a-form-grid">
-          <div className="a-field">
-            <label>
-              <input type="checkbox" checked={form.enabled} onChange={(e) => set("enabled", e.target.checked)} data-testid="reglage-actif" /> {t("autoBackups")}
-            </label>
-            {src("enabled")}
+      <ConfirmDialog
+        open={howTo !== null}
+        title={t("howToTitle")}
+        confirmLabel={t("downloadThis")}
+        busy={unlocking}
+        onClose={() => setHowTo(null)}
+        onConfirm={() => {
+          if (!howTo) return;
+          const name = howTo.name;
+          setHowTo(null);
+          void download(name);
+        }}
+      >
+        {howTo && (
+          <div data-testid="aide-restaurer">
+            <p>{t.rich("howToIntro", { date: fmtDate(howTo.at), b: (c) => <b>{c}</b> })}</p>
+            <ol style={{ margin: "var(--space-3) 0 var(--space-3) var(--space-5)" }}>
+              <li>{t("howToStep1")}</li>
+              <li>{t("howToStep2")}</li>
+              <li>{t("howToStep3")}</li>
+            </ol>
+            <div className="tl-row" style={{ gap: "var(--space-2)" }}>
+              <span className="tl-mono">{howTo.name}</span>
+              <button type="button" className="tl-btn tl-btn--sm tl-btn--quiet" onClick={() => void copyName(howTo.name)}>
+                {t("copy")}
+              </button>
+            </div>
+            <p className="tl-meta" style={{ marginTop: "var(--space-3)" }}>
+              {t("howToCommand")}
+            </p>
+            <pre className="tl-mono tl-site-code" data-testid="commande-restaurer">{`docker compose stop portfolio
+docker compose run --rm --no-deps --entrypoint /nodejs/bin/node portfolio \
+  restore-backup.mjs /data/backup/${howTo.name} /data
+docker compose up -d portfolio`}</pre>
+            <p className="tl-meta">{t("howToFoot")}</p>
           </div>
-          <div className="a-field">
-            <label>
-              <input type="checkbox" checked={form.media} onChange={(e) => set("media", e.target.checked)} data-testid="reglage-medias" /> {t("includeMedia")}
-            </label>
-            <span className="a-help">{t("includeMediaHelp")}</span>
-            {src("media")}
-          </div>
-          <div className="a-field">
-            <label htmlFor="sv-keep">{t("keepLabel")}</label>
-            <input id="sv-keep" className="a-input" type="number" min={1} max={30} step={1} value={form.keep} onChange={(e) => set("keep", e.target.value)} data-testid="reglage-garder" />
-            <span className="a-help">
-              {t("keepHelp", { days: String(status.settings.keepDays) })}
-            </span>
-            {errors.keep && <span className="a-field-error">{errors.keep}</span>}
-            {src("keep")}
-          </div>
-          <div className="a-field">
-            <label htmlFor="sv-calme">{t("quietLabel")}</label>
-            <input id="sv-calme" className="a-input" type="number" min={1} max={1440} step={1} value={form.quietMin} onChange={(e) => set("quietMin", e.target.value)} data-testid="reglage-calme" />
-            {errors.quietMin && <span className="a-field-error">{errors.quietMin}</span>}
-            {src("quietMin")}
-          </div>
-          <div className="a-field">
-            <label htmlFor="sv-max">{t("maxLabel")}</label>
-            <input id="sv-max" className="a-input" type="number" min={1} max={720} step={1} value={form.maxHours} onChange={(e) => set("maxHours", e.target.value)} data-testid="reglage-delai" />
-            {errors.maxHours && <span className="a-field-error">{errors.maxHours}</span>}
-            {src("maxHours")}
-          </div>
+        )}
+      </ConfirmDialog>
+
+      <section className="tl-section tl-site-block" aria-labelledby="sv-reglages">
+        <div className="tl-section__head">
+          <h2 className="tl-section__title" id="sv-reglages">
+            {t("settingsTitle")}
+          </h2>
         </div>
-        <SaveBar dirty={dirty} saving={saving} onSave={save} testId="enregistrer-reglages" />
+        <form
+          className="tl-form"
+          aria-label={t("settingsAria")}
+          onSubmit={(e) => {
+            e.preventDefault();
+            save();
+          }}
+        >
+          <div className="tl-panel">
+            {switchSetting("enabled", "reglage-actif", t("autoBackups"), t("autoBackupsToggle"))}
+            {switchSetting("media", "reglage-medias", t("includeMedia"), t("includeMedia"), t("includeMediaHelp"))}
+            {numberSetting("keep", "sv-keep", "reglage-garder", t("keepLabel"), t("unitBackups"), 1, 30, t("keepHelp", { days: String(status.settings.keepDays) }))}
+            {numberSetting("quietMin", "sv-calme", "reglage-calme", t("quietLabel"), t("unitMin"), 1, 1440)}
+            {numberSetting("maxHours", "sv-max", "reglage-delai", t("maxLabel"), t("unitH"), 1, 720)}
+          </div>
+          <SaveBar dirty={dirty} saving={saving} onSave={save} testId="enregistrer-reglages" />
+        </form>
       </section>
     </>
   );

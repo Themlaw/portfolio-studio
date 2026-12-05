@@ -121,7 +121,7 @@ try {
   ok("L2 sélecteur de langue de l'interface présent, valeur « fr »", (await page.locator('[data-testid="langue-interface"]').inputValue()) === "fr");
   await setLang("en");
   ok("L2 <html lang=\"en\"> après bascule", (await langAttr()) === "en");
-  ok("L2 titre de l'écran en anglais", /Account security/.test(await page.locator("h1").innerText()));
+  ok("L2 titre de l'écran en anglais", /^Account$/.test(await page.locator("h1").innerText()));
   await go("/admin");
   const nav = await page.locator(".tl-nav").innerText();
   ok("L2 menu en anglais (Dashboard, Themes, Settings)", /Dashboard/.test(nav) && /Themes/.test(nav) && /Settings/.test(nav) && !/Tableau de bord/.test(nav), nav);
@@ -160,8 +160,8 @@ try {
   /* ---- L5 : contenu FR et EN éditable avec l'interface en anglais ---- */
   const siteName = async (fr, en) => {
     await go("/admin/reglages");
-    const tabs = page.locator(".a-langs").first().locator('[role="tab"]');
-    const box = page.locator(".a-langs").first().locator("xpath=following::input[1]");
+    const tabs = page.locator(".tl-lang").first().locator("button");
+    const box = page.locator(".tl-lang").first().locator("xpath=following::input[1]");
     await tabs.nth(0).click();
     if (fr !== undefined) await box.fill(fr);
     const wasFr = await box.inputValue();

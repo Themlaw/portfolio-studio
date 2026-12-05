@@ -1,6 +1,6 @@
 {
   "account": {
-    "title": "Sécurité du compte",
+    "title": "Compte",
     "intro": "Ton mot de passe et les appareils connectés à l'administration. Si tu as un doute (ordinateur perdu, connexion que tu ne reconnais pas), change ton mot de passe : tous les autres appareils sont déconnectés.",
     "interfaceLang": "Langue de l'interface",
     "interfaceLangHelp": "La langue des menus, des boutons et des messages de l'administration et de l'éditeur. Elle ne change pas le contenu du site : tu continues à écrire le français et l'anglais comme avant.",
@@ -34,7 +34,13 @@
     "revokeBody": "Les autres appareils devront se reconnecter. Cette session reste ouverte. Si tu ne reconnais pas une connexion, change aussi ton mot de passe.",
     "revokeFailed": "Les autres sessions n'ont pas pu être déconnectées. Réessaie.",
     "revoked": "{count, plural, one {# autre session déconnectée.} other {# autres sessions déconnectées.}}",
-    "revokedNone": "Aucune autre session à déconnecter."
+    "revokedNone": "Aucune autre session à déconnecter.",
+    "interfaceLangTitle": "Langue des menus et des messages",
+    "appliesNow": "S'applique tout de suite, sans bouton « Enregistrer ».",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe",
+    "dangerTitle": "Zone dangereuse",
+    "revokeHelp": "Tous les autres appareils devront se reconnecter. Cette session reste ouverte."
   },
   "actions": {
     "previewNotFound": "Aperçu introuvable",
@@ -148,7 +154,6 @@
     "nextNone": "Aucune modification en attente",
     "nextSoon": "Très bientôt",
     "nextAt": "{date} ({when})",
-    "advice": "Garde une copie sur ton ordinateur de temps en temps : les sauvegardes sont rangées au même endroit que ton site. Elles te protègent d'une fausse manœuvre, pas de la perte du disque. Télécharge la dernière une fois de temps en temps.",
     "alert": "Attention : {message} Elle devait avoir lieu {date}. Fais une sauvegarde à la main (bouton ci-dessous) et préviens la personne qui s'occupe du site : le journal du site contient une ligne « [backup] ALERTE » avec le détail.",
     "state": "État",
     "kept": "Sauvegardes gardées",
@@ -166,7 +171,7 @@
     "backupNow": "Sauvegarder maintenant",
     "writing": "Écriture de l'archive : {done, plural, one {# fichier} other {# fichiers}} sur {total}",
     "preparing": "Préparation de la copie…",
-    "lastRun": "Dernière sauvegarde faite ici : {name} ({size})",
+    "lastRun": "Dernière sauvegarde faite ici : <mono>{name}</mono> ({size})",
     "listTitle": "Sauvegardes",
     "empty": "Aucune sauvegarde pour l'instant.",
     "missing": "Attention : {count, plural, one {# fichier utilisé par ton site n'est pas dans la dernière sauvegarde et ne peut pas être refait} other {# fichiers utilisés par ton site ne sont pas dans la dernière sauvegarde et ne peuvent pas être refaits}} (par exemple <mono>{samples}</mono>). Renvoie ces images (ou retire-les du site) ; sinon elles seront cassées après une restauration.",
@@ -192,7 +197,34 @@
     "keepHelp": "Les dernières sauvegardes (« récentes »). S'y ajoute la dernière de chacun des {days} derniers jours (« du jour », réglage du serveur BACKUP_KEEP_DAYS). Le reste est supprimé à la sauvegarde suivante. Restent toujours, en plus : la plus récente de plus de 48 heures et les 3 dernières faites avec « Sauvegarder maintenant » (comptées à part).",
     "quietLabel": "Minutes sans modification avant de sauvegarder",
     "maxLabel": "Heures au plus avant de sauvegarder tes modifications, même si tu travailles encore",
-    "backToDefault": "Revenir à la valeur d'origine"
+    "backToDefault": "Revenir à la valeur d'origine",
+    "adviceTitle": "Garde une copie sur ton ordinateur de temps en temps.",
+    "advice": "Les sauvegardes sont rangées au même endroit que ton site. Elles te protègent d'une fausse manœuvre, pas de la perte du disque. Télécharge la dernière une fois de temps en temps.",
+    "nextRunning": "Sauvegarde en cours",
+    "spaceUsed": "Espace utilisé",
+    "writingLabel": "Écriture de l'archive",
+    "emptyHelp": "La première copie se fait toute seule après tes premières modifications, ou tout de suite si tu le demandes.",
+    "actions": "Actions",
+    "moreFor": "Plus d'actions pour la sauvegarde du {date}",
+    "menuTitle": "Sauvegarde du {date}",
+    "howToRestoreMenu": "Comment restaurer…",
+    "copyName": "Copier le nom du fichier",
+    "nameCopied": "Nom du fichier copié",
+    "nameCopyFailed": "Le nom n'a pas pu être copié. Sélectionne-le à la main.",
+    "howToTitle": "Comment restaurer cette sauvegarde",
+    "howToIntro": "Pour revenir à cette copie, il faut l'extraire sur le serveur. Le site ne le fait pas tout seul, parce que tout ce qui a changé depuis le <b>{date}</b> serait remplacé.",
+    "howToStep1": "Télécharge cette copie.",
+    "howToStep2": "Donne-la à la personne qui s'occupe du site, avec le nom du fichier ci-dessous.",
+    "howToStep3": "Elle arrête le site, lance la commande de restauration, puis redémarre le site. L'ancienne base est rangée à part, et les images se refont toutes seules.",
+    "howToCommand": "Pour elle, la commande à lancer sur le serveur (Docker) :",
+    "howToFoot": "L'ancienne base est rangée dans un dossier restore-previous-… du dossier de données : supprime-le une fois la restauration vérifiée. Détail : docs/SAUVEGARDES.md.",
+    "copy": "Copier",
+    "downloadThis": "Télécharger cette copie",
+    "settingsAria": "Réglages des sauvegardes",
+    "autoBackupsToggle": "Sauvegardes automatiques",
+    "unitBackups": "sauvegardes",
+    "unitMin": "min",
+    "unitH": "h"
   },
   "blockEditors": {
     "backgroundImageOptional": "Image de fond (facultative)",
@@ -2497,7 +2529,6 @@
   "journal": {
     "title": "Journal",
     "intro": "Tout ce qui a été modifié sur le site : quand, depuis quelle page, avec quel résultat. Les erreurs vues dans ton navigateur y sont aussi. On garde 30 jours (20 000 lignes au plus). Aucun mot de passe, e-mail ni contenu d'image n'y est écrit.",
-    "backToSettings": "Retour aux réglages",
     "fPage": "Page",
     "optAllF": "Toutes",
     "optNoPage": "Hors page (réglages, thèmes, médiathèque…)",
@@ -2546,7 +2577,24 @@
     "result_ok": "Réussi",
     "result_refus": "Refusé",
     "result_conflit": "Conflit",
-    "result_erreur": "Erreur"
+    "result_erreur": "Erreur",
+    "details": "Détails",
+    "colWhen": "Date et heure",
+    "colEntry": "Entrée",
+    "filtersLabel": "Filtres du journal",
+    "detailsOf": "Détails : {label}",
+    "chipPage": "Page : {v}",
+    "chipType": "Type : {v}",
+    "chipResult": "Résultat : {v}",
+    "chipFrom": "Du : {v}",
+    "chipTo": "Au : {v}",
+    "optNoPageShort": "Hors page",
+    "removeFilter": "Retirer le filtre : {label}",
+    "emptyTitle": "Rien n'a encore été modifié",
+    "emptyText": "Dès que tu publies une page, changes un réglage ou envoies une image, une ligne apparaît ici, avec l'heure et le résultat.",
+    "noResultTitle": "Aucune entrée ne correspond à ces filtres.",
+    "noResultText": "Essaie une autre période, ou retire un filtre.",
+    "range": "{from}–{to} sur {total} · Page {p} sur {pages}"
   },
   "kit": {
     "emptyFile": "« {name} » est vide : choisis le bon fichier.",
@@ -3385,69 +3433,119 @@
   },
   "protection": {
     "title": "Protection des images",
-    "intro": "Choisis jusqu'où protéger tes images. Un enregistrement s'applique tout de suite à tout le site.",
-    "honest": "Une capture d'écran reste toujours possible. Ces réglages empêchent la collecte en masse et les robots, et déclarent légalement votre refus. Pour protéger votre style même si une image est copiée, passez vos images dans Glaze avant de les envoyer.",
+    "intro": "Pour que tes images ne servent pas à entraîner des modèles ni à être aspirées en masse. Les réglages s'appliquent dès l'enregistrement.",
+    "honestTitle": "Une capture d'écran reste toujours possible.",
+    "honestBody": "Ces réglages empêchent la collecte en masse et les robots, et déclarent légalement ton refus. Pour protéger ton style même si une image est copiée, passe tes images dans Glaze avant de les envoyer.",
     "levelLabel": "Niveau de protection",
+    "count": "{n, plural, =0 {0 protection sur 9} one {# protection sur 9} other {# protections sur 9}}",
+    "recommended": "Recommandé",
+    "compare": "Comparer les niveaux",
+    "showBots": "Voir les robots bloqués",
     "level": {
       "open": {
         "name": "Ouvert",
-        "help": "Rien n'est bloqué. Les images sont servies en grande taille et peuvent s'afficher sur d'autres sites."
+        "help": "Aucune protection : tes images sont accessibles à tout le monde, robots compris, jusqu'à {width} px."
       },
       "standard": {
         "name": "Standard",
-        "help": "Robots de collecte bloqués, images cachées des moteurs d'images, refus de la fouille de données déclaré. Aucune gêne pour le visiteur."
+        "help": "Les robots de collecte sont bloqués, ton refus est déclaré, les autres sites ne peuvent pas afficher tes images et le débit est limité à {rate} par minute. Les images restent en grande taille ({width} px)."
       },
       "reinforced": {
         "name": "Renforcé",
-        "help": "En plus : images visibles seulement depuis ton site, limite de débit, images en 1600 px, pas de clic droit, mention des droits."
+        "help": "Toutes les protections : images réservées aux visiteurs du site, limitées à {width} px, débit limité à {rate} par minute, sans clic droit."
       },
       "custom": {
         "name": "Personnalisé",
-        "help": "Un mélange de réglages choisi par toi, ci-dessous."
+        "help": "Tes propres choix. Ce niveau est choisi tout seul dès que tu modifies un réglage plus bas."
       }
     },
+    "groups": {
+      "robots": {
+        "title": "Robots et moteurs de recherche",
+        "help": "Dire clairement non, à ceux qui respectent la règle."
+      },
+      "access": {
+        "title": "Accès aux images",
+        "help": "Rendre la collecte en masse inutile."
+      },
+      "site": {
+        "title": "Sur ton site",
+        "help": "Ce que voient et peuvent faire tes visiteurs."
+      }
+    },
+    "notDoes": "Ne fait pas : {text}",
+    "on": "Activé",
     "fields": {
       "blockAiBots": {
         "label": "Bloquer les robots de collecte",
-        "help": "Les robots connus qui aspirent les sites pour entraîner des modèles sont refusés, dans le fichier robots.txt et par le serveur. Un robot qui se cache et ne se déclare pas n'est pas arrêté."
+        "help": "Les robots qui aspirent les sites pour entraîner des modèles ({count} noms connus) reçoivent un refus, sur tout le site.",
+        "not": "un robot qui se fait passer pour un navigateur n'est pas reconnu."
       },
       "noImageSearch": {
-        "label": "Cacher mes images des moteurs d'images",
-        "help": "Tes images n'apparaissent plus dans Google Images ni dans les autres recherches d'images. Tes pages restent trouvables normalement."
+        "label": "Garder mes images hors des moteurs d'images",
+        "help": "Le robot d'images de Google n'a plus accès à tes images (robots.txt). Tes pages restent trouvables comme avant.",
+        "not": "les images déjà indexées peuvent mettre du temps à disparaître, et les autres moteurs ne sont pas tous concernés."
       },
       "tdmReservation": {
-        "label": "Refuser la fouille de textes et de données",
-        "help": "Pose ton refus par écrit, sous une forme que les machines lisent (réservation des droits, article L122-5-3 du Code de la propriété intellectuelle). Cela n'empêche pas une copie : cela donne un fondement légal pour la contester."
+        "label": "Déclarer mon refus de la fouille de textes et de données",
+        "help": "Ajoute une déclaration lisible par les machines qui réserve tes droits, comme la loi européenne le permet.",
+        "not": "c'est un refus juridique, pas un verrou technique."
       },
       "visitorPass": {
-        "label": "Images visibles seulement depuis ton site",
-        "help": "Une adresse d'image copiée, ou une liste d'adresses aspirée, ne marche que si la personne est d'abord passée par une page de ton site. Un visiteur normal ne voit aucune différence. Une capture d'écran reste possible."
+        "label": "Réserver les images aux visiteurs du site",
+        "help": "Une image ne s'ouvre que pour une personne qui arrive par ton site. Une adresse d'image copiée, ou une liste d'adresses aspirée, ne marche plus. Les aperçus de partage et les liens partagés continuent de fonctionner.",
+        "not": "quelqu'un qui visite vraiment ton site peut toujours faire une capture d'écran."
+      },
+      "allowEmbedding": {
+        "label": "Bloquer l'affichage de mes images sur d'autres sites",
+        "help": "Si un autre site met l'adresse d'une de tes images dans sa page, rien ne s'affiche."
       },
       "rateLimit": {
-        "label": "Limite d'images par minute",
-        "help": "Au-delà de ce nombre d'images par minute depuis une même adresse, la suite est refusée un instant. Une personne ne l'atteint jamais en visitant le site ; un aspirateur est freiné. « Aucune limite » désactive ce réglage."
+        "label": "Limiter le nombre d'images par minute",
+        "help": "Au-delà, le site répond « trop de demandes » pendant un instant. Un visiteur normal n'approche jamais de la limite. Choisis « Aucune limite » pour ne pas limiter."
       },
       "maxWidth": {
         "label": "Taille maximale des images publiques",
-        "help": "Les visiteurs ne reçoivent jamais une image plus grande que cela (côté le plus long). Plus petit : copie moins utile, mais un peu moins net sur les très grands écrans. Toi, tu gardes tout dans l'admin."
+        "help": "Les versions plus grandes ne sont plus montrées au public ; tu les gardes toutes dans ta médiathèque. Plus petit, c'est moins de détail à copier, mais des images moins nettes sur grand écran."
       },
       "noRightClick": {
-        "label": "Pas de clic droit sur les images",
-        "help": "Le menu « Enregistrer l'image », le glisser-déposer et l'appui long sont désactivés sur le site public. Cela décourage seulement : une capture d'écran ou les outils du navigateur le contournent."
-      },
-      "allowEmbedding": {
-        "label": "Autoriser l'affichage de mes images sur d'autres sites",
-        "help": "Désactivé : un autre site ne peut pas afficher tes images depuis ton serveur. Les aperçus de liens (réseaux sociaux, messageries) marchent toujours."
+        "label": "Bloquer le clic droit et le glisser",
+        "help": "Sur ton site, on ne peut plus enregistrer une image par clic droit, par glisser-déposer ou par appui long sur téléphone. La visionneuse et le clavier marchent comme avant.",
+        "not": "n'empêche ni la capture d'écran ni l'outil « inspecter » du navigateur."
       },
       "rightsNotice": {
-        "label": "Mention des droits en pied de page",
-        "help": "Ajoute « © ton nom — Tous droits réservés. Fouille de textes et de données interdite. » en bas de chaque page du site."
+        "label": "Afficher une mention de droits en pied de page",
+        "help": "Une ligne sous chaque page, en français et en anglais.",
+        "exampleFr": "FR : © {name} — Tous droits réservés. Fouille de textes et de données interdite.",
+        "exampleEn": "EN : © {name} — All rights reserved. Text and data mining prohibited."
       }
     },
     "rateNone": "Aucune limite",
     "ratePerMinute": "{count} images par minute",
     "widthPx": "{px} px",
-    "saved": "Enregistré · protection appliquée à tout le site"
+    "saved": "Enregistré · protection appliquée à tout le site",
+    "compareTitle": "Comparer les niveaux",
+    "compareSetting": "Réglage",
+    "compareRows": {
+      "blockAiBots": "Bloquer les robots de collecte",
+      "noImageSearch": "Hors des moteurs d'images",
+      "tdmReservation": "Refus de fouille de textes et de données",
+      "visitorPass": "Images réservées aux visiteurs du site",
+      "allowEmbedding": "Bloquer l'affichage sur d'autres sites",
+      "rateLimit": "Images par minute",
+      "maxWidth": "Taille maximale",
+      "noRightClick": "Clic droit et glisser bloqués",
+      "rightsNotice": "Mention de droits en pied de page"
+    },
+    "yes": "Oui",
+    "no": "Non",
+    "compareFoot": "Protections comptées : {open} · {standard} · {reinforced}. La taille compte seulement quand elle est réduite sous {width} px ; la limite par minute compte dès qu'elle est fixée.",
+    "botsTitle": "Robots de collecte bloqués",
+    "botsIntro": "Ces {count} robots reçoivent un refus sur tout le site (hors administration). La liste est tenue à jour avec le site : tu n'as rien à ajouter.",
+    "openTitle": "Retirer toute protection ?",
+    "openBody": "Avec le niveau « Ouvert », les robots de collecte, les moteurs d'images et n'importe qui peuvent prendre tes images en grande taille. Tu pourras revenir à « Renforcé » à tout moment.",
+    "openConfirm": "Enregistrer le niveau Ouvert",
+    "openWarn": "Aucune protection : tes images sont accessibles à tous, robots compris."
   },
   "seo": {
     "saved": "Enregistré · visible sur tout le site",
@@ -3461,14 +3559,16 @@
     "previewTitle": "Voici comment ton lien apparaîtra",
     "noImage": "Pas d'image : un lien partagé s'affichera sans vignette.",
     "addDescription": "Ajoute une description pour qu'elle apparaisse ici.",
-    "iconTitle": "Icône de l'onglet"
+    "iconTitle": "Icône de l'onglet",
+    "sectionTitle": "Partage et référencement",
+    "iconEdit": "Modifier l'icône",
+    "iconAuto": "Mode « Automatique » : un monogramme à partir de ton nom, aux couleurs de ton thème. Le réglage se trouve maintenant dans Apparence, avec le logo.",
+    "iconImage": "Mode « Image » : {name}. Le réglage se trouve maintenant dans Apparence, avec le logo.",
+    "iconKit": "Mode « Kit » : le calque Icône de ton kit. Le réglage se trouve maintenant dans Apparence, avec le logo."
   },
   "settings": {
     "title": "Réglages",
-    "intro": "L'identité de ton site : ton nom, ton métier, l'adresse où l'on peut t'écrire et tes réseaux. Ici, une modification est en ligne dès que tu enregistres ; dans l'éditeur, les mêmes champs sont publiés avec la page que tu publies.",
-    "journalAsk": "Besoin de savoir ce qui a été modifié, quand et depuis quelle page ?",
-    "journalOpen": "Ouvrir le journal",
-    "advanced": "Avancé",
+    "intro": "L'identité de ton site, ses réseaux, la façon dont il se partage et la protection de tes images. Ici, une modification est en ligne dès que tu enregistres ; dans l'éditeur, les mêmes champs sont publiés avec la page que tu publies.",
     "draftPending": "Des modifications du site sont en attente dans l'éditeur.",
     "draftBody": " Le menu, l'en-tête, le pied de page ou les styles y ont été changés mais ne sont pas encore en ligne : ils le seront quand tu publieras n'importe quelle page. Les champs ci-dessous montrent déjà ce qui est en attente pour le nom, le métier, l'e-mail, la mention et les réseaux : les enregistrer ici les met en ligne tout de suite. Le reste des modifications en attente (menu, styles, logo) ne change pas.",
     "openEditor": "Ouvrir l'éditeur",
@@ -3485,7 +3585,19 @@
     "socials": "Réseaux",
     "socialsHelp": "Affichés en pied de page et sur la page À propos, dans cet ordre.",
     "headerSocials": "Icônes des réseaux dans l'en-tête",
-    "headerSocialsHelp": "Juste avant le choix de langue (FR / EN), icônes seules ; sur téléphone, dans le menu."
+    "headerSocialsHelp": "Juste avant le choix de langue (FR / EN), icônes seules ; sur téléphone, dans le menu.",
+    "sectionsLabel": "Sections des réglages",
+    "nav": {
+      "identite": "Identité",
+      "reseaux": "Réseaux",
+      "partage": "Partage et référencement",
+      "protection": "Protection des images",
+      "avance": "Avancé"
+    },
+    "identityHelp": "Le nom, le métier et l'adresse qui apparaissent sur tout le site.",
+    "headerSocialsToggle": "Afficher les icônes dans l'en-tête",
+    "advancedHelp": "Réservé aux réglages techniques. Rien ici ne change ce que voient tes visiteurs.",
+    "viewSite": "Voir le site"
   },
   "shell": {
     "administration": "administration",
@@ -3537,7 +3649,8 @@
     "moveDown": "Descendre {label}",
     "remove": "Retirer {label}",
     "cancel": "Annuler",
-    "add": "+ Réseau"
+    "addLabel": "Réseau",
+    "count": "{n} sur {max} au plus"
   },
   "sortable": {
     "move": "Déplacer {label}",

@@ -226,18 +226,16 @@ for (let i = 0; i < 60; i++) if ((await page.request.post(`${BASE}/api/log`, bod
 ok("A7 débit limité : des 429 au-delà de 40 événements par minute", limited >= 10, String(limited));
 
 /* ---- J : écran Journal ---------------------------------------------------------------------------------------------------------- */
-await page.goto(`${BASE}/admin/reglages`, { waitUntil: "networkidle" });
-await page.locator('[data-testid="journal-link"] a').click();
-await page.waitForURL(`${BASE}/admin/journal`);
-ok("J1 lien « Ouvrir le journal » depuis Réglages ; entrée « Journal » dans le menu", (await page.getByRole("heading", { name: "Journal", level: 1 }).count()) === 1 && (await page.locator("nav a", { hasText: "Journal" }).count()) >= 1);
+await page.goto(`${BASE}/admin/journal`, { waitUntil: "networkidle" });
+ok("J1 écran « Journal » : un seul titre, entrée « Journal » dans le menu", (await page.getByRole("heading", { name: "Journal", level: 1 }).count()) === 1 && (await page.locator("nav a", { hasText: "Journal" }).count()) >= 1);
 const entries = page.locator('[data-testid="journal-entry"]');
 const total = Number(await page.locator('[data-testid="journal-count"]').getAttribute("data-total"));
 ok("J2 la liste montre les entrées, la plus récente d'abord", total >= 8 && (await entries.count()) === Math.min(total, 100), String(total));
-const texts = await entries.locator("summary").allInnerTexts();
+const texts = await entries.allInnerTexts();
 ok("J3 une non-développeuse lit « Nom du site modifié depuis la page … : brouillon »", texts.some((t) => t.includes(`Nom du site modifié depuis la page ${pageTitle()} : brouillon`)), texts.slice(0, 4).join(" | "));
 const target = entries.filter({ hasText: "Page publiée depuis la page" }).first();
-await target.locator("summary").click();
-ok("J4 les détails se déplient : type, version de la page, durée, version du site, compte", await target.locator("dl").isVisible() && /Publication/.test(await target.locator("dl").innerText()) && /Version de la page/.test(await target.locator("dl").innerText()) && /Version du site/.test(await target.locator("dl").innerText()));
+await target.getByTestId("journal-toggle").click();
+ok("J4 les détails se déplient : type, version de la page, durée, version du site, compte", await page.getByTestId("journal-detail").first().isVisible() && /Publication/.test(await page.getByTestId("journal-detail").first().innerText()) && /Version de la page/.test(await page.getByTestId("journal-detail").first().innerText()) && /Version du site/.test(await page.getByTestId("journal-detail").first().innerText()));
 await page.screenshot({ path: `${SHOTS}/journal-1440.png`, fullPage: false });
 async function filter(select, value) {
   await page.goto(`${BASE}/admin/journal`, { waitUntil: "domcontentloaded" });

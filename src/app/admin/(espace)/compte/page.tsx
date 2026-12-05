@@ -3,6 +3,8 @@ import PageHeader from "@/components/admin/PageHeader";
 import { readAuthConfig } from "@/lib/auth/config";
 import { getAdminLang, getAdminT } from "@/i18n/admin-server";
 import { requireAdmin } from "@/lib/auth/guard";
+import "@/app/admin/tl-contenu.css";
+import "@/app/admin/tl-site.css";
 import { listUserSessions, SESSION_IDLE_S, SESSION_MAX_MS } from "@/lib/auth/sessions";
 
 export async function generateMetadata() {

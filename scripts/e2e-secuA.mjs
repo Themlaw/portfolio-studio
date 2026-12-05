@@ -713,7 +713,7 @@ if (run(61)) {
     const D = await login("203.0.113.13", "nouveau-mot-de-passe-42");
     const screen = await http("/admin/compte", { jar: D.jar });
     const screenHtml = await screen.text();
-    ok("S61d écran /admin/compte (Sécurité du compte) servi à l'admin", screen.status === 200 && screenHtml.includes("Sécurité du compte"), String(screen.status));
+    ok("S61d écran /admin/compte (Compte) servi à l'admin", screen.status === 200 && screenHtml.includes("Appareils connectés"), String(screen.status));
     const anon = await http("/admin/compte");
     await anon.text();
     ok("S61e /admin/compte sans session → 307 vers la connexion", anon.status === 307, String(anon.status));
