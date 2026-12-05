@@ -113,6 +113,19 @@ writeFileSync(path.join(FIX, "note.txt"), "x");
 
 /* ---- Mise en place : six Textes sur « À propos » ------------------------------------------------------------------------- */
 
+/** Rejouable : la bibliothèque part vide (états « vide », « P1 sans papier peint »), sans papier des cartes du site. */
+function resetWallpapers() {
+  const ids = q("select media_id m from wallpapers").map((r) => r.m);
+  exec("delete from wallpapers");
+  exec("delete from settings where key = 'cardWallpaper'");
+  // Les fichiers de ce script ne doivent pas être « déjà là » (dédoublonnage à l'envoi) : on retire leurs médias, jamais ceux des autres.
+  for (const id of ids) {
+    const m = q("select original_name n from media where id = ?", id)[0];
+    if (m && ["Pois roses.png", "Etoiles dorees.png"].includes(m.n)) exec("delete from media where id = ?", id);
+  }
+}
+resetWallpapers();
+
 const WORDS = ["Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot"];
 function seedPage() {
   exec("delete from blocks where page_id = ?", PAGE_ID);
@@ -259,16 +272,6 @@ async function paperWhen(pred, timeout = 60000) {
   return last;
 }
 
-/* ---- P. Parité : rien sans réglage ------------------------------------------------------------------------------------------ */
-
-await section("P", async () => {
-  const { c, p } = await anonPage();
-  await p.goto(PUBLIC, { waitUntil: "networkidle" });
-  const html = await p.content();
-  ok("P1 sans papier peint : aucun calque, aucune variable, aucun attribut dans le HTML public", !/page-wallpaper/.test(html) && !/data-wallpaper/.test(html) && !/--wp-/.test(html) && !/data-paper-wp/.test(html) && !/data-wp-cards/.test(html) && !/data-fond/.test(html));
-  await c.close();
-});
-
 /* ---- A. Bibliothèque -------------------------------------------------------------------------------------------------------- */
 
 await section("A", async () => {
@@ -317,6 +320,16 @@ await section("A", async () => {
 
 const IDS = wallpapers().map((w) => w.id);
 const [POIS_ID, STAR_ID] = IDS;
+
+/* ---- P. Parité : rien sans réglage (après A : l'import vide le cache du site, qu'une remise à zéro directe en base ne vide pas) ------------------------------------------------------------------------------------------ */
+
+await section("P", async () => {
+  const { c, p } = await anonPage();
+  await p.goto(PUBLIC, { waitUntil: "networkidle" });
+  const html = await p.content();
+  ok("P1 sans papier peint : aucun calque, aucune variable, aucun attribut dans le HTML public", !/page-wallpaper/.test(html) && !/data-wallpaper/.test(html) && !/--wp-/.test(html) && !/data-paper-wp/.test(html) && !/data-wp-cards/.test(html) && !/data-fond/.test(html));
+  await c.close();
+});
 
 /* ---- B. Papier d'une page ----------------------------------------------------------------------------------------------------- */
 
@@ -399,7 +412,7 @@ async function setWallpaper(word, id) {
   return menu;
 }
 const bgOf = (word) => draftBlock(word)?.props.background;
-const undo = () => page.locator('button.a-icon-btn[aria-label="Défaire"]');
+const undo = () => page.getByRole("button", { name: "Défaire", exact: true }); // barre du haut de l'éditeur (Table lumineuse : .tl-iconbtn)
 
 await section("C", async () => {
   // Retour au thème sans papier de page : on repart d'une page vierge de réglage de page.
